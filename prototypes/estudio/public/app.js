@@ -1,5 +1,6 @@
 import {icon} from './iconos.js'
 import {fondos,descripciones,escenografia,aspecto,separar,estimar} from './modelo.js'
+import {cotizarPlan} from './tarifas.js'
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
 const el=id=>document.getElementById(id)
@@ -364,14 +365,24 @@ function historial(){
 }
 async function revisarIA(){
  const plan=await api('plan-ia',version())
+ const usd=n=>'US$ '+(n/1e6).toLocaleString('es-419',{maximumFractionDigits:6,minimumFractionDigits:2})
+ const precio=x=>x.costo===null?'Costo pendiente':usd(x.costo)+' · '+x.creditos+(x.creditos===1?' crédito':' créditos')
+ const etiqueta=(t,c)=>(t.animar?'Imagen y clip':'Imagen')+' · '+precio(c)
  const resumen=()=>{
   const n=plan.tomas.length,clips=plan.tomas.filter(t=>t.animar).length
   return n+(n===1?' imagen':' imágenes')+' · '+clips+(clips===1?' clip':' clips')+' de 5 s'
  }
+ const costo=()=>{
+  const c=cotizarPlan(plan)
+  plan.cotizacion=c
+  return c.pendientes.length?'Costo pendiente de '+c.pendientes.join(' y ')+'. El envío queda bloqueado.':
+   'Costo del proveedor '+usd(c.costo)+' · Cobro interno de '+c.creditos+(c.creditos===1?' crédito':' créditos')+'.'
+ }
  abrir('plan-ia','Plan de generación con IA',`
  <div class="budget"><strong id="total-ia" aria-live="polite">${resumen()}</strong>
- <p>FLUX.2 Klein 4B para las imágenes y MiniMax H3 Max para animarlas. Abre cada escena para revisar su descripción.${plan.disponible?'':' Elige los clips y guarda el plan antes de cerrar.'}</p></div>
- ${plan.tomas.map((t,i)=>`<details><summary>Escena ${pad(i+1)} · <span>${t.animar?'Imagen y clip':'Imagen'}</span></summary><p>${esc(t.prompt)}</p>
+ <p id="costo-ia">${esc(costo())}</p>
+ <p>FLUX.2 Klein 4B para las imágenes y MiniMax H3 Max para animarlas. Las tarifas son simuladas y vienen de Administración de IA. Abre cada escena para revisar su descripción.${plan.disponible?'':' Elige los clips y guarda el plan antes de cerrar.'}</p></div>
+ ${plan.tomas.map((t,i)=>`<details><summary>Escena ${pad(i+1)} · <span>${esc(etiqueta(t,plan.cotizacion.escenas[i]))}</span></summary><p>${esc(t.prompt)}</p>
  ${plan.disponible?'':`<label>Recursos de la escena ${pad(i+1)}<select data-toma="${i}"><option value="imagen">Solo imagen</option><option value="clip">Imagen y clip de 5 s</option></select></label>`}</details>`).join('')}
  <p>La generación nueva en fal.ai está desactivada. Ningún texto sale de tu equipo.</p>
  ${plan.disponible?'<p>El ensayo usa las imágenes y los clips guardados de El faro de arena. Los cambios de guion afectan la narración y los subtítulos. Las imágenes se mantienen.</p>':'Puedes exportar con ilustraciones locales. El ensayo con archivos de IA está disponible en el proyecto original El faro de arena si conserva sus recursos.'}
@@ -381,7 +392,8 @@ async function revisarIA(){
   campo.value=toma.animar?'clip':'imagen'
   campo.onchange=()=>{
    toma.animar=campo.value==='clip'
-   campo.closest('details').querySelector('summary span').textContent=toma.animar?'Imagen y clip':'Imagen'
+   el('costo-ia').textContent=costo()
+   for(const [i,s] of modal.querySelectorAll('details summary span').entries())s.textContent=etiqueta(plan.tomas[i],plan.cotizacion.escenas[i])
    el('total-ia').textContent=resumen()
   }
  }

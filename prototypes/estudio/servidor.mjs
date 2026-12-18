@@ -10,7 +10,8 @@ import {Trabajador} from '../motor/trabajador.mjs'
 import {ejemplo,nuevo,preparar} from './modelo.mjs'
 import {escuchar} from './medios.mjs'
 import {verificarFal} from './fal.mjs'
-import {planIA} from './secuencia.mjs'
+import {planIA,exigirPrecio} from './secuencia.mjs'
+import {leerPanel} from '../motor/administracion.mjs'
 import {path,put,json} from '../faro/escenas.mjs'
 
 const publicDir=resolve(import.meta.dirname,'public')
@@ -127,9 +128,10 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
     const p=preparar(d)
     return ses.guardar(d.proyecto,d.revision,p.escenas,p.contexto)
    }
-   case 'plan-ia':return planIA(comprobar(d))
+   case 'plan-ia':return planIA(comprobar(d),leerPanel(db,org))
    case 'cotizar':{
     const p=comprobar(d)
+    if(d.modo==='fal')exigirPrecio(planIA(p,leerPanel(db,org)))
     exigir(d.modo===undefined||d.modo==='ensayo','La generación externa está desactivada.')
     if(d.modo==='ensayo')exigir(planIA(p).disponible,'Faltan recursos de El faro de arena.')
     const q=ses.cotizar(d.proyecto)

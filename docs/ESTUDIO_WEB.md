@@ -4,7 +4,7 @@ Paso 3 del laboratorio, 18 de diciembre de 2026. Permite probar el recorrido des
 
 ## Abrir y probar
 
-En **Proyectos → Nuevo proyecto → Crear y revisar plan de IA**, abre cada escena para elegir entre una imagen o una imagen con clip. Guarda el JSON antes de cerrar. Incluye tu texto. Para proyectos existentes entra por **Exportar → Revisar plan de IA**.
+En **Proyectos → Nuevo proyecto → Crear y revisar plan de IA**, abre cada escena para elegir entre una imagen o una imagen con clip. Guarda el JSON antes de cerrar. Incluye tu texto. Para proyectos existentes entra por **Exportar → Revisar plan de IA**. Cada escena muestra el costo simulado del proveedor en USD y los créditos internos. Si falta una tarifa, aparece **Costo pendiente** y el envío queda bloqueado. Ver la [ADR 010](decisions/010-cotizacion-escenas.md).
 
 En **El faro de arena**, elige **Ensayar con archivos guardados → Montar ensayo**. Se reutilizan imágenes y clips del piloto en este equipo. La voz y los subtítulos siguen el guion actual. El [ensayo](decisions/009-ensayo-estudio.md) funciona sin consumir saldo de fal.
 

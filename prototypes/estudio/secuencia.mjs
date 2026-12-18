@@ -3,13 +3,31 @@ import {existsSync} from 'node:fs'
 import {exigir} from '../motor/base.mjs'
 import {path} from '../faro/escenas.mjs'
 import {descripciones} from './public/modelo.js'
+import {cotizarPlan,disponible as habilitado} from './public/tarifas.js'
 
 const imagen='fal-ai/flux-2/klein/4b'
 const video='minimax/h3-max/image-to-video'
+const nombres={imagen:'FLUX.2 Klein 4B',video:'MiniMax H3 Max'}
+const formato={width:1024,height:576},segundos=5
+const unidades={imagen:Math.ceil(formato.width*formato.height/1e6),video:segundos}
 const piloto=new Map([['dunas',1],['farol',2],['camino',3],['lente',4],['barca',5],['alba',7]])
 const archivo=(n,animar)=>path('fal1/'+n+(animar?'.mp4':'.png'))
 
-export function planIA({escenas,contexto}){
+// Tarifas simuladas del panel. Una tarifa real requiere la consulta de fal con la entrada exacta.
+export function tarifasPlan(config){
+ return Object.fromEntries(Object.entries(nombres).map(([tipo,modelo])=>{
+  const m=config?.modelos.find(m=>m.proveedor==='fal'&&m.tipo===tipo&&m.nombre===modelo)
+  return [tipo,m&&habilitado(config,m)?{modelo,estado:'completa',precio:m.precio,creditos:m.creditos}:{modelo,estado:'pendiente'}]
+ }))
+}
+
+export function exigirPrecio(plan){
+ const c=cotizarPlan(plan)
+ exigir(!c.pendientes.length,'Costo pendiente de '+c.pendientes.join(' y ')+'. No se envió ninguna solicitud.')
+ return c
+}
+
+export function planIA({escenas,contexto},config=null){
  const tomas=escenas.map(s=>{
   const personaje=contexto.personajes.find(p=>p.id===contexto.planos[s.id].personaje)
   const n=piloto.get(s.id)
@@ -22,7 +40,7 @@ export function planIA({escenas,contexto}){
  })
  const disponible=tomas.every(t=>piloto.has(t.id)&&existsSync(archivo(piloto.get(t.id),false))&&
    (!t.animar||existsSync(archivo(piloto.get(t.id),true))))
- return {imagen,video,tomas,disponible}
+ return {imagen,video,tomas,disponible,unidades,tarifas:tarifasPlan(config)}
 }
 
 // El transporte es obligatorio. El SDK nunca debe heredar credenciales ni usar la red.
@@ -62,12 +80,12 @@ export async function ensayar(plan){
    if(new URL(url).pathname.endsWith('/status'))return Response.json({status:'COMPLETED'})
    return Response.json(resultado)
   }
-  const foto=await ejecutarCola(imagen,{prompt:t.prompt,image_size:{width:1024,height:576},num_images:1,output_format:'png'},
+  const foto=await ejecutarCola(imagen,{prompt:t.prompt,image_size:formato,num_images:1,output_format:'png'},
    simular({images:[{url:base+'.png'}]}))
   const origen=foto.images[0].url
   exigir(origen===base+'.png','Imagen inesperada.')
   if(t.animar){
-   const clip=await ejecutarCola(video,{image_url:origen,prompt:'Movimiento natural y cámara estable. '+t.prompt,duration:5,resolution:'768P'},
+   const clip=await ejecutarCola(video,{image_url:origen,prompt:'Movimiento natural y cámara estable. '+t.prompt,duration:segundos,resolution:'768P'},
     simular({video:{url:base+'.mp4'}}))
    exigir(clip.video.url===base+'.mp4','Clip inesperado.')
   }

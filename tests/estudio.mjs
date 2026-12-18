@@ -40,6 +40,7 @@ try{
   await click('revisarIA')
   await espera('dialog details')
   assert.equal(await page.locator('dialog details').count(),6)
+  assert.match(await page.textContent('#costo-ia'),/Costo pendiente de MiniMax H3 Max/)
   await shot('plan-ia')
   await page.locator('dialog [data-id="ensayo"]').click()
   await click('confirmar')
@@ -94,13 +95,18 @@ try{
  await espera('dialog details')
  assert.equal(await page.locator('dialog details').count(),2)
  assert.equal(await page.locator('dialog [data-id="ensayo"]').count(),0)
+ assert.match(await page.textContent('#costo-ia'),/US\$ 0[,.]01 · Cobro interno de 10 créditos/)
  await page.locator('dialog summary').first().press('Enter')
  await page.selectOption('[data-toma="0"]','clip')
  assert.match(await page.textContent('#total-ia'),/2 imágenes · 1 clip de 5 s/)
+ assert.match(await page.textContent('#costo-ia'),/Costo pendiente de MiniMax H3 Max\. El envío queda bloqueado/)
+ assert.match(await page.textContent('dialog summary'),/Imagen y clip · Costo pendiente/)
  const [descargaPlan]=await Promise.all([page.waitForEvent('download'),click('descargarPlan')])
  const datos=JSON.parse(readFileSync(await descargaPlan.path()))
  assert.match(datos.tomas[0].prompt,/Un barco llega/)
  assert.deepEqual(datos.tomas.map(t=>t.animar),[true,false])
+ assert.deepEqual(datos.cotizacion.escenas.map(e=>e.costo),[null,5000])
+ assert.deepEqual(datos.cotizacion.pendientes,['MiniMax H3 Max'])
  assert.doesNotMatch(datos.tomas[0].prompt,/dunas/)
  await page.keyboard.press('Escape')
  await modalCerrado()
@@ -224,9 +230,13 @@ try{
  }
  const inicio=await api('inicio')
  const {proyecto,revision}=inicio.proyectos.find(p=>p.titulo==='El puerto azul')
- for(const modo of ['fal','ensayo']){
-  const respuesta=await fetch(url+'/api/cotizar',{method:'POST',headers:{Origin:url,'Content-Type':'application/json'},body:JSON.stringify({proyecto,revision,modo})})
+ const faro=inicio.proyectos.find(p=>p.titulo==='El faro de arena')
+ for(const [p,modo,error] of [[faro,'fal',/Costo pendiente de MiniMax H3 Max/],
+   [{proyecto,revision},'fal',/desactivada/],[{proyecto,revision},'ensayo',/Faltan recursos/]]){
+  const respuesta=await fetch(url+'/api/cotizar',{method:'POST',headers:{Origin:url,'Content-Type':'application/json'},
+   body:JSON.stringify({proyecto:p.proyecto,revision:p.revision,modo})})
   assert.equal(respuesta.ok,false)
+  assert.match((await respuesta.json()).error,error)
  }
  const {cotizacion,maximo:tope}=await api('cotizar',{proyecto,revision})
  const pedido={proyecto,revision,cotizacion,tope}

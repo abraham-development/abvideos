@@ -2,7 +2,7 @@
 
 Para retomar el desarrollo, consulta el [traspaso de la última sesión](../PROGRESO.md) y el [mapa del repositorio](../AGENTS.md).
 
-El [ensayo de IA en el estudio](decisions/009-ensayo-estudio.md) permite descargar un plan por escena y montar El faro de arena con medios guardados. Cola del SDK simulada, generación externa desactivada y sin gastos.
+El [ensayo de IA en el estudio](decisions/009-ensayo-estudio.md) permite descargar un plan por escena y montar El faro de arena con medios guardados. El plan incluye una [cotización por escena](decisions/010-cotizacion-escenas.md) con tarifas simuladas. Cola del SDK simulada, generación externa desactivada y sin gastos.
 
 |Fase|Resultado y límite|
 |---|---|
@@ -34,6 +34,8 @@ Como ampliación autorizada del paso 3, el [panel de administración de IA](PANE
 El 18/12/2026 se autorizó [conectar fal.ai únicamente para consultas sin gasto](decisions/007-fal-consulta.md). La clave se autenticó en el servicio de estimación. FLUX Dev devolvió una tarifa incompleta. El resto del panel y la generación se mantienen simulados.
 
 Se realizó el [piloto gratuito en fal Agent](decisions/008-piloto-fal.md) con permiso para enviar descripciones de la historia y usar hasta 12 imágenes y 2 videos gratuitos. Se usaron 7 imágenes y 2 videos. Montaje local de 35,07 s, con dos versiones MP4 y SRT. El estudio sigue en simulación y la API sigue limitada a cotizaciones.
+
+Después se añadió la [cotización por escena sin red](decisions/010-cotizacion-escenas.md). El plan de IA separa el costo del proveedor en USD de los créditos internos. Toma las tarifas simuladas del panel. Si una tarifa falta o está incompleta, muestra el costo como pendiente y bloquea el envío. Se verificó sin conexiones externas.
 
 El resto del paso 4 del [plan](PLAN_IMPLEMENTACION.md) requiere autorización, presupuesto, derechos y condiciones aprobadas. Mantener bloqueadas la implementación integral, los gastos, la nube, otros envíos y el lanzamiento hasta autorización expresa.
 
