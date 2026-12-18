@@ -1,8 +1,8 @@
 # ABVideos · Traspaso de desarrollo
 
-**Corte del 18 de diciembre de 2026 · Rama `main` · Último cambio funcional `290b2fa` · Árbol limpio**
+**Corte del 18 de diciembre de 2026 · Rama `main` · Último cambio funcional `91caf9d` · Árbol limpio tras confirmar este traspaso**
 
-En esta sesión se completaron e integraron dos pasos verificados: la [cotización por escena sin red](docs/decisions/010-cotizacion-escenas.md) (`21ad3e3`) y la [estimación bajo demanda de precios de cuenta en fal.ai](docs/decisions/011-estimacion-fal-escenas.md) (`290b2fa`). Al retomar, compara la referencia de código con el historial actual y revisa [AGENTS.md](AGENTS.md) y el [estado por fases](docs/ESTADO_PROYECTO.md).
+En esta sesión se integraron tres pasos verificados: la [cotización por escena sin red](docs/decisions/010-cotizacion-escenas.md) (`21ad3e3`), la [estimación bajo demanda de precios de cuenta en fal.ai](docs/decisions/011-estimacion-fal-escenas.md) (`290b2fa`) y el [panel de usuario «Mi cuenta»](docs/decisions/013-panel-usuario.md) (`91caf9d`). Al retomar, compara la referencia de código con el historial actual y revisa [AGENTS.md](AGENTS.md) y el [estado por fases](docs/ESTADO_PROYECTO.md).
 
 ## En qué punto estamos
 
@@ -19,10 +19,21 @@ El laboratorio local llega hasta el paso 3a del [plan](docs/PLAN_IMPLEMENTACION.
 |`cf499d7` · [Ensayo del editor](docs/decisions/009-ensayo-estudio.md)|Plan JSON por escena, propuesta de FLUX.2 Klein 4B y MiniMax H3 Max, SDK con transporte simulado y montaje con archivos previos.|No se generaron medios nuevos por API. Las opciones de clips de guiones propios solo se conservan en el JSON descargado.|
 |`21ad3e3` · [Cotización por escena](docs/decisions/010-cotizacion-escenas.md)|Costo del proveedor en millonésimas de USD separado de los créditos internos, por escena y en total. Una tarifa ausente o incompleta muestra **Costo pendiente** y bloquea el envío.|El panel inicial no incluye MiniMax H3 Max, por lo que los clips simulados aparecen pendientes salvo alta manual.|
 |`290b2fa` · [Estimación en fal.ai](docs/decisions/011-estimacion-fal-escenas.md)|`/api/cotizar-fal` consulta precios de cuenta con entradas sintéticas fijas (sin enviar el guion) y convierte USD a millonésimas con `BigInt`. MiniMax H3 Max devolvió US$ 0,40 por clip de 5 s (80 créditos).|FLUX.2 Klein 4B devolvió `not_supported` en el estimador de fal, por lo que queda pendiente y bloquea cualquier envío real.|
+|`91caf9d` · [Mi cuenta](docs/decisions/013-panel-usuario.md)|Página `/cuenta` con proyectos (abrir, renombrar, duplicar, archivar y restaurar), videos, créditos por exportación, preferencias para proyectos nuevos, descarga de datos y ayuda.|Perfil local sin inicio de sesión. El borrado definitivo, las cuentas reales y la facturación quedan fuera.|
 
 Después se registraron [ElevenLabs y APIMART](docs/decisions/012-elevenlabs-apimart.md) como proveedores candidatos. Es solo investigación documental fechada. No se tocó el código ni el panel y no hay claves ni gasto. Pendiente de decisión: agregarlos al panel simulado y qué pruebas autorizar.
 
 ## Cambios de esta sesión
+
+**Panel de usuario (`91caf9d`)**
+
+- `prototypes/motor/esquema.sql` y `motor.mjs`: tablas aditivas `archivados` y `preferencias`. Métodos de sesión `renombrar`, `archivar` (sin borrar y conservando al menos un proyecto activo), `perfil`, `preferencias` (permiso `propio`, válido también para lectores), `movimientos` y `exportar`. `proyectos()` devuelve `archivado` y `editado`.
+- `prototypes/estudio/modelo.mjs`: `preferencias()` valida nombre, ritmo, música y subtítulos. `nuevo()` las aplica a proyectos nuevos.
+- `prototypes/estudio/servidor.mjs`: ruta `/cuenta` y operaciones `cuenta`, `renombrar`, `archivar`, `duplicar`, `preferencias` y `exportar-datos`. Las consultas de la URL ya no rompen las páginas estáticas.
+- `prototypes/estudio/public/cuenta.html`, `cuenta.js` y `cuenta.css`: la nueva página. En `app.js` e `index.html`, el avatar lleva a la cuenta y muestra las iniciales del nombre visible. Se ocultan los archivados, se abre `/?proyecto=ID` y `/?nuevo`.
+- Pruebas nuevas en `tests/cuenta.mjs` y `tests/cuenta-web.mjs` (`npm.cmd run test:cuenta`). Documentación en [ADR 013](docs/decisions/013-panel-usuario.md), [estudio web](docs/ESTUDIO_WEB.md), [estado](docs/ESTADO_PROYECTO.md) y el mapa de [AGENTS.md](AGENTS.md).
+
+**Cotización y estimación (`21ad3e3`, `290b2fa`)**
 
 - `prototypes/estudio/public/tarifas.js`: `usdAMicro` convierte importes decimales en USD a millonésimas enteras sin coma flotante y redondea fracciones submillonésimas hacia arriba. `cotizarPlan` calcula líneas, escenas y totales y propaga cualquier tarifa pendiente como `null`.
 - `prototypes/estudio/fal.mjs`: `especificacionPlan` fija las entradas sintéticas de imagen (`1024 × 576`, 1 PNG) y clip (`5` s a `768P`). `estimarPlanFal` consulta `pricing/estimate?expand=account_pricing` sin texto del usuario, sin redirecciones ni reintentos, y evalúa cada modelo por separado.
@@ -34,18 +45,22 @@ Después se registraron [ElevenLabs y APIMART](docs/decisions/012-elevenlabs-api
 
 |Comando desde la raíz|Resultado|
 |---|---|
-|`node --test tests/secuencia.mjs tests/fal.mjs tests/motor.mjs tests/panel.mjs`|37 de 37 sin red. Cubre conversión decimal con `BigInt`, entradas sintéticas fijas, bloqueo por `not_supported` / `discount_unavailable` / `partial`, margen y pausas.|
-|`node tests/estudio.mjs --ensayo`|Pasó sin conexiones externas. Ensayo de 35,07 s, costo por escena, bloqueo de `/api/cotizar-fal` sin confirmación, respuesta simulada tras reinicio y captura en `.tools/estudio/e2e-*/plan-ia.png`.|
-|`node tests/panel-web.mjs`|Pasó sin conexiones externas.|
+|`node --test tests/cuenta.mjs tests/motor.mjs tests/panel.mjs tests/secuencia.mjs tests/fal.mjs`|40 de 40 sin red. Incluye archivo idempotente, último proyecto activo, aislamiento entre organizaciones, permisos del lector, preferencias por persona y exportación sin datos ajenos.|
+|`node tests/cuenta-web.mjs`|Pasó sin conexiones externas en un laboratorio temporal. Prueba preferencias, creación con valores predeterminados, renombrado, duplicado, archivo y restauración, video de ensayo (ver y descargar), créditos agrupados (56 reservados, 44 consumidos y 12 liberados), descarga de datos, teclado y anchos de 1366, 390 y 320 px. Capturas en `.tools/estudio/cuenta-*`.|
+|`node tests/estudio.mjs --ensayo`|Pasó sin conexiones externas tras el cambio. Ensayo de 35,07 s, costo por escena, bloqueo de `/api/cotizar-fal` sin confirmación y respuesta simulada tras reinicio.|
+|`node tests/panel-web.mjs`|Pasó sin conexiones externas tras el cambio.|
+|`POST /api/cuenta` en el servidor real|Respondió con 1 proyecto, 1 video y 956 créditos disponibles. Las tablas nuevas se crearon sin alterar los datos.|
 |Consulta puntual a `http://127.0.0.1:4173/api/cotizar-fal`|Autenticada sin gasto: `MiniMax H3 Max` devolvió `costo: 400000` (US$ 0,40 · 80 créditos) y `FLUX.2 Klein 4B` devolvió `pendiente` (`not_supported`).|
 |`git diff --check` y revisión de enlaces|Sin errores.|
 
 Omitidas: `node tests/codex.mjs` no encontró `codex.exe` en el PATH de esta sesión; `node tests/mcp.mjs` no se ejecutó porque no se modificó MCP.
 
+**Bloqueo del entorno: PowerShell 7 (`pwsh.exe`) ya no está instalado en este equipo.** Solo existe Windows PowerShell 5.1. `prototypes/faro/voz.ps1` usa funciones exclusivas de PowerShell 7 (`Convert.ToHexString`, `SHA256.HashData` y `utf8NoBOM`). Por eso la voz de Windows solo funciona con frases ya guardadas en caché. Un proyecto nuevo no puede escucharse ni exportarse, y el montaje termina en **No se completó**. `tests/estudio.mjs` pasa porque reutiliza voces en caché. `tests/cuenta-web.mjs` usa el ensayo de *El faro de arena* por la misma razón. Hay dos salidas y ambas requieren tu decisión: reinstalar PowerShell 7, que exige autorización y revisión de procedencia, o adaptar `voz.ps1` a 5.1 conservando las claves de caché.
+
 ## Retomar en este equipo
 
 1. Abre PowerShell en `D:\Proyectos\abvideos`. Comprueba `git status --short --branch` y `git log -5 --oneline`. El entorno probado usa Node 26.13.1, SQLite integrado, Chrome for Testing, voz de Windows y FFmpeg. Consulta [Entorno](docs/ENTORNO.md) si falta algo.
-2. **El servidor quedó activo** en [el estudio](http://127.0.0.1:4173/) (proceso `node prototypes/estudio/servidor.mjs`, reiniciado con el código de `290b2fa`). Si está detenido, ejecuta `npm.cmd start` una sola vez desde la raíz. El [panel](http://127.0.0.1:4173/admin#proveedores) comparte el mismo proceso.
+2. **El servidor quedó activo** en [el estudio](http://127.0.0.1:4173/) (proceso `node prototypes/estudio/servidor.mjs` iniciado con `npm.cmd start` y el código de `91caf9d`). Si está detenido, ejecuta `npm.cmd start` una sola vez desde la raíz. El [panel de IA](http://127.0.0.1:4173/admin#proveedores) y [Mi cuenta](http://127.0.0.1:4173/cuenta) comparten el mismo proceso.
 3. Abre **El faro de arena → Exportar → Revisar plan de IA** y pulsa **Precios de fal.ai** para ver la estimación real de cuenta, o **Tarifas simuladas** para volver al panel. Para simular los clips en el panel local, agrega en **Admin. IA → Modelos** un video de fal.ai llamado `MiniMax H3 Max`.
 
 ### Datos que una copia de Git no incluye
@@ -59,7 +74,9 @@ Omitidas: `node tests/codex.mjs` no encontró `codex.exe` en el PATH de esta ses
 
 ## Próxima tarea propuesta
 
-**Evaluar cómo cubrir la tarifa pendiente de imagen en fal.ai y preparar el registro persistente de solicitudes antes de cualquier piloto pagado.**
+Antes de cualquier otra cosa: **decidir cómo restablecer la voz local** (PowerShell 7 o `voz.ps1` compatible con 5.1). Sin esa decisión, ningún proyecto nuevo puede exportarse en este equipo. También siguen pendientes las decisiones sobre ElevenLabs y APIMART: agregarlos al panel simulado y qué pilotos autorizar.
+
+Después, **evaluar cómo cubrir la tarifa pendiente de imagen en fal.ai y preparar el registro persistente de solicitudes antes de cualquier piloto pagado.**
 
 - Como `pricing/estimate` aún devuelve `not_supported` para `fal-ai/flux-2/klein/4b`, decidir (y consultar en la documentación vigente de fal) si se evalúa un modelo de imagen cuyo endpoint sí devuelva `status: "complete"` en `pricing/estimate?expand=account_pricing` o si se consulta `GET /v1/models/pricing?endpoint_id=fal-ai/flux-2/klein/4b` verificando primero que su unidad de cobro cubra el formato `1024 × 576` sin componentes ocultos. Cualquier consulta nueva a APIs externas requiere verificar alcance autorizado.
 - En local y sin red, diseñar en el motor (`prototypes/motor/`) la tabla o estado persistente para reconciliar solicitudes externas por `request_id` de cola antes de habilitar envíos reales: si un `submit` queda en estado incierto, persistir la reserva y conciliar sin repetir el cargo.
