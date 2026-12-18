@@ -1,0 +1,531 @@
+import {icon} from './iconos.js'
+import {fondos,descripciones,escenografia,aspecto,separar,estimar} from './modelo.js'
+
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
+const el=id=>document.getElementById(id)
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const pad=n=>String(n).padStart(2,'0')
+const reloj=s=>pad(Math.floor(s/60))+':'+pad(Math.floor(s%60))
+const boton=(accion,label,cls='secondary',ico='',id='')=>`<button class="${cls}" data-do="${accion}" data-id="${esc(id)}">${ico?icon(ico,17):''}${esc(label)}</button>`
+const opcion=(val,label,actual)=>`<option value="${esc(val)}" ${val===actual?'selected':''}>${esc(label)}</option>`
+const campo=(id,label,value='',max=54)=>`<label>${esc(label)}<input id="${id}" maxlength="${max}" value="${esc(value)}"></label>`
+const modal=el('modal'),movie=el('movie'),voice=new Audio(),sample=new Audio()
+const escena=()=>proyecto.escenas[indice], meta=()=>proyecto.contexto
+const plano=s=>meta().planos[s.id]
+const version=()=>({proyecto:proyecto.proyecto,revision:proyecto.revision})
+const listo=()=>inicio.salidas.find(r=>r.estado==='listo' && r.proyecto===proyecto.proyecto && r.revision===proyecto.revision)
+const actual=()=>inicio.salidas.find(r=>['montaje','espera'].includes(r.estado))
+let inicio,proyecto,indice=0,tiempo=0,duraciones=[],cambios=0,guardado=0,temporizador,aviso,espera
+let vista='',activo=false,mudo=false,turno=0,seleccion,cotizacion,reproducido='',audioEnCurso=0
+const laminas=new Map()
+const total=()=>duraciones.reduce((x,y)=>x+y,0)
+const inicioDe=i=>duraciones.slice(0,i).reduce((x,y)=>x+y,0)
+const renderDisponible=()=>guardado===cambios&&listo()
+for(const i of $$('[data-i]'))i.innerHTML=icon(i.dataset.i,i.closest('nav')?23:i.closest('.ratio')?15:i.closest('.campo,.miga')?17:19)
+
+async function api(op,body={}){
+ const res=await fetch('/api/'+op,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+ if(res.ok && op==='escuchar')return URL.createObjectURL(await res.blob())
+ const data=await res.json()
+ if(!res.ok)throw Error(data.error||'No se pudo ejecutar la operación')
+ return data
+}
+function notificar(msg){
+ clearTimeout(aviso)
+ el('notice').hidden=false;el('notice').textContent=msg
+ aviso=setTimeout(()=>el('notice').hidden=true,4200)
+}
+function error(e){
+ const mensaje=e instanceof TypeError?'No se pudo conectar con el estudio. Vuelve a intentarlo.':e.message
+ if(modal.open){el('error').hidden=false;el('error').textContent=mensaje}
+ else notificar(mensaje)
+}
+async function ejecutar(fn){
+ try{await fn()}catch(e){error(e)}
+}
+function abrir(tipo,titulo,html,ancho=false){
+ parar()
+ vista=tipo
+ modal.className=ancho?'wide':''
+ modal.innerHTML=`<div class="top"><h2 id="modal-title">${esc(titulo)}</h2><button class="close" data-do="cerrar" aria-label="Cerrar">${icon('cerrar')}</button></div>
+ <div class="body">${html}<div class="error" id="error" role="alert" hidden></div></div>`
+ if(!modal.open)modal.showModal()
+ else modal.querySelector('.close').focus()
+ modal.scrollTop=0
+}
+function cerrar(){modal.close();vista=''}
+modal.addEventListener('close',()=>{if(!modal.open){vista='';modal.replaceChildren()}})
+modal.addEventListener('click',e=>{
+ if(e.target===modal){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)cerrar()}
+})
+function dibujar(c,v){
+ const key=JSON.stringify(v)
+ if(!laminas.has(key)){
+  const source=document.createElement('canvas')
+  source.width=1600;source.height=900
+  window.ilustrar(source,v)
+  if(laminas.size>=20)laminas.delete(laminas.keys().next().value)
+  laminas.set(key,source)
+ }
+ c.getContext('2d').drawImage(laminas.get(key),0,0,c.width,c.height)
+}
+function dibujarActual(){
+ const s=escena()
+ dibujar(el('lienzo'),aspecto(s,meta()))
+ el('lienzo').setAttribute('aria-label',s.descripcion)
+}
+function estadoGuardado(texto){
+ el('saved').innerHTML=icon('nube',18)+esc(texto)
+ el('sin-guardar').hidden=texto!=='Reintentar'
+}
+function modificar(){
+ parar()
+ cambios++
+ movie.hidden=true
+ estadoGuardado('Guardando…')
+ clearTimeout(temporizador)
+ temporizador=setTimeout(()=>ejecutar(guardar),800)
+}
+async function guardar(){
+ clearTimeout(temporizador)
+ if(espera)await espera
+ if(cambios===guardado)return
+ const actual=cambios
+ espera=api('guardar',proyecto).then(p=>{
+  proyecto.revision=p.revision
+  guardado=actual
+  if(guardado===cambios){
+   estadoGuardado('Guardado')
+   sincronizar()
+   dibujarActual()
+   const thumb=$$('.thumb canvas')[indice]
+   if(thumb)dibujar(thumb,aspecto(escena(),meta()))
+  }
+ }).catch(e=>{estadoGuardado('Reintentar');throw e}).finally(()=>espera=null)
+ await espera
+ if(guardado!==cambios)await guardar()
+}
+function sincronizar(){
+ const r=renderDisponible()
+ duraciones=r?.tiempos??proyecto.escenas.map(s=>estimar(s,meta().ritmo))
+ el('duration').textContent=(r?'':'≈ ')+reloj(total())
+ el('duration').title=r?'Duración del MP4':'Duración estimada del borrador'
+ if(!r){movie.hidden=true;reproducido=''}
+ if(r && reproducido!==r.trabajo){
+  reproducido=r.trabajo
+  movie.src='/medios/'+r.trabajo+'.mp4'
+ }
+ el('seek').max=total()
+ actualizarTiempo(Math.min(tiempo,total()))
+ $$('.timecode').forEach((x,i)=>x.textContent=reloj(Math.round(duraciones[i])))
+}
+function tablero(){
+ const cards=proyecto.escenas
+ el('count').textContent=cards.length
+ el('strip').innerHTML=cards.map((s,i)=>`<button class="card" data-do="elegir" data-id="${i}" aria-pressed="${i===indice}">
+  <span class="thumb"><canvas width="480" height="270"></canvas><span class="timecode">${reloj(Math.round(duraciones[i]))}</span></span>
+  <span class="text"><span class="num">${pad(i+1)}</span><span class="cut">${esc(plano(s).nombre)}</span></span></button>`).join('')
+ $$('.thumb canvas').forEach((c,i)=>dibujar(c,aspecto(cards[i],meta())))
+}
+function panel(){
+ el('scene-title').textContent='Escena '+pad(indice+1)
+ el('story').value=escena().frases.join(' ')
+ el('description').value=escena().descripcion
+ el('actor').innerHTML=opcion('','Sin personaje',plano(escena()).personaje)+meta().personajes.map(p=>opcion(p.id,p.nombre,plano(escena()).personaje)).join('')+opcion('nuevo','+ Crear personaje')
+ $$('.card').forEach((b,i)=>b.setAttribute('aria-pressed',String(indice===i)))
+ const strip=el('strip'),b=strip.children[indice]
+ if(b){
+  const diff=b.getBoundingClientRect().x-strip.getBoundingClientRect().x
+  if(diff<0||diff+b.offsetWidth>strip.clientWidth)strip.scrollLeft+=diff-6
+ }
+ dibujarActual()
+}
+function elegir(i){
+ parar()
+ indice=Math.max(0,Math.min(i,proyecto.escenas.length-1))
+ movie.hidden=true
+ actualizarTiempo(inicioDe(indice))
+ panel()
+}
+function montar(p,i=0){
+ parar()
+ proyecto=p;indice=i;tiempo=0;guardado=cambios=0
+ document.title=proyecto.titulo+' · ABVideos'
+ $('#title span').textContent=proyecto.titulo
+ estadoGuardado('Guardado')
+ sincronizar();tablero();elegir(i)
+ localStorage.setItem('abvideos.proyecto',p.proyecto)
+}
+async function cambio(i=indice){
+ modificar()
+ await guardar()
+ tablero();elegir(i)
+}
+el('story').oninput=e=>{escena().frases=separar(e.target.value);modificar()}
+el('description').oninput=e=>{escena().descripcion=e.target.value;modificar()}
+el('actor').onchange=e=>ejecutar(async()=>{
+ if(e.target.value==='nuevo'){e.target.value=plano(escena()).personaje;return ficha('')}
+ plano(escena()).personaje=e.target.value
+ if(e.target.value && !['dunas','alba','noche','camino'].includes(plano(escena()).fondo))plano(escena()).fondo='camino'
+ await cambio()
+})
+
+function controles(play){
+ activo=play
+ el('play').innerHTML=icon(play?'pausa':'play',21)
+ for(const b of $$('[data-do=play]'))b.setAttribute('aria-label',play?'Pausar':'Reproducir')
+}
+function parar(){
+ turno++;audioEnCurso++
+ el('lienzo').classList.remove('animado')
+ for(const a of [voice,movie,sample])a.pause()
+ el('listen').innerHTML=icon('play',14)+'Escuchar'
+ el('caption').hidden=true
+ controles(false)
+}
+function actualizarTiempo(t){
+ tiempo=t
+ el('current').textContent=reloj(t)
+ el('seek').value=t;el('seek').style.setProperty('--pct',100*t/(total()||1)+'%')
+ el('seek').setAttribute('aria-valuetext',reloj(t)+' de '+reloj(total()))
+}
+function posicion(t){
+ let i=0
+ while(i+1<duraciones.length && inicioDe(i+1)<=t)i++
+ if(i!==indice){indice=i;panel()}
+ actualizarTiempo(t)
+}
+async function cargarVoz(elemento){
+ const media=await api('escuchar',{...version(),escena:escena().id})
+ if(elemento.src)URL.revokeObjectURL(elemento.src)
+ elemento.src=media
+}
+async function escuchar(){
+ if(!sample.paused){parar();return}
+ parar()
+ const key=++audioEnCurso
+ el('listen').textContent='Preparando…'
+ try{
+  await cargarVoz(sample)
+  if(audioEnCurso!==key)return
+  await sample.play()
+  el('listen').innerHTML=icon('pausa',14)+'Detener'
+ }catch(e){parar();throw e}
+}
+sample.onended=parar
+async function play(){
+ if(activo){parar();return}
+ parar()
+ if(tiempo>=total()-.01)elegir(0)
+ const token=++turno
+ controles(true)
+ try{
+  if(renderDisponible()){
+   movie.hidden=false
+   movie.currentTime=tiempo
+   await movie.play()
+  }else{
+   const comienza=inicioDe(indice)
+   await cargarVoz(voice)
+   if(turno!==token)return
+   await voice.play()
+   el('lienzo').style.setProperty('--duracion',voice.duration+'s')
+   el('lienzo').classList.add('animado')
+   voice.currentTime=Math.min(voice.duration,(tiempo-comienza)/duraciones[indice]*voice.duration)
+   voice.ontimeupdate=()=>{
+    if(!activo||turno!==token||!voice.duration)return
+    const f=voice.currentTime/voice.duration
+    actualizarTiempo(comienza+f*duraciones[indice])
+    const frases=escena().frases
+    el('caption').textContent=frases[Math.min(frases.length-1,Math.floor(frases.length*f))]
+    el('caption').hidden=!meta().subtitulos
+   }
+   voice.onended=()=>{
+    if(turno!==token)return
+    if(indice+1<duraciones.length){elegir(indice+1);ejecutar(play)}
+    else{actualizarTiempo(total());parar()}
+   }
+  }
+ }catch(e){if(token===turno){parar();throw Error('No se pudo reproducir. Revisa la voz y el formato de video.')}}
+}
+movie.ontimeupdate=()=>{if(!movie.hidden&&activo)posicion(movie.currentTime)}
+movie.onended=()=>{parar();actualizarTiempo(total())}
+el('seek').oninput=e=>{
+ parar()
+ posicion(Number(e.target.value))
+ if(renderDisponible()){movie.hidden=false;movie.currentTime=tiempo}
+}
+
+async function proyectos(){
+ inicio=await api('inicio')
+ abrir('proyectos','Mis proyectos',`<div class="row"><p>${inicio.proyectos.length} proyectos en este equipo</p>${boton('nuevo','Nuevo proyecto','primary','mas')}</div>`+
+ inicio.proyectos.toReversed().map(p=>`<button data-do="abrir" data-id="${p.proyecto}" class="item ${p.proyecto===proyecto.proyecto?'current':''}">
+   <canvas class="mini" width="320" height="180"></canvas><span class="cut"><strong>${esc(p.titulo)}</strong><small>${p.cantidad} ${p.cantidad===1?'escena':'escenas'} · Versión ${p.revision}</small></span>${icon('der')}</button>`).join('')+boton('cuenta','Mi estudio y ayuda','link'))
+ $$('.mini').forEach((c,i)=>{const p=inicio.proyectos.at(-i-1);dibujar(c,aspecto(p.portada,p.contexto))})
+}
+function nuevo(){
+ abrir('nuevo','Nuevo proyecto',`${campo('titulo','Nombre del proyecto','','90')}
+ <label>¿Cómo quieres empezar?<select id="tipo"><option value="guion">Usar mi guion</option><option value="idea">Partir de una idea</option></select></label>
+ <label><span id="etiqueta">Guion</span><textarea id="guion" rows="6" maxlength="2800" placeholder="Escribe o pega tu historia en español"></textarea></label>
+ <p id="pista">Separa las escenas con una línea en blanco. Hasta 18 escenas y 2800 caracteres.</p>
+ <div class="acciones">${boton('proyectos','Volver')}${boton('crear','Crear proyecto','primary','mas')}</div>`)
+ el('tipo').onchange=()=>{
+  const idea=el('tipo').value==='idea'
+  el('etiqueta').textContent=idea?'Idea':'Guion'
+  el('pista').textContent=idea?'La plantilla local crea tres escenas editables a partir de una idea breve. No utiliza IA.':'Separa las escenas con una línea en blanco. Hasta 18 escenas y 2800 caracteres.'
+ }
+ el('titulo').focus()
+}
+function guion(){
+ abrir('guion','Editor de guion',`<p>Escribe la narración y el título de cada escena. Puedes cambiar su orden desde las opciones de escena.</p>`+
+  proyecto.escenas.map((s,i)=>`<section class="script">${campo('n'+i,'Escena '+pad(i+1),plano(s).nombre)}
+  <textarea rows="3" id="s${i}" aria-label="Narración ${i+1}">${esc(s.frases.join('\n'))}</textarea></section>`).join('')+
+  '<div class="acciones">'+boton('aplicarGuion','Guardar guion','primary','check')+'</div>',true)
+}
+function personajes(){
+ abrir('personajes','Biblioteca de personajes',`<p>Asigna un personaje por escena. La ilustración local usa el color de su capa y conserva su ficha en el proyecto.</p>
+ ${meta().personajes.map(p=>`<div class="item"><span class="swatch" style="background:${p.color}"></span>
+ <div class="cut"><strong>${esc(p.nombre)}</strong><small>${esc(p.descripcion)}</small></div>
+ ${boton('ficha','Editar','link','editar',p.id)}${boton('asignar',plano(escena()).personaje===p.id?'Asignado':'Usar aquí','tint','',p.id)}</div>`).join('')}
+ <div class="acciones">${boton('ficha','Crear personaje','primary','mas')}</div>`)
+}
+function ficha(id){
+ const p=meta().personajes.find(p=>p.id===id)
+ abrir('ficha',p?'Editar personaje':'Crear personaje',`
+  ${campo('persona','Nombre',p?.nombre,42)}
+  <label>Descripción<textarea id="bio" rows="4" maxlength="350" placeholder="Rasgos, vestuario y personalidad">${esc(p?.descripcion)}</textarea></label>
+  <label>Color de la capa<input type="color" id="color" value="${p?.color||'#c72d22'}"></label>
+  <p>Las vistas con personaje son Las dunas, El camino, El amanecer y Medianoche. En otras escenas, al asignarlo se aplicará El camino.</p>
+  <div class="acciones">${boton('personajes','Volver')}${boton('guardarPersona',p?'Guardar cambios':'Crear y asignar','primary','check',id)}</div>`)
+}
+function asignar(id){
+ const a=plano(escena())
+ a.personaje=id
+ if(!['dunas','camino','alba','noche'].includes(a.fondo))a.fondo='camino'
+}
+function audioPanel(){
+ abrir('audio','Audio y subtítulos',`
+ <div class="item">${icon('micro')}<div><strong>Narración en español</strong><small>Voz local de Windows · Helena (España)</small></div></div>
+ <label>Ritmo de lectura<select id="ritmo">${['Pausado','Normal','Ágil','Rápido'].map((k,i)=>opcion(i-2,k,meta().ritmo)).join('')}</select></label>
+ <label><input type="checkbox" id="musica" ${meta().musica?'checked':''}>Incluir música original en el MP4</label>
+ <label><input type="checkbox" id="subtitulos" ${meta().subtitulos?'checked':''}>Mostrar subtítulos en el video</label>
+ <p>La vista previa del borrador reproduce solo la voz. La mezcla final se aplica al exportar.</p>
+ <div class="acciones">${boton('guardarAudio','Guardar ajustes','primary','check')}</div>`)
+}
+function regenerar(){
+ seleccion={...plano(escena())}
+ abrir('regenerar','Ilustración de la escena',`<p>Elige una composición local. La descripción es una guía de edición. Las palabras noche, fuego y cálido también modifican el color.</p>
+ <div class="art-grid">${Object.entries(fondos).map(([k,label])=>`<button class="art" data-do="fondo" data-id="${k}"><canvas width="400" height="225"></canvas>${label}</button>`).join('')}</div>
+ <div class="row">${boton('variar','Otra variación','secondary','girar')}${boton('aplicarImagen','Aplicar imagen','primary','check')}</div>`,true)
+ variantes()
+}
+function variantes(){
+ for(const b of $$('.art')){
+  const f=b.dataset.id
+  b.setAttribute('aria-pressed',String(f===seleccion.fondo))
+  dibujar(b.querySelector('canvas'),{...aspecto(escena(),meta()),fondo:f,semilla:seleccion.semilla})
+ }
+}
+function opciones(){
+ abrir('opciones','Escena '+pad(indice+1),`${campo('nombre','Título de escena',plano(escena()).nombre)}
+ <div class="row">${boton('mover','Mover antes','secondary','izq','-1')}${boton('mover','Mover después','secondary','der','1')}</div>
+ <div class="row">${boton('duplicar','Duplicar','secondary','copiar')}${boton('quitar','Quitar del guion','secondary danger','borrar')}</div>
+ <div class="acciones">${boton('renombrar','Guardar título','primary','check')}</div>`)
+ $$('[data-do=mover]')[0].disabled=indice===0
+ $$('[data-do=mover]')[1].disabled=indice===proyecto.escenas.length-1
+ $('[data-do=quitar]').disabled=proyecto.escenas.length===1
+}
+function agregar(){
+ abrir('agregar','Añadir escena',`${campo('nombre','Título','Escena '+pad(proyecto.escenas.length+1))}
+ <label>Narración<textarea id="frases" rows="4" maxlength="1100"></textarea></label>
+ <label>Ilustración<select id="fondo">${Object.entries(fondos).map(([k,v])=>opcion(k,v,'dunas')).join('')}</select></label>
+ <div class="acciones">${boton('insertar','Añadir al final','primary','mas')}</div>`)
+}
+async function guardarEdicion(fn,i=indice){
+ const copia=structuredClone(proyecto)
+ fn(copia)
+ const p=await api('guardar',copia)
+ cerrar();montar(p,i);notificar('Cambios guardados')
+}
+function creditos(){
+ const s=inicio.saldo
+ abrir('creditos','Créditos del estudio',`<div class="budget">${['inicial','disponible','reservado','consumido'].map(k=>`<div class="row"><span>${k[0].toUpperCase()+k.slice(1)}</span><strong>${s[k]}</strong></div>`).join('')}</div>
+ <p>Los créditos de esta prueba son ficticios y compartidos por todos tus proyectos. No se realizan cobros.</p>
+ ${boton('historial','Ver historial del proyecto','secondary','historial')}`)
+}
+function historial(){
+ const salidas=inicio.salidas.filter(x=>x.proyecto===proyecto.proyecto)
+ abrir('historial','Historial del proyecto',`
+ <h3>Exportaciones</h3>
+ ${salidas.length?salidas.map(r=>`<div class="item"><div class="cut"><strong>Versión ${r.revision} · ${esc(r.estado)}</strong><small>${r.costo} créditos simulados · ${r.reusados} recursos reutilizados</small></div>${boton('progreso','Ver','secondary','der',r.trabajo)}</div>`).join(''):'<p>Todavía no hay exportaciones.</p>'}
+ <h3>Versiones guardadas</h3>
+ <p>Restaurar crea una copia nueva y conserva el historial.</p>
+ ${Array.from({length:proyecto.revision},(_,i)=>`<div class="row"><span>Versión ${proyecto.revision-i}</span>${i?boton('restaurar','Restaurar','secondary','historial',proyecto.revision-i):'<small>Actual</small>'}</div>`).join('')}`)
+}
+async function exportar(){
+ if(actual())return progreso(actual().trabajo)
+ const q=cotizacion=await api('cotizar',version())
+ const estimado=q.detalle.reduce((n,x)=>n+x.estimado,0)
+ const resumen=proyecto.escenas.map((s,i)=>{
+  const lineas=q.detalle.filter(d=>d.escena===s.id)
+  return `<div class="row"><span class="cut">${pad(i+1)} · ${esc(plano(s).nombre)}</span><small>${lineas.map(l=>l.reutilizar?'Reutilizar '+l.tipo:l.tipo+' '+l.estimado).join(' + ')}</small></div>`
+ })
+ abrir('exportar','Exportar video',`
+ <div class="row"><strong class="cut">${esc(proyecto.titulo)}</strong><small>MP4 · 720p · 30 fps</small></div>
+ ${resumen.join('')}
+ <div class="budget"><div class="row"><strong>Costo estimado</strong><strong>${estimado} créditos</strong></div>
+ <div class="row"><span>Reserva máxima</span><span>${q.maximo}</span></div>
+ <div class="row"><span>Saldo disponible</span><span>${q.saldo.disponible}</span></div></div>
+ <label>Presupuesto máximo en créditos<input id="tope" type="number" min="0" step="1" value="${q.maximo}"></label>
+ <p>Créditos simulados, sin cargos reales. El saldo reservado que no se use vuelve a tu cuenta. Presupuesto válido por 5 minutos.</p>
+ <div class="acciones">${listo()?boton('progreso','Ver último MP4','secondary','video',listo().trabajo):''}${boton('confirmar','Generar video','primary','exportar')}</div>`)
+}
+let siguiendo
+function progreso(id){
+ const r=inicio.salidas.find(r=>r.trabajo===id)
+ if(!r)return
+ siguiendo=id
+ const url='/medios/'+id
+ const terminado=r.estado==='listo'
+ const base=esc(inicio.proyectos.find(p=>p.proyecto===r.proyecto)?.titulo||'video')
+ const html=terminado?`
+ <video controls playsinline preload="metadata" src="${url}.mp4"></video>
+ <div class="row"><strong>${base}</strong><small>v${r.revision} · ${reloj(r.duracion)} · MP4 720p</small></div>
+ <p>${r.costo} créditos simulados consumidos. Se reutilizaron ${r.reusados} recursos.</p>
+ <div class="acciones"><a class="secondary btn" href="${url}.srt" download="${base}.srt">Subtítulos SRT</a>
+ <a class="primary btn" href="${url}.mp4" download="${base}.mp4">${icon('descarga',18)}Descargar MP4</a></div>`:
+ ['fallido','cancelado'].includes(r.estado)?`<p>${esc(r.fase)} · ${r.costo} créditos simulados consumidos.</p>${boton('historial','Ver historial')}`:
+ `<div class="row"><strong>${base} · v${r.revision}</strong><strong id="porcentaje">${r.avance}%</strong></div>
+ <progress value="${r.avance}" max="100" aria-label="Avance del montaje"></progress>
+ <p id="fase" role="status">${esc(r.fase)}</p>
+ <p>Puedes cerrar esta ventana. El montaje seguirá en el servidor local. Si cancelas, se conserva el consumo ya realizado.</p>
+ <div class="acciones">${boton('cancelar','Cancelar montaje','secondary danger','',id)}${boton('cerrar','Seguir editando','primary')}</div>`
+ if(vista==='progreso' && el('fase') && ['espera','montaje'].includes(r.estado)){
+  el('fase').textContent=r.fase
+  $('progress').value=r.avance
+  el('porcentaje').textContent=r.avance+'%'
+ }else abrir('progreso',terminado?'Video listo':r.estado==='fallido'?'No se pudo exportar':r.estado==='cancelado'?'Montaje cancelado':'Generando video',html,terminado)
+}
+let poll
+async function refrescar(){
+ clearTimeout(poll)
+ inicio=await api('inicio')
+ el('balance').innerHTML=icon('credito',17)+inicio.saldo.disponible+' créditos'
+ const job=actual()
+ el('job').hidden=!job
+ if(job){
+  el('job').innerHTML=icon('video',18)+' Generando · '+job.avance+'%'
+  poll=setTimeout(()=>refrescar().catch(()=>{notificar('Reconectando con el estudio…');poll=setTimeout(()=>ejecutar(refrescar),2000)}),1000)
+ }else if(proyecto && !activo)sincronizar()
+ if(vista==='progreso'&&el('fase'))progreso(siguiendo)
+}
+
+const acciones={
+ async descartar(){
+  const p=await api('abrir',{proyecto:proyecto.proyecto})
+  montar(p,Math.min(indice,p.escenas.length-1))
+ },
+ cerrar,guardar,proyectos,nuevo,guion,personajes,ficha,audio:audioPanel,opciones,regenerar,agregar,creditos,historial,exportar,play,escuchar,
+ escenas(){cerrar();el('board').scrollIntoView({block:'nearest'})},
+ elegir:id=>elegir(+id),prev:()=>elegir(indice-1),next:()=>elegir(indice+1),
+ mute(){
+  mudo=!mudo
+  for(const a of [movie,voice,sample])a.muted=mudo
+  el('mute').innerHTML=icon(mudo?'silencio':'sonido')
+  el('mute').setAttribute('aria-label',mudo?'Activar sonido':'Silenciar')
+ },
+ full(){return document.fullscreenElement?document.exitFullscreen():el('viewer').requestFullscreen()},
+ async abrir(id){const p=await api('abrir',{proyecto:id});cerrar();montar(p)},
+ async crear(){
+  const p=await api('crear',{titulo:el('titulo').value,guion:el('guion').value,tipo:el('tipo').value})
+  cerrar();montar(p);await refrescar()
+ },
+ aplicarGuion:()=>guardarEdicion(p=>p.escenas.forEach((s,i)=>{
+  const nuevo=el('s'+i).value.trim()
+  if(nuevo!==s.frases.join('\n'))s.frases=separar(nuevo)
+  p.contexto.planos[s.id].nombre=el('n'+i).value
+ })),
+ guardarAudio:()=>guardarEdicion(p=>Object.assign(p.contexto,{ritmo:+el('ritmo').value,musica:el('musica').checked,subtitulos:el('subtitulos').checked})),
+ async asignar(id){asignar(id);cerrar();await cambio()},
+ async guardarPersona(id){
+  const persona={nombre:el('persona').value.trim(),descripcion:el('bio').value.trim(),color:el('color').value,id:id||crypto.randomUUID()}
+  if(!persona.nombre||!persona.descripcion)throw Error('Escribe el nombre y la descripción del personaje.')
+  await guardarEdicion(p=>{
+   if(id)p.contexto.personajes=p.contexto.personajes.map(v=>v.id===id?persona:v)
+   else{
+    p.contexto.personajes.push(persona)
+    const a=p.contexto.planos[escena().id]
+    a.personaje=persona.id
+    if(!['dunas','camino','alba','noche'].includes(a.fondo))a.fondo='camino'
+   }
+  })
+ },
+ fondo(id){seleccion.fondo=id;variantes()},
+ variar(){seleccion.semilla=(seleccion.semilla+1)%100000;variantes()},
+ aplicarImagen:()=>guardarEdicion(p=>{
+  const a=p.contexto.planos[escena().id]
+  if(a.fondo!==seleccion.fondo){
+   if(a.nombre===fondos[a.fondo])a.nombre=fondos[seleccion.fondo]
+   p.escenas[indice].descripcion=descripciones[Object.keys(fondos).indexOf(seleccion.fondo)]
+   if(!['dunas','camino','noche','alba'].includes(seleccion.fondo))a.personaje=''
+  }
+  a.fondo=seleccion.fondo;a.semilla=seleccion.semilla
+ }),
+ renombrar:()=>guardarEdicion(p=>p.contexto.planos[escena().id].nombre=el('nombre').value),
+ mover:id=>guardarEdicion(p=>{
+  const [s]=p.escenas.splice(indice,1)
+  p.escenas.splice(indice+Number(id),0,s)
+ },indice+Number(id)),
+ duplicar:()=>guardarEdicion(p=>{
+  const id=crypto.randomUUID()
+  p.escenas.splice(indice+1,0,{...escena(),id})
+  p.contexto.planos[id]={...plano(escena()),nombre:plano(escena()).nombre.slice(0,45)+' (copia)'}
+ },indice+1),
+ quitar:()=>guardarEdicion(p=>{p.escenas.splice(indice,1);delete p.contexto.planos[escena().id]},Math.min(indice,proyecto.escenas.length-2)),
+ insertar:()=>guardarEdicion(p=>{
+  const id=crypto.randomUUID(),fondo=el('fondo').value
+  p.escenas.push({id,frases:separar(el('frases').value),descripcion:descripciones[Object.keys(fondos).indexOf(fondo)]})
+  p.contexto.planos[id]={...escenografia(fondo),nombre:el('nombre').value}
+ },proyecto.escenas.length),
+ async restaurar(id){
+  const anterior=await api('abrir',{proyecto:proyecto.proyecto,revision:+id})
+  await guardarEdicion(p=>{p.escenas=anterior.escenas;p.contexto=anterior.contexto},0)
+ },
+ async confirmar(){
+  const {id}=await api('confirmar',{...version(),cotizacion:cotizacion.cotizacion,tope:el('tope').valueAsNumber})
+  await refrescar();progreso(id)
+ },
+ progreso:id=>progreso(id||actual()?.trabajo),
+ async cancelar(id){await api('cancelar',{trabajo:id});await refrescar();progreso(id)},
+ ayuda(){abrir('ayuda','Ayuda del estudio',`<strong>Del guion al video</strong>
+ <p>En Proyectos, crea un relato o pega tu guion. Edita las escenas, selecciona una ilustración y prueba la narración de Windows. El guardado es automático.</p>
+ <p>En el storyboard, selecciona una escena y abre sus tres puntos para cambiar el orden o duplicarla. Puedes recuperar versiones en Historial.</p>
+ <p>Exportar muestra el presupuesto simulado antes del montaje. Al finalizar tendrás un MP4 con movimiento y un archivo de subtítulos SRT.</p>
+ <p>Este laboratorio local usa plantillas, ilustraciones programadas y créditos ficticios. No utiliza IA externa ni cobra dinero.</p>`)},
+ cuenta(){abrir('cuenta','Estudio local',`<p>Perfil de prueba en este equipo. Tus proyectos se guardan en una base local de ABVideos.</p>${boton('creditos','Consultar saldo','secondary','credito')}${boton('ayuda','Ayuda del estudio','secondary','ayuda')}`)}
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button[data-do]')
+ if(!b||b.disabled||!proyecto)return
+ const action=b.dataset.do
+ ejecutar(async()=>{
+  if(el('error'))el('error').hidden=true
+  b.disabled=true
+  try{
+   if(!['cerrar','guardar','mute','full','ayuda','cuenta','descartar'].includes(action))await guardar()
+   await acciones[action](b.dataset.id||'')
+  }finally{b.disabled=false}
+ })
+})
+window.addEventListener('beforeunload',e=>{if(guardado!==cambios){e.preventDefault();e.returnValue=true}})
+document.addEventListener('keydown',e=>{
+ if(e.code==='Space'&&e.target===document.body&&!modal.open){
+  e.preventDefault();ejecutar(async()=>{await guardar();await play()})
+ }
+})
+ejecutar(async()=>{
+ await refrescar()
+ const ultimo=localStorage.getItem('abvideos.proyecto')
+ const id=inicio.proyectos.find(p=>p.proyecto===ultimo)?.proyecto||inicio.proyectos[0].proyecto
+ montar(await api('abrir',{proyecto:id}))
+})

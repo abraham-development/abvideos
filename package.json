@@ -1,7 +1,10 @@
 {
   "name": "abvideos-laboratorio",
   "private": true,
+  "type": "module",
   "scripts": {
+    "start": "node prototypes/estudio/servidor.mjs",
+    "test:estudio": "node tests/estudio.mjs",
     "test": "node tests/mcp.mjs",
     "motor": "node prototypes/motor/demo.mjs",
     "test:motor": "node --test tests/motor.mjs",

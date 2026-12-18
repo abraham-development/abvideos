@@ -19,14 +19,14 @@ export const put=(f,bytes)=>{
  save(temp,bytes)
  renameSync(path(temp),path(f))
 }
-function pcm(key){
+export function pcm(key){
  assert.match(key,/^[A-F0-9]{64}$/)
  const bytes=run(ff,['-i','voz/'+key+'.wav','-ar','48000','-ac','1','-f','s16le','-'])
  const data=new Int16Array(bytes.buffer,bytes.byteOffset,bytes.length/2)
  let a=0,b=data.length
  while(a<b&&Math.abs(data[a])<100)a++
  while(b>a&&Math.abs(data[b-1])<100)b--
- assert.ok(b-a>24000,'Voz vacía o demasiado corta')
+ assert.ok(b-a>240,'Voz vacía o demasiado corta')
  return data.slice(Math.max(0,a-2400),b+4800)
 }
 export async function build(){

@@ -32,6 +32,15 @@ CREATE TABLE IF NOT EXISTS revisiones (
   FOREIGN KEY(org,autor) REFERENCES miembros
 ) STRICT;
 
+CREATE TABLE IF NOT EXISTS contextos (
+  org TEXT NOT NULL,
+  proyecto TEXT NOT NULL,
+  revision INTEGER NOT NULL,
+  datos TEXT NOT NULL CHECK(json_valid(datos)),
+  PRIMARY KEY(org,proyecto,revision),
+  FOREIGN KEY(org,proyecto,revision) REFERENCES revisiones
+) STRICT;
+
 CREATE TABLE IF NOT EXISTS cotizaciones (
   org TEXT NOT NULL,
   cotizacion TEXT NOT NULL,

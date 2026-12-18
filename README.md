@@ -1,5 +1,7 @@
 # ABVideos · laboratorio de video narrado
-Investigación y laboratorio para un SaaS propio en español latinoamericano. Corte 18 de diciembre de 2026. Incluye una prueba de interfaz y un [ensayo audiovisual reproducible](docs/ENSAYO_AUDIOVISUAL.md) sin servicios facturables. El cortometraje de prueba se encuentra en `entregas/el-faro-de-arena.mp4` en la copia local.
+Investigación y laboratorio para un SaaS propio en español latinoamericano. Corte 18 de diciembre de 2026. El [estudio web local](docs/ESTUDIO_WEB.md) permite crear, editar y exportar una historia ilustrada en MP4 con voz y subtítulos. Utiliza plantillas y créditos simulados. No requiere claves ni servicios de pago.
+
+En este equipo preparado, ejecutar `npm.cmd start` desde la raíz y abrir [ABVideos](http://127.0.0.1:4173/). La muestra del estudio está en `entregas/el-faro-de-arena-estudio.mp4`. El [primer ensayo audiovisual](docs/ENSAYO_AUDIOVISUAL.md) se conserva por separado en `entregas/el-faro-de-arena.mp4`.
 
 ## Empezar
 1. Consultar [estado del proyecto](docs/ESTADO_PROYECTO.md), [reglas de trabajo](AGENTS.md) y [entorno](docs/ENTORNO.md).

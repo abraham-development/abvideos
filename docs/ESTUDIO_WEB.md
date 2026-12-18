@@ -1,0 +1,43 @@
+# Estudio web local de ABVideos
+
+Paso 3 del laboratorio, 18 de diciembre de 2026. Permite probar el recorrido desde un texto hasta un MP4 en una computadora de confianza. La historia, las ilustraciones y el sonido se procesan en el equipo. Los créditos son ficticios.
+
+## Abrir y probar
+Desde la raíz del proyecto ya preparado en Windows, ejecutar `npm.cmd start` o `node prototypes/estudio/servidor.mjs` y abrir [el estudio](http://127.0.0.1:4173/). Si el servicio ya está activo basta con abrir el enlace. Mantener una sola instancia. Para detener una instancia iniciada en la terminal, esperar a que termine el montaje y usar Ctrl+C.
+
+Se usaron Node 26.13.1, PowerShell 7, SAPI de Windows en español, Chrome for Testing, Playwright y FFmpeg con FFprobe del [entorno local](ENTORNO.md). El inicio no instala ni descarga herramientas. Los [binarios del ensayo](ENSAYO_AUDIOVISUAL.md) y los datos locales se excluyen de Git.
+
+1. Reproduce **El faro de arena**. Si ya existe un montaje de esa revisión verás la duración real. En un borrador, el signo ≈ indica el tiempo aproximado y se escucha solo la voz.
+2. En **Proyectos → Nuevo proyecto**, escribe un título y pega un guion. Deja una línea en blanco entre escenas. También puedes probar una idea breve, que se inserta en una plantilla fija de tres escenas. El límite es de 18 escenas y 2800 caracteres de narración en total.
+3. Usa **Guion** para corregir el relato completo o elige una miniatura para cambiar una escena. Desde los tres puntos puedes reordenar o duplicar escenas. Espera a que aparezca **Guardado**. Si un texto no pasa la validación, corrígelo o descarta el cambio pendiente. **Historial** permite recuperar una revisión anterior.
+4. En **Personajes**, registra el nombre, la descripción y el color. Asigna la ficha a cada escena. El color de la capa cambia en los planos con una figura. **Regenerar imagen** permite elegir entre ocho composiciones dibujadas por código y variar detalles. La descripción guía ajustes limitados. El estudio no interpreta texto libre mediante IA.
+5. Pulsa **Escuchar** y ajusta el ritmo en **Audio**. Puedes activar la música y los subtítulos incrustados. La mezcla se realiza al exportar. El archivo SRT se entrega también por separado.
+6. Pulsa **Exportar**, revisa la estimación y fija un máximo. La cotización vence en cinco minutos. Al confirmar, puedes seguir editando, consultar el progreso o cancelar. La reserva sin utilizar vuelve al saldo. Los recursos ya procesados pueden haber consumido créditos simulados. Vuelve a **Historial → Ver** para descargar el MP4 y los subtítulos.
+
+## Muestra local
+En `entregas/el-faro-de-arena-estudio.mp4` y `entregas/el-faro-de-arena-estudio.srt` se conserva la primera exportación de esta interfaz. El montaje de seis escenas dura 35,07 segundos, con 1052 cuadros a 30 fps, H.264 de 1280 × 720 y audio AAC estéreo a 48 kHz. Se comprobó la misma duración de audio y video con FFprobe. La voz disponible fue Microsoft Helena de España. La muestra anterior de 38,33 segundos tiene otras pausas y se conserva aparte.
+
+El simulador registró 44 créditos sobre 1000 iniciales. No se realizaron pagos. La huella SHA-256 del MP4 permite comprobar la copia local.
+
+```text
+d3ed856a22e6e4c6851a27e12d8491c4a582b097df5e3febb8fdf7b5b380cf49
+```
+
+## Pruebas realizadas
+Ejecutar `node tests/estudio.mjs` desde la raíz. Usa puertos temporales, una base separada y una historia ficticia. Las capturas y la descarga quedan en `.tools/estudio/e2e-*`. La [decisión técnica](decisions/004-estudio-local.md) reúne fuentes y alcance.
+
+|Prueba|Resultado observado el 18/12/2026|
+|---|---|
+|Proyectos, guion, personaje y escenas|Se creó una historia, se cambió la ilustración, se insertó y movió una escena, se recuperó el texto al recargar y se restauró una revisión. Se rechazó la narración vacía y se pudo descartar el cambio.|
+|Presupuesto, audio y medios|Se rechazó un tope insuficiente. Se probó la preescucha, la descarga de un MP4 de 5,90 s, la igualdad de su huella con la del servidor, la lectura del SRT con tildes, la respuesta parcial HTTP 206 y la reproducción.|
+|Edición selectiva|Al corregir una narración se reutilizaron 5 de 6 recursos simulados, con consumo de 2 créditos. Los segmentos de las otras dos escenas conservaron las huellas de audio y video.|
+|Cancelación y recuperación|Se canceló un segundo relato creado desde una idea y se verificó la liberación de reservas. Se cerró el servidor tras confirmar otro montaje y se volvió a abrir la misma base. Repetir el pedido devolvió el mismo trabajo y se completó una sola salida.|
+|Interfaz y accesibilidad básica|Se corrigió el recorte del guion gráfico en portátiles. Se revisaron las seis tarjetas a 1280 × 720, la altura a 1366 × 768 y el ancho a 320 y 390 px. Se comprobó el uso de Tab, Intro, Escape y espacio. Faltan pruebas con lectores de pantalla y usuarios.|
+|Límites de acceso|Se rechazó un origen ajeno con HTTP 403 y el acceso a la configuración de Git con 404. En el recorrido no se detectaron solicitudes de la página a servicios externos ni excepciones de JavaScript.|
+
+En la primera prueba de reinicio, el cliente intentó usar una conexión HTTP cerrada y recibió ECONNRESET. La prueba ahora abre otro puerto y una conexión nueva para comprobar la persistencia por separado. No demuestra reconexión automática de una pestaña abierta. En la inspección con DevTools fue necesario repetir una apertura por tiempo de espera. Se verificó el estudio local con Playwright y DevTools. También pasaron `node tests/codex.mjs`, `node tests/mcp.mjs`, `node --test tests/motor.mjs` (14 pruebas), `node tests/faro.mjs` y `node tests/costos.mjs`.
+
+## Qué queda pendiente
+Este perfil está disponible para quien acceda al servicio en el equipo. Usar solo material propio de prueba. Las bases quedan en `.tools/motor/estudio` y los medios, textos y cachés en `.tools/faro`, sin purga automática. No compartir el puerto ni publicar esos directorios.
+
+La cobertura de [RF01 a RF13](product/REQUISITOS_FUNCIONALES.md) es parcial. Quedan pendientes cuentas reales y autorización web, comparación de guiones generativos, continuidad de personajes, voz latinoamericana, edición independiente de tiempos de subtítulos, enlaces privados con vencimiento, conciliación con proveedores reales y pruebas de 3 a 5 minutos. Las licencias y la calidad comercial siguen sin validar. Cualquier gasto, integración externa o despliegue requiere autorización.

@@ -26,7 +26,7 @@ export function score(plan){
  const chords=[[50,57,65,69,76],[46,53,62,65,72],[48,55,64,67,74],[45,52,60,64,69],[46,53,62,69,77],[50,57,62,66,74]]
  for(const [i,sc] of plan.timeline.entries()){
   const start=sc.position/30,d=sc.frames/30
-  const c=chords[i]
+  const c=chords[i%chords.length]
   for(let k=0;k<4;k++)note(start,d+1.25,c[k],.021,.28+.14*k,'pad')
   const pattern=i===1?[0,2]:[0,1,2,4,3,2,4,1]
   pattern.forEach((k,j)=>{

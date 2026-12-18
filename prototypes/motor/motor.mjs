@@ -60,11 +60,13 @@ export class Motor {
       const r = uno('SELECT * FROM revisiones WHERE org=? AND proyecto=? AND revision=?',
         proyecto,revision ?? p.revision)
       exigir(r,acceso)
-      return {...r,titulo:p.titulo,idioma,escenas:JSON.parse(r.escenas)}
+      const meta=uno('SELECT datos FROM contextos WHERE org=? AND proyecto=? AND revision=?',proyecto,r.revision)
+      return {...r,titulo:p.titulo,idioma,escenas:JSON.parse(r.escenas),contexto:meta?JSON.parse(meta.datos):null}
     }
-    function versionar(proyecto,revision,escenas) {
+    function versionar(proyecto,revision,escenas,contexto) {
       guardar('INSERT INTO revisiones VALUES(?,?,?,?,?,?)',
         proyecto,revision,JSON.stringify(normalizar(escenas)),usuario,ahora())
+      if(contexto) guardar('INSERT INTO contextos VALUES(?,?,?,?)',proyecto,revision,JSON.stringify(contexto))
       return cargar(proyecto,revision)
     }
     function saldo() {
@@ -92,17 +94,17 @@ export class Motor {
         guardar(`INSERT INTO miembros VALUES(?,?,?)
           ON CONFLICT(org,usuario) DO UPDATE SET rol=excluded.rol`,nuevo,rol)
       }),
-      crear: (titulo,escenas) => ejecutar('editar',()=>{
+      crear: (titulo,escenas,contexto) => ejecutar('editar',()=>{
         const proyecto = id()
         guardar('INSERT INTO proyectos VALUES(?,?,?,1)',proyecto,texto(titulo))
-        return versionar(proyecto,1,escenas)
+        return versionar(proyecto,1,escenas,contexto)
       }),
       proyectos: () => ejecutar('leer',()=>todos('SELECT * FROM proyectos WHERE org=? ORDER BY rowid')),
       abrir: (proyecto,revision) => ejecutar('leer',()=>cargar(proyecto,revision)),
-      guardar: (proyecto,esperada,escenas) => ejecutar('editar',()=>{
+      guardar: (proyecto,esperada,escenas,contexto) => ejecutar('editar',()=>{
         exigir(proyectoActual(proyecto).revision===esperada, 'La revisión cambió. Vuelve a abrir el proyecto.')
         guardar('UPDATE proyectos SET revision=revision+1 WHERE org=? AND proyecto=?',proyecto)
-        return versionar(proyecto,esperada+1,escenas)
+        return versionar(proyecto,esperada+1,escenas,contexto)
       }),
       saldo: () => ejecutar('leer',saldo),
       cotizar: proyecto => ejecutar('editar',()=>{

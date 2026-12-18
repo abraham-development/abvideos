@@ -1,0 +1,218 @@
+import {createServer} from 'node:http'
+import {fork} from 'node:child_process'
+import {existsSync,readFileSync,createReadStream,statSync} from 'node:fs'
+import {resolve,extname} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {Motor} from '../motor/motor.mjs'
+import {abrir,exigir} from '../motor/base.mjs'
+import {ProveedorLocal} from '../motor/proveedor.mjs'
+import {Trabajador} from '../motor/trabajador.mjs'
+import {ejemplo,nuevo,preparar} from './modelo.mjs'
+import {escuchar} from './medios.mjs'
+import {path,put,json} from '../faro/escenas.mjs'
+
+const publicDir=resolve(import.meta.dirname,'public')
+const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml'}
+const rutas=new Set(['/index.html','/estudio.css','/app.js','/modelo.js','/arte.js','/iconos.js','/logo.svg'])
+const worker=fileURLToPath(new URL('./medios.mjs',import.meta.url))
+const host='127.0.0.1'
+const errores={
+ proceso:'No se pudo completar el montaje. Revisa la voz, Chrome y FFmpeg antes de volver a exportar.',
+ inconcluso:'La generación quedó interrumpida. Puedes volver a exportar con los recursos guardados.'
+}
+
+export function iniciar(lab='estudio',puerto=4173){
+ const motor=new Motor(lab)
+ const db=abrir(lab,'motor.sqlite')
+ const prov=new ProveedorLocal(lab)
+ const cola=new Trabajador(lab,prov)
+ const org=db.prepare('SELECT org FROM organizaciones LIMIT 1').get()?.org ??
+   motor.crearOrganizacion('Estudio local','local',1000)
+ const ses=motor.sesion(org,'local')
+ if(!ses.proyectos().length){
+  const p=ejemplo()
+  ses.crear('El faro de arena',p.escenas,p.contexto)
+ }
+ db.exec(`CREATE TABLE IF NOT EXISTS renders(
+   org TEXT NOT NULL, trabajo TEXT NOT NULL, estado TEXT NOT NULL, fase TEXT NOT NULL,
+   avance INTEGER NOT NULL, PRIMARY KEY(org,trabajo), FOREIGN KEY(org,trabajo) REFERENCES trabajos
+ ) STRICT`)
+ const consulta=db.prepare(`SELECT r.*,c.proyecto,c.revision,t.creado FROM renders r JOIN trabajos t USING(org,trabajo)
+   JOIN cotizaciones c USING(org,cotizacion) WHERE r.org=? ORDER BY t.rowid DESC`)
+ const actualizar=db.prepare('UPDATE renders SET estado=?,fase=?,avance=? WHERE org=? AND trabajo=?')
+ function progreso(id,estado,fase,n){actualizar.run(estado,fase,n,org,id)}
+ function salidas(){
+  return consulta.all(org).map(r=>{
+   const job=ses.trabajo(r.trabajo)
+   const dato={...r,costo:job.costo,tope:job.tope,reusados:job.tareas.filter(x=>x.estado==='reutilizada').length}
+   if(r.estado==='listo'){
+    const file='web-'+r.trabajo
+    if(!existsSync(path(file+'.mp4')))return {...dato,estado:'fallido',fase:errores.inconcluso}
+    const {seconds,timeline}=json(file+'.json')
+    dato.duracion=seconds
+    dato.tiempos=timeline.map(x=>x.frames/30)
+   }
+   return dato
+  })
+ }
+ let hijo=null,ocupado=null
+ function procesar(){
+  if(hijo)return
+  // Un único ejecutor secuencial evita saturar el equipo local.
+  const pendientes=consulta.all(org).filter(r=>['espera','montaje'].includes(r.estado))
+  const r=pendientes.at(-1)
+  if(!r)return
+  const id=r.trabajo
+  const job=ses.trabajo(id)
+  if(job.estado==='en curso'||job.estado==='cancelando'){
+   cola.paso(org)
+   const hechos=job.tareas.filter(t=>['lista','reutilizada'].includes(t.estado)).length
+   progreso(id,'espera','Procesando recursos',Math.floor(hechos/job.tareas.length*18))
+   return
+  }
+  if(job.estado!=='listo')return progreso(id,job.estado,'Proceso detenido',0)
+  const p=ses.abrir(r.proyecto,r.revision)
+  const key='web-'+id
+  put(key+'.pedido.json',JSON.stringify(p))
+  progreso(id,'montaje','Preparando el montaje',20)
+  ocupado=id
+  hijo=fork(worker,[key],{windowsHide:true,stdio:['ignore','ignore','inherit','ipc']})
+  hijo.on('message',({fase,n})=>{
+   if(ocupado===id)progreso(id,'montaje',fase,20+Math.floor(n/p.escenas.length*75))
+  })
+  hijo.on('error',()=>console.error('No se pudo iniciar el proceso de montaje.'))
+  hijo.once('close',codigo=>{
+   if(ocupado===id){
+    if(codigo===0 && existsSync(path(key+'.mp4')))progreso(id,'listo','Video listo',100)
+    else progreso(id,'fallido',errores.proceso,0)
+   }
+   hijo=null
+   ocupado=null
+  })
+ }
+ function resumen(){
+  return {saldo:ses.saldo(),salidas:salidas(),proyectos:ses.proyectos().map(p=>{
+   const ver=ses.abrir(p.proyecto)
+   return {proyecto:p.proyecto,titulo:p.titulo,revision:p.revision,cantidad:ver.escenas.length,
+    portada:ver.escenas[0],contexto:ver.contexto,fecha:ver.fecha}
+  })}
+ }
+ function comprobar(d){
+  const p=ses.abrir(d.proyecto)
+  exigir(p.revision===d.revision,'Tu proyecto cambió en otra ventana. Vuelve a abrirlo.')
+  return p
+ }
+ function ejecutar(op,d){
+  switch(op){
+   case 'inicio':return resumen()
+   case 'abrir':return ses.abrir(d.proyecto,d.revision)
+   case 'crear':{
+    const p=nuevo(d)
+    return ses.crear(d.titulo,p.escenas,p.contexto)
+   }
+   case 'guardar':{
+    const p=preparar(d)
+    return ses.guardar(d.proyecto,d.revision,p.escenas,p.contexto)
+   }
+   case 'cotizar':{
+    comprobar(d)
+    const q=ses.cotizar(d.proyecto)
+    return {...q,saldo:ses.saldo()}
+   }
+   case 'confirmar':{
+    const q=db.prepare('SELECT proyecto,revision FROM cotizaciones WHERE org=? AND cotizacion=?').get(org,d.cotizacion)
+    exigir(q && q.proyecto===d.proyecto && q.revision===d.revision,'Cotización no válida')
+    const j=ses.confirmar(d.cotizacion,d.cotizacion,d.tope)
+    db.prepare("INSERT OR IGNORE INTO renders VALUES(?,?,'espera','En cola',0)").run(org,j.trabajo)
+    return {id:j.trabajo}
+   }
+   case 'cancelar':{
+    const r=consulta.all(org).find(x=>x.trabajo===d.trabajo)
+    exigir(r && ['espera','montaje'].includes(r.estado),'El trabajo ya terminó.')
+    const job=ses.cancelar(d.trabajo)
+    if(ocupado===d.trabajo){
+     ocupado=null
+     hijo.send({cancelar:true})
+    }
+    if(job.estado!=='cancelando')progreso(d.trabajo,'cancelado','Cancelado',0)
+    return {costo:job.costo}
+   }
+   case 'historial':return ses.historial(d.proyecto)
+   default:throw Error('Operación desconocida')
+  }
+ }
+ function archivo(req,res,match){
+  const [,id,ext]=match
+  const r=consulta.all(org).find(x=>x.trabajo===id&&x.estado==='listo')
+  if(!r){res.writeHead(404).end();return}
+  const file=path('web-'+id+'.'+ext),total=statSync(file).size
+  const intervalo=req.headers.range
+  const partes=intervalo?.match(/^bytes=(\d+)-(\d*)$/)
+  const start=partes?+partes[1]:0,end=partes?.[2]?Math.min(+partes[2],total-1):total-1
+  if(intervalo&&(!partes||start>end))return res.writeHead(416,{'Content-Range':'bytes */'+total}).end()
+  res.setHeader('Content-Type',ext==='mp4'?'video/mp4':'application/x-subrip')
+  res.setHeader('Content-Length',end-start+1)
+  res.setHeader('Accept-Ranges','bytes')
+  if(partes)res.setHeader('Content-Range','bytes '+start+'-'+end+'/'+total)
+  res.statusCode=partes?206:200
+  if(req.method==='HEAD')return res.end()
+  const f=createReadStream(file,{start,end})
+  res.on('close',()=>f.destroy())
+  f.on('error',()=>res.destroy()).pipe(res)
+ }
+ const server=createServer(async(req,res)=>{
+  const local=host+':'+server.address().port
+  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+  res.setHeader('Cross-Origin-Resource-Policy','same-origin')
+  res.setHeader('X-Content-Type-Options','nosniff')
+  res.setHeader('Cache-Control','no-store')
+  if(req.headers.host!==local || (req.headers.origin&&req.headers.origin!=='http://'+local))return res.writeHead(403).end()
+  try{
+   const ruta=req.url==='/'?'/index.html':req.url
+   if(req.method==='GET' && rutas.has(ruta)){
+    res.setHeader('Content-Type',mime[extname(ruta)]+'; charset=utf-8')
+    return res.end(readFileSync(resolve(publicDir,ruta.slice(1))))
+   }
+   const match=ruta.match(/^\/medios\/([a-f0-9-]{36})\.(mp4|srt)$/)
+   if(match&&['GET','HEAD'].includes(req.method))return archivo(req,res,match)
+   if(req.method!=='POST'||!ruta.startsWith('/api/'))return res.writeHead(404).end()
+   if(req.headers.origin!=='http://'+local||req.headers['content-type']!=='application/json')return res.writeHead(403).end()
+   let cuerpo=''
+   req.setEncoding('utf8')
+   for await(const chunk of req){
+    cuerpo+=chunk
+    if(cuerpo.length>100000)return res.writeHead(413).end()
+   }
+   const d=JSON.parse(cuerpo)
+   if(ruta==='/api/escuchar'){
+    const p=comprobar(d),s=p.escenas.find(x=>x.id===d.escena)
+    exigir(s,'Escena inexistente')
+    const wav=await escuchar(s.frases,p.contexto.ritmo)
+    res.setHeader('Content-Type','audio/wav')
+    return res.end(wav)
+   }
+   const result=ejecutar(ruta.slice(5),d)
+   res.setHeader('Content-Type','application/json; charset=utf-8')
+   res.end(JSON.stringify(result))
+  }catch(e){
+   const error=e.constructor===Error&&!e.code&&e.message.length<120?e.message:
+    req.url==='/api/escuchar'?'No se pudo sintetizar la voz de Windows.':'No se pudo completar la operación. Revisa los datos.'
+   res.writeHead(400,{'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify({error}))
+  }
+ })
+ let reloj
+ server.once('listening',()=>{
+  // Reanudar los trabajos confirmados incluso si hubo un corte antes de registrar la salida.
+  db.prepare(`INSERT OR IGNORE INTO renders SELECT org,trabajo,'espera','Reanudando',0
+    FROM trabajos WHERE org=?`).run(org)
+  reloj=setInterval(()=>{try{procesar()}catch{console.error('Error al consultar la cola local.')}},250)
+  console.log('ABVideos en http://'+host+':'+server.address().port)
+ })
+ server.on('close',()=>{
+  clearInterval(reloj)
+  if(hijo){ocupado=null;hijo.kill()}
+  cola.cerrar();prov.cerrar();db.close();motor.cerrar()
+ })
+ return server.listen(puerto,host)
+}
+if(import.meta.main)iniciar()

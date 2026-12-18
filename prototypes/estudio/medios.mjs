@@ -1,0 +1,120 @@
+import {execFile} from 'node:child_process'
+import {promisify} from 'node:util'
+import {mkdirSync,existsSync,readFileSync,renameSync,writeFileSync} from 'node:fs'
+import {resolve} from 'node:path'
+import {randomUUID} from 'node:crypto'
+import {dir,ff} from '../faro/pintar.mjs'
+import {hash,pcm,inspect,put,path,json,read,samples} from '../faro/escenas.mjs'
+import {assemble} from '../faro/montaje.mjs'
+import {crearLaminas} from './laminas.mjs'
+import {aspecto} from './public/modelo.js'
+
+const ejecutar=promisify(execFile)
+const voz=resolve(import.meta.dirname,'../faro/voz.ps1')
+const estilo=hash(readFileSync(resolve(import.meta.dirname,'public/arte.js')))
+for(const sub of ['cache','voz'])mkdirSync(path(sub),{recursive:true})
+
+export async function locucion(frases,ritmo){
+ const key=hash(JSON.stringify([frases,ritmo,'SAPI-1']))
+ const indice='voz/'+key+'.json'
+ if(!existsSync(path(indice))){
+  const pedido=randomUUID()
+  put('voz/'+pedido+'.entrada.json',JSON.stringify({ritmo,escenas:[{frases}]}))
+  await ejecutar('pwsh.exe',['-NoProfile','-NonInteractive','-File',voz,'-Pedido',pedido],
+    {cwd:dir,windowsHide:true,timeout:90000})
+  put(indice,read('voz/'+pedido+'.salida.json'))
+ }
+ const {claves,voz:nombre}=json(indice)
+ let cursor=9
+ const partes=claves.map((clave,i)=>{
+  const audio=pcm(clave),start=cursor,end=start+Math.ceil(audio.length/samples)
+  cursor=end+8
+  return {audio,cue:{text:frases[i],start,end}}
+ })
+ const frames=cursor+5
+ const track=new Int16Array(frames*samples)
+ for(const p of partes)track.set(p.audio,p.cue.start*samples)
+ const audio=Buffer.from(track.buffer)
+ const audioHash=hash(audio),audioFile='cache/'+audioHash+'.pcm'
+ put(audioFile,audio)
+ return {frames,cues:partes.map(p=>p.cue),audioFile,audioHash,nombre}
+}
+
+export async function escuchar(frases,ritmo){
+ const {audioFile,audioHash}=await locucion(frases,ritmo)
+ const file='cache/'+audioHash+'.wav'
+ if(!existsSync(path(file))){
+  const tmp='cache/'+randomUUID()+'.wav'
+  await ejecutar(ff,['-v','error','-f','s16le','-ar','48000','-ac','1','-i',audioFile,tmp],{cwd:dir,windowsHide:true})
+  renameSync(path(tmp),path(file))
+ }
+ return read(file)
+}
+
+function tiempo(f){
+ const ms=Math.round(f*1000/30)
+ return new Date(ms).toISOString().slice(11,23).replace('.',',')
+}
+function subtitulos(cues){
+ return cues.map(({start,end,text},i)=>{
+  const safe=text.replace(/[{}\\]/g,'').replaceAll('<','‹').replaceAll('>','›')
+  const lines=['']
+  for (const word of safe.split(' ')){
+   if(lines.at(-1).length+word.length>43 && lines.at(-1))lines.push('')
+   lines[lines.length-1]=(lines.at(-1)+' '+word).trim()
+  }
+  return (i+1)+'\n'+tiempo(start)+' --> '+tiempo(end)+'\n'+lines.join('\n')+'\n'
+ }).join('\n')
+}
+
+export async function exportar(p,version,informar){
+ const {contexto:c,escenas}=p
+ const imagenes=escenas.map(s=>{
+   const visual=aspecto(s,c)
+   const ruta=path('cache/'+hash(JSON.stringify([estilo,visual]))+'.jpg')
+   return {visual,ruta}
+ })
+ informar('Preparando ilustraciones',0)
+ await crearLaminas(imagenes.filter(x=>!existsSync(x.ruta)))
+ const timeline=[]
+ let position=0,voice
+ for(const [i,s] of escenas.entries()){
+  informar('Narrando escena '+(i+1)+' de '+escenas.length,i)
+  const {frames,cues,audioFile,audioHash,nombre}=await locucion(s.frases,c.ritmo)
+  voice=nombre
+  const {ruta}=imagenes[i]
+  const clave=hash(JSON.stringify(['zoom-1',ruta,frames,c.subtitulos&&cues]))
+  const file='cache/'+clave+'.mp4'
+  const reused=existsSync(path(file)) && existsSync(path(file+'.sha256')) && hash(read(file))===String(read(file+'.sha256'))
+  if(!reused){
+   informar('Montando escena '+(i+1)+' de '+escenas.length,i)
+   const temporal='cache/'+randomUUID()+'.mp4'
+   const sub='cache/'+clave+'.srt'
+   writeFileSync(path(sub),subtitulos(cues))
+   const filtro="scale=3840:2160,zoompan=z='1+0.08*on/"+frames+"':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d="+frames+":s=1280x720:fps=30"+
+    (c.subtitulos?",subtitles="+sub+":force_style='FontName=Segoe UI,Fontsize=13,Bold=1,BorderStyle=3,OutlineColour=&H55081720,Outline=2,Shadow=0,MarginV=21'":"")
+   await ejecutar(ff,['-v','error','-i',ruta,'-vf',filtro,'-frames:v',String(frames),'-c:v','libx264','-threads','6','-preset','veryfast','-pix_fmt','yuv420p','-crf','17','-video_track_timescale','30000',temporal],{cwd:dir,windowsHide:true,timeout:240000})
+   if(+inspect(temporal).streams[0].nb_frames!==frames)throw Error('Duración de video inesperada')
+   renameSync(path(temporal),path(file))
+   put(file+'.sha256',hash(read(file)))
+  }
+  timeline.push({id:s.id,position,frames,cues,audioFile,audioHash,file,reused,videoHash:hash(read(file))})
+  position+=frames
+ }
+ informar('Mezclando audio y verificando MP4',escenas.length)
+ put(version+'.plan.json',JSON.stringify({version,voice,frames:position,seconds:position/30,timeline}))
+ assemble(version,p.titulo,c.musica)
+}
+
+if(import.meta.main){
+ const version=process.argv[2]
+ if(!/^web-[a-f0-9-]{36}$/.test(version))throw Error('Trabajo inválido')
+ let cancelar=false
+ process.on('message',m=>{if(m.cancelar)cancelar=true})
+ try{
+  await exportar(json(version+'.pedido.json'),version,(fase,n)=>{
+   if(cancelar||!process.connected)throw Error('Montaje interrumpido')
+   process.send?.({fase,n})
+  })
+ }finally{if(process.connected)process.disconnect()}
+}

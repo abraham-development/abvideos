@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es-419">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ABVideos · Estudio</title><link rel="icon" href="/logo.svg"><link rel="stylesheet" href="/estudio.css">
+<script src="/arte.js" defer></script><script type="module" src="/app.js"></script></head>
+<body>
+<header>
+ <button class="marca" data-do="proyectos" title="Mis proyectos"><img src="/logo.svg" alt="">ABVideos</button>
+ <div class="miga">
+  <button data-do="proyectos" class="folder"><i data-i="carpeta"></i>Proyectos</button>
+  <i data-i="der"></i>
+  <button id="title" data-do="proyectos"><span>Estudio</span><i data-i="abajo"></i></button>
+ </div>
+ <div class="right">
+  <button id="saved" data-do="guardar" aria-live="polite"><i data-i="nube"></i>Guardado</button>
+  <button id="balance" data-do="creditos" title="Créditos simulados"></button>
+  <button class="primary" data-do="exportar" id="export"><i data-i="exportar"></i>Exportar</button>
+ </div>
+</header>
+<div class="layout">
+<nav aria-label="Estudio">
+ <button data-do="escenas" aria-current="page"><i data-i="escenas"></i>Escenas</button>
+ <button data-do="guion"><i data-i="guion"></i>Guion</button>
+ <button data-do="personajes"><i data-i="personajes"></i>Personajes</button>
+ <button data-do="audio"><i data-i="audio"></i>Audio</button>
+ <button data-do="historial"><i data-i="historial"></i>Historial</button>
+ <button data-do="ayuda" class="foot"><i data-i="ayuda"></i>Ayuda</button>
+ <button class="avatar" data-do="cuenta" title="Perfil local" aria-label="Perfil local">AB</button>
+</nav>
+<main>
+ <div class="editor">
+  <section id="viewer" aria-label="Vista previa">
+   <div class="stage">
+    <canvas id="lienzo" width="1600" height="900" role="img"></canvas>
+    <video id="movie" playsinline preload="metadata" hidden></video>
+    <div id="caption" hidden></div>
+    <span class="ratio"><i data-i="pantalla"></i>16:9</span>
+    <button data-do="play" id="stage-btn" aria-label="Reproducir vista previa"></button>
+   </div>
+   <div class="controls">
+    <input id="seek" type="range" min="0" max="100" step=".01" value="0" aria-label="Posición del video">
+    <div class="bar">
+     <div class="timer"><b id="current">00:00</b><span>/</span><span id="duration">00:00</span></div>
+     <div class="player"><button data-do="prev" aria-label="Escena anterior"><i data-i="previo"></i></button><button class="round" data-do="play" aria-label="Reproducir" id="play"></button><button data-do="next" aria-label="Escena siguiente"><i data-i="siguiente"></i></button></div>
+     <div class="tools"><button data-do="mute" aria-label="Silenciar" id="mute"><i data-i="sonido"></i></button><button data-do="full" aria-label="Pantalla completa"><i data-i="ampliar"></i></button></div>
+    </div>
+   </div>
+  </section>
+  <aside id="panel">
+   <div class="panel-title"><h1 id="scene-title">Escena 01</h1><button data-do="opciones" aria-label="Opciones de escena"><i data-i="puntos"></i></button></div>
+   <div class="campo"><div class="label"><label for="story"><i data-i="micro"></i>Narración</label><button class="link" data-do="escuchar" id="listen"><i data-i="play"></i>Escuchar</button></div>
+    <textarea id="story" rows="3" maxlength="2800" spellcheck="true" placeholder="Escribe la narración de esta escena"></textarea>
+   </div>
+   <div class="campo visual"><div class="label"><label for="description"><i data-i="imagen"></i>Descripción visual</label></div>
+    <textarea id="description" rows="4" maxlength="500" placeholder="Describe el paisaje, el ambiente y los personajes"></textarea>
+    <button class="tint" data-do="regenerar"><i data-i="magia"></i>Regenerar imagen</button>
+   </div>
+   <div class="campo cast"><label for="actor"><i data-i="personajes"></i>Personaje</label><select id="actor"></select></div>
+   <div id="sin-guardar" hidden role="alert">Hay cambios sin guardar. Corrige el texto o <button class="link" data-do="descartar">recupera la versión guardada</button>.</div>
+  </aside>
+ </div>
+ <section id="board">
+  <div class="heading"><h2>Storyboard</h2><span id="count"></span><div class="push"></div>
+   <button class="secondary" data-do="agregar"><i data-i="mas"></i>Añadir escena</button>
+  </div>
+  <div id="strip" aria-label="Orden de las escenas"></div>
+ </section>
+</main></div>
+<dialog id="modal" aria-labelledby="modal-title"></dialog>
+<div id="notice" role="status" hidden></div>
+<button id="job" data-do="progreso" hidden></button>
+</body></html>

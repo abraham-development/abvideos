@@ -17,4 +17,4 @@ Dirección visual independiente basada en la prueba «El faro de arena». Azul p
 ## Ejemplo de interacción
 Al cambiar una frase, mostrar «Volveremos a narrar la escena 4. Se conservarán las imágenes». Si se corta la red, mostrar «Tus cambios siguen pendientes. Reintentar guardado». Ante cobro incierto, «Estamos verificando el consumo. No necesitas repetir la solicitud». Conservar el foco y anunciar progreso sin mover al usuario de escena.
 
-En pantallas estrechas usar una columna, vista previa plegable y acción principal accesible sin cubrir el teclado. Probar iniciar, corregir, cancelar y retomar con participantes. El [prototipo](../../prototypes/escenas/index.html) únicamente ejercita un botón y su estado.
+En pantallas estrechas usar una columna, vista previa plegable y acción principal accesible sin cubrir el teclado. Probar iniciar, corregir, cancelar y retomar con participantes. Se conserva la [prueba inicial de un botón](../../prototypes/escenas/index.html). El [estudio web local](../ESTUDIO_WEB.md) ya permite probar el recorrido de edición y exportación con navegación inferior en pantallas estrechas.
