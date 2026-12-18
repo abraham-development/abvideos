@@ -12,12 +12,14 @@ import {escuchar} from './medios.mjs'
 import {verificarFal,estimarPlanFal} from './fal.mjs'
 import {planIA,exigirPrecio,tarifasFal} from './secuencia.mjs'
 import {leerPanel} from '../motor/administracion.mjs'
+import {operacionesAgente} from './agente.mjs'
 import {path,put,json} from '../faro/escenas.mjs'
 
 const publicDir=resolve(import.meta.dirname,'public')
 const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml'}
 const rutas=new Set(['/index.html','/estudio.css','/app.js','/modelo.js','/arte.js','/iconos.js','/logo.svg'])
-for(const ruta of ['/admin.html','/admin.js','/admin.css','/tarifas.js','/cuenta.html','/cuenta.js','/cuenta.css'])rutas.add(ruta)
+for(const ruta of ['/admin.html','/admin.js','/admin.css','/tarifas.js','/cuenta.html','/cuenta.js','/cuenta.css',
+ '/agente.js','/agente.css','/plantillas.js','/produccion.js'])rutas.add(ruta)
 const paginas={'/':'/index.html','/admin':'/admin.html','/cuenta':'/cuenta.html'}
 const worker=fileURLToPath(new URL('./medios.mjs',import.meta.url))
 const host='127.0.0.1'
@@ -116,7 +118,9 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
   exigir(p.revision===d.revision,'Tu proyecto cambió en otra ventana. Vuelve a abrirlo.')
   return p
  }
+ const agente=operacionesAgente(ses,()=>leerPanel(db,org))
  function ejecutar(op,d){
+  if(Object.hasOwn(agente,op))return agente[op](d)
   switch(op){
    case 'inicio':return resumen()
    case 'panel':return ses.panel(d)
@@ -142,6 +146,8 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
    case 'plan-ia':return planIA(comprobar(d),leerPanel(db,org))
    case 'cotizar':{
     const p=comprobar(d)
+    const mudos=p.escenas.filter(s=>!s.frases.length).length
+    exigir(!mudos,`Completa la narración de ${mudos===1?'1 clip':mudos+' clips'} antes de exportar.`)
     if(d.modo==='fal')exigirPrecio(planIA(p,leerPanel(db,org)))
     exigir(d.modo===undefined||d.modo==='ensayo','La generación externa está desactivada.')
     if(d.modo==='ensayo')exigir(planIA(p).disponible,'Faltan recursos de El faro de arena.')
@@ -212,7 +218,7 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
    req.setEncoding('utf8')
    for await(const chunk of req){
     cuerpo+=chunk
-    if(cuerpo.length>100000)return res.writeHead(413).end()
+    if(cuerpo.length>(ruta==='/api/guardar'?4000000:200000))return res.writeHead(413).end()
    }
    const d=JSON.parse(cuerpo)
    if(ruta==='/api/verificar-fal'){

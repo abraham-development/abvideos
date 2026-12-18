@@ -63,6 +63,7 @@ try{
  await espera('dialog #titulo')
  assert.equal(new URL(page.url()).search,'')
  await page.fill('#titulo','Cuento corto')
+ await page.selectOption('#tipo','guion')
  await page.fill('#guion','Una gaviota cruza el mar al amanecer.')
  await page.locator('dialog [data-do="crear"]').click()
  await page.locator('#title',{hasText:'Cuento corto'}).waitFor()

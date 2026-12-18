@@ -1,6 +1,8 @@
 import {icon} from './iconos.js'
 import {fondos,descripciones,escenografia,aspecto,separar,estimar} from './modelo.js'
 import {cotizarPlan} from './tarifas.js'
+import {iniciarAgente} from './agente.js'
+import {codigo} from './produccion.js'
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
 const el=id=>document.getElementById(id)
@@ -120,21 +122,40 @@ function sincronizar(){
  actualizarTiempo(Math.min(tiempo,total()))
  $$('.timecode').forEach((x,i)=>x.textContent=reloj(Math.round(duraciones[i])))
 }
+// Las miniaturas se dibujan al aparecer en pantalla: un proyecto largo puede tener cientos de clips.
+const miniaturas=new IntersectionObserver(entradas=>{
+ for(const e of entradas)if(e.isIntersecting){
+  miniaturas.unobserve(e.target)
+  const s=proyecto.escenas[+e.target.dataset.i]
+  if(s)dibujar(e.target,aspecto(s,meta()))
+ }
+},{root:el('strip'),rootMargin:'0px 400px'})
+const grupo=s=>meta().grupos?.find(g=>g.id===plano(s).grupo)
+const agrupado=()=>!!meta().grupos?.length
 function tablero(){
  const cards=proyecto.escenas
- el('count').textContent=cards.length
- el('strip').innerHTML=cards.map((s,i)=>`<button class="card" data-do="elegir" data-id="${i}" aria-pressed="${i===indice}">
-  <span class="thumb"><canvas width="480" height="270"></canvas><span class="timecode">${reloj(Math.round(duraciones[i]))}</span></span>
-  <span class="text"><span class="num">${pad(i+1)}</span><span class="cut">${esc(plano(s).nombre)}</span></span></button>`).join('')
- $$('.thumb canvas').forEach((c,i)=>dibujar(c,aspecto(cards[i],meta())))
+ el('count').textContent=agrupado()?`${meta().grupos.length} escenas · ${cards.length} clips`:cards.length
+ el('add-label').textContent=agrupado()?'Añadir clip':'Añadir escena'
+ let anterior
+ el('strip').innerHTML=cards.map((s,i)=>{
+  const g=grupo(s),cabeza=g&&g!==anterior?`<span class="grupo" role="presentation"><b>${codigo(g.id)}</b>${esc(g.titulo)}</span>`:''
+  anterior=g
+  return `${cabeza}<button class="card" data-do="elegir" data-id="${i}" aria-pressed="${i===indice}">
+  <span class="thumb"><canvas width="480" height="270" data-i="${i}"></canvas><span class="timecode">${reloj(Math.round(duraciones[i]))}</span></span>
+  <span class="text"><span class="num">${g?codigo(s.id):pad(i+1)}</span><span class="cut">${esc(plano(s).nombre)}</span></span></button>`
+ }).join('')
+ miniaturas.disconnect()
+ $$('.thumb canvas').forEach(c=>miniaturas.observe(c))
 }
 function panel(){
- el('scene-title').textContent='Escena '+pad(indice+1)
+ const g=grupo(escena())
+ el('scene-title').textContent=g?'Clip '+codigo(escena().id):'Escena '+pad(indice+1)
+ el('scene-title').title=g?codigo(g.id)+' · '+g.titulo:''
  el('story').value=escena().frases.join(' ')
  el('description').value=escena().descripcion
  el('actor').innerHTML=opcion('','Sin personaje',plano(escena()).personaje)+meta().personajes.map(p=>opcion(p.id,p.nombre,plano(escena()).personaje)).join('')+opcion('nuevo','+ Crear personaje')
  $$('.card').forEach((b,i)=>b.setAttribute('aria-pressed',String(indice===i)))
- const strip=el('strip'),b=strip.children[indice]
+ const strip=el('strip'),b=$$('.card')[indice]
  if(b){
   const diff=b.getBoundingClientRect().x-strip.getBoundingClientRect().x
   if(diff<0||diff+b.offsetWidth>strip.clientWidth)strip.scrollLeft+=diff-6
@@ -150,12 +171,27 @@ function elegir(i){
 }
 function montar(p,i=0){
  parar()
+ if(proyecto?.proyecto!==p.proyecto)agenteVista.olvidar()
  proyecto=p;indice=i;tiempo=0;guardado=cambios=0
  document.title=proyecto.titulo+' · ABVideos'
  $('#title span').textContent=proyecto.titulo
  estadoGuardado('Guardado')
  sincronizar();tablero();elegir(i)
  localStorage.setItem('abvideos.proyecto',p.proyecto)
+ if(!el('agente').hidden)ejecutar(agenteVista.mostrar)
+}
+// El agente y el editor manual trabajan sobre el mismo proyecto. Solo cambia la vista.
+async function seccion(nombre){
+ const agente=nombre==='agente'
+ if(agente)parar()
+ el('agente').hidden=!agente
+ $('.editor').hidden=agente
+ el('board').hidden=agente
+ for(const b of $$('nav [data-do=agente],nav [data-do=escenas]')){
+  if(b.dataset.do===nombre)b.setAttribute('aria-current','page')
+  else b.removeAttribute('aria-current')
+ }
+ if(agente)await agenteVista.mostrar()
 }
 async function cambio(i=indice){
  modificar()
@@ -265,23 +301,34 @@ async function proyectos(){
    <canvas class="mini" width="320" height="180"></canvas><span class="cut"><strong>${esc(p.titulo)}</strong><small>${p.cantidad} ${p.cantidad===1?'escena':'escenas'} · Versión ${p.revision}</small></span>${icon('der')}</button>`).join('')+boton('cuenta','Mi cuenta: proyectos archivados, videos y preferencias','link'))
  $$('.mini').forEach((c,i)=>{const p=lista[i];dibujar(c,aspecto(p.portada,p.contexto))})
 }
+const pistas={
+ agente:'El agente te entrevista, propone ideas y organiza escenas, clips y tomas en este proyecto. Puedes seguir a mano cuando quieras.',
+ guion:'Separa las escenas con una línea en blanco. Hasta 2800 caracteres.',
+ idea:'La plantilla local crea tres escenas editables a partir de una idea breve. No utiliza IA.'
+}
 function nuevo(){
  abrir('nuevo','Nuevo proyecto',`${campo('titulo','Nombre del proyecto','','90')}
- <label>¿Cómo quieres empezar?<select id="tipo"><option value="guion">Usar mi guion</option><option value="idea">Partir de una idea</option></select></label>
- <label><span id="etiqueta">Guion</span><textarea id="guion" rows="6" maxlength="2800" placeholder="Escribe o pega tu historia en español"></textarea></label>
- <p id="pista">Separa las escenas con una línea en blanco. Hasta 18 escenas y 2800 caracteres.</p>
- <div class="acciones">${boton('proyectos','Volver')}${boton('crearIA','Crear y revisar plan de IA')}${boton('crear','Crear proyecto','primary','mas')}</div>`)
+ <label>¿Cómo quieres empezar?<select id="tipo"><option value="agente">Con el agente director</option><option value="guion">Usar mi guion</option><option value="idea">Partir de una idea</option></select></label>
+ <label id="campo-guion" hidden><span id="etiqueta">Guion</span><textarea id="guion" rows="6" maxlength="2800" placeholder="Escribe o pega tu historia en español"></textarea></label>
+ <p id="pista">${pistas.agente}</p>
+ <div class="acciones">${boton('proyectos','Volver')}<span id="con-ia" hidden>${boton('crearIA','Crear y revisar plan de IA')}</span>${boton('crear','Crear proyecto','primary','mas')}</div>`)
  el('tipo').onchange=()=>{
-  const idea=el('tipo').value==='idea'
-  el('etiqueta').textContent=idea?'Idea':'Guion'
-  el('pista').textContent=idea?'La plantilla local crea tres escenas editables a partir de una idea breve. No utiliza IA.':'Separa las escenas con una línea en blanco. Hasta 18 escenas y 2800 caracteres.'
+  const tipo=el('tipo').value
+  el('etiqueta').textContent=tipo==='idea'?'Idea':'Guion'
+  el('campo-guion').hidden=el('con-ia').hidden=tipo==='agente'
+  el('pista').textContent=pistas[tipo]
  }
  el('titulo').focus()
 }
 function guion(){
- abrir('guion','Editor de guion',`<p>Escribe la narración y el título de cada escena. Puedes cambiar su orden desde las opciones de escena.</p>`+
-  proyecto.escenas.map((s,i)=>`<section class="script">${campo('n'+i,'Escena '+pad(i+1),plano(s).nombre)}
-  <textarea rows="3" id="s${i}" aria-label="Narración ${i+1}">${esc(s.frases.join('\n'))}</textarea></section>`).join('')+
+ let anterior
+ abrir('guion','Editor de guion',`<p>Escribe la narración y el título de cada ${agrupado()?'clip. Los clips se agrupan por escena':'escena'}. Puedes cambiar su orden desde las opciones.</p>`+
+  proyecto.escenas.map((s,i)=>{
+   const g=grupo(s),cabeza=g&&g!==anterior?`<h3>${codigo(g.id)} · ${esc(g.titulo)}</h3>`:''
+   anterior=g
+   return `${cabeza}<section class="script">${campo('n'+i,g?'Clip '+codigo(s.id):'Escena '+pad(i+1),plano(s).nombre)}
+  <textarea rows="3" id="s${i}" aria-label="Narración ${g?codigo(s.id):i+1}">${esc(s.frases.join('\n'))}</textarea></section>`
+  }).join('')+
   '<div class="acciones">'+boton('aplicarGuion','Guardar guion','primary','check')+'</div>',true)
 }
 function personajes(){
@@ -295,7 +342,9 @@ function ficha(id){
  const p=meta().personajes.find(p=>p.id===id)
  abrir('ficha',p?'Editar personaje':'Crear personaje',`
   ${campo('persona','Nombre',p?.nombre,42)}
-  <label>Descripción<textarea id="bio" rows="4" maxlength="350" placeholder="Rasgos, vestuario y personalidad">${esc(p?.descripcion)}</textarea></label>
+  <label>Descripción fija<textarea id="bio" rows="4" maxlength="900" placeholder="Rasgos físicos. Para los prompts, escríbela en inglés">${esc(p?.descripcion)}</textarea></label>
+  <label>Vestuario<input id="vestuario" maxlength="500" value="${esc(p?.vestuario)}" placeholder="A faded red wool cape over a linen dress"></label>
+  <label>Voz<input id="voz-persona" maxlength="300" value="${esc(p?.voz)}" placeholder="A clear, curious girl voice, soft Andean accent"></label>
   <label>Color de la capa<input type="color" id="color" value="${p?.color||'#c72d22'}"></label>
   <p>Las vistas con personaje son Las dunas, El camino, El amanecer y Medianoche. En otras escenas, al asignarlo se aplicará El camino.</p>
   <div class="acciones">${boton('personajes','Volver')}${boton('guardarPersona',p?'Guardar cambios':'Crear y asignar','primary','check',id)}</div>`)
@@ -516,6 +565,8 @@ async function refrescar(){
  if(vista==='progreso'&&el('fase'))progreso(siguiendo)
 }
 
+const agenteVista=iniciarAgente({el,esc,boton,opcion,icon,api,abrir,ejecutar,notificar,guardar,guardarEdicion,montar,
+ proyecto:()=>proyecto})
 const acciones={
  revisarIA,
  crearIA:()=>acciones.crear('ia'),
@@ -525,7 +576,10 @@ const acciones={
  },
  cerrar,guardar,proyectos,nuevo,guion,personajes,ficha,audio:audioPanel,opciones,regenerar,agregar,creditos,historial,exportar,play,escuchar,
  admin(){location.assign('/admin')},
- escenas(){cerrar();el('board').scrollIntoView({block:'nearest'})},
+ ...agenteVista.acciones,
+ agente:()=>seccion('agente'),
+ direccion:()=>agenteVista.editarClip(escena().id),
+ async escenas(){cerrar();await seccion('escenas');el('board').scrollIntoView({block:'nearest'})},
  elegir:id=>elegir(+id),prev:()=>elegir(indice-1),next:()=>elegir(indice+1),
  mute(){
   mudo=!mudo
@@ -536,9 +590,11 @@ const acciones={
  full(){return document.fullscreenElement?document.exitFullscreen():el('viewer').requestFullscreen()},
  async abrir(id){const p=await api('abrir',{proyecto:id});cerrar();montar(p)},
  async crear(modo){
-  const p=await api('crear',{titulo:el('titulo').value,guion:el('guion').value,tipo:el('tipo').value})
+  const tipo=el('tipo').value
+  const p=await api('crear',{titulo:el('titulo').value,guion:el('guion').value,tipo})
   cerrar();montar(p);await refrescar()
-  if(modo==='ia')await revisarIA()
+  if(tipo==='agente')await seccion('agente')
+  else if(modo==='ia')await revisarIA()
  },
  aplicarGuion:()=>guardarEdicion(p=>p.escenas.forEach((s,i)=>{
   const nuevo=el('s'+i).value.trim()
@@ -549,6 +605,7 @@ const acciones={
  async asignar(id){asignar(id);cerrar();await cambio()},
  async guardarPersona(id){
   const persona={nombre:el('persona').value.trim(),descripcion:el('bio').value.trim(),color:el('color').value,id:id||crypto.randomUUID()}
+  for(const [k,campo] of [['vestuario','vestuario'],['voz','voz-persona']])if(el(campo).value.trim())persona[k]=el(campo).value.trim()
   if(!persona.nombre||!persona.descripcion)throw Error('Escribe el nombre y la descripción del personaje.')
   await guardarEdicion(p=>{
    if(id)p.contexto.personajes=p.contexto.personajes.map(v=>v.id===id?persona:v)
@@ -586,6 +643,8 @@ const acciones={
   const id=crypto.randomUUID(),fondo=el('fondo').value
   p.escenas.push({id,frases:separar(el('frases').value),descripcion:descripciones[Object.keys(fondos).indexOf(fondo)]})
   p.contexto.planos[id]={...escenografia(fondo),nombre:el('nombre').value}
+  const ultimo=p.contexto.planos[p.escenas.at(-2).id]
+  if(ultimo.grupo)p.contexto.planos[id].grupo=ultimo.grupo
  },proyecto.escenas.length),
  async restaurar(id){
   const anterior=await api('abrir',{proyecto:proyecto.proyecto,revision:+id})

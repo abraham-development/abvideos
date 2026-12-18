@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="es-419">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ABVideos · Estudio</title><link rel="icon" href="/logo.svg"><link rel="stylesheet" href="/estudio.css">
+<title>ABVideos · Estudio</title><link rel="icon" href="/logo.svg"><link rel="stylesheet" href="/estudio.css"><link rel="stylesheet" href="/agente.css">
 <script src="/arte.js" defer></script><script type="module" src="/app.js"></script></head>
 <body>
 <header>
@@ -18,7 +18,8 @@
  </div>
 </header>
 <div class="layout">
-<nav aria-label="Estudio">
+<nav aria-label="Proyecto">
+ <button data-do="agente"><i data-i="magia"></i>Agente</button>
  <button data-do="escenas" aria-current="page"><i data-i="escenas"></i>Escenas</button>
  <button data-do="guion"><i data-i="guion"></i>Guion</button>
  <button data-do="personajes"><i data-i="personajes"></i>Personajes</button>
@@ -29,6 +30,7 @@
  <button class="avatar" data-do="cuenta" title="Mi cuenta" aria-label="Mi cuenta">AB</button>
 </nav>
 <main>
+ <section id="agente" aria-label="Agente director" hidden></section>
  <div class="editor">
   <section id="viewer" aria-label="Vista previa">
    <div class="stage">
@@ -54,7 +56,7 @@
    </div>
    <div class="campo visual"><div class="label"><label for="description"><i data-i="imagen"></i>Descripción visual</label></div>
     <textarea id="description" rows="4" maxlength="500" placeholder="Describe el paisaje, el ambiente y los personajes"></textarea>
-    <button class="tint" data-do="regenerar"><i data-i="magia"></i>Regenerar imagen</button>
+    <div class="dupla"><button class="tint" data-do="regenerar"><i data-i="magia"></i>Regenerar imagen</button><button class="tint" data-do="direccion" id="direccion"><i data-i="video"></i>Tomas</button></div>
    </div>
    <div class="campo cast"><label for="actor"><i data-i="personajes"></i>Personaje</label><select id="actor"></select></div>
    <div id="sin-guardar" hidden role="alert">Hay cambios sin guardar. Corrige el texto o <button class="link" data-do="descartar">recupera la versión guardada</button>.</div>
@@ -62,7 +64,7 @@
  </div>
  <section id="board">
   <div class="heading"><h2>Storyboard</h2><span id="count"></span><div class="push"></div>
-   <button class="secondary" data-do="agregar"><i data-i="mas"></i>Añadir escena</button>
+   <button class="secondary" data-do="agregar"><i data-i="mas"></i><span id="add-label">Añadir escena</span></button>
   </div>
   <div id="strip" aria-label="Orden de las escenas"></div>
  </section>

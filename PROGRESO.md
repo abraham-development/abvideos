@@ -1,8 +1,8 @@
 # ABVideos · Traspaso de desarrollo
 
-**Corte del 18 de diciembre de 2026 · Rama `main` · Último cambio funcional: confirmación «Voz local compatible con Windows PowerShell 5.1», posterior a `2c4522f` · Árbol limpio**
+**Corte del 18 de diciembre de 2026 · Rama `main` · Último cambio funcional: confirmación «Agente director dentro del proyecto», posterior a `0111e69` · Árbol limpio tras confirmar**
 
-En esta sesión se integraron tres pasos verificados: la [cotización por escena sin red](docs/decisions/010-cotizacion-escenas.md) (`21ad3e3`), la [estimación bajo demanda de precios de cuenta en fal.ai](docs/decisions/011-estimacion-fal-escenas.md) (`290b2fa`) y el [panel de usuario «Mi cuenta»](docs/decisions/013-panel-usuario.md) (`91caf9d`). Al retomar, compara la referencia de código con el historial actual y revisa [AGENTS.md](AGENTS.md) y el [estado por fases](docs/ESTADO_PROYECTO.md).
+En esta sesión se integraron la [cotización por escena sin red](docs/decisions/010-cotizacion-escenas.md) (`21ad3e3`), la [estimación de precios de cuenta en fal.ai](docs/decisions/011-estimacion-fal-escenas.md) (`290b2fa`), el [panel «Mi cuenta»](docs/decisions/013-panel-usuario.md) (`91caf9d`), la voz compatible con PowerShell 5.1 (`0111e69`) y el [agente director](docs/decisions/014-agente-director.md). Al retomar, compara la referencia de código con el historial actual y revisa [AGENTS.md](AGENTS.md) y el [estado por fases](docs/ESTADO_PROYECTO.md).
 
 ## En qué punto estamos
 
@@ -24,6 +24,15 @@ El laboratorio local llega hasta el paso 3a del [plan](docs/PLAN_IMPLEMENTACION.
 Después se registraron [ElevenLabs y APIMART](docs/decisions/012-elevenlabs-apimart.md) como proveedores candidatos y, con autorización, se agregaron al panel simulado con tarifas públicas fechadas. No hay claves ni gasto. Falta decidir qué pilotos reales autorizar.
 
 ## Cambios de esta sesión
+
+**Agente director y proyecto como base (alcance local autorizado: agente simulado, plantillas general y bíblica, referencias en el repositorio)**
+
+- Al entrar a un proyecto aparecen Agente, Escenas, Guion, Personajes, Audio e Historial. El agente y el editor manual escriben en las mismas revisiones: la persona puede tomar el control y volver al agente cuando quiera. Un proyecto nuevo empieza por defecto «Con el agente director».
+- Modelo: los clips son las `escenas` del proyecto (hasta 720, narración vacía permitida mientras se construye). `contexto.grupos` guarda las escenas narrativas (hasta 120), `contexto.ficha` la ficha, `contexto.biblia` estilo, paleta, narrador, exclusiones, lugares y objetos, y `contexto.planos[id]` la dirección de cada clip. Los personajes admiten vestuario y voz. Narración total hasta 60 000 caracteres.
+- `prototypes/motor/`: tabla `agentes` (estado de conversación no versionado, 200 000 caracteres), métodos `agente` y `dirigir` (estado y revisión en una transacción con control de versión) y exportación de datos con el estado del agente. `plan.mjs` acepta 720 escenas.
+- `prototypes/estudio/agente.mjs` (fases y agente simulado), `public/produccion.js` (ficha, presupuesto, esqueleto, prompts en inglés, validador y entregables), `public/plantillas.js`, `public/agente.js` y `public/agente.css`. `app.js` e `index.html` agregan la sección Agente, los encabezados de escena en el guion gráfico, el botón **Tomas** del clip y la creación por tipo. `servidor.mjs` bloquea la exportación con clips sin narración y admite 4 MB en `/api/guardar`.
+- Referencias del usuario en `research/plantillas/`. Decisión en [ADR 014](docs/decisions/014-agente-director.md). Actualizados [estudio web](docs/ESTUDIO_WEB.md), [estado](docs/ESTADO_PROYECTO.md) y el mapa de [AGENTS.md](AGENTS.md).
+- Pruebas nuevas en `tests/agente.mjs` y `tests/agente-web.mjs` (`npm.cmd run test:agente`). `tests/estudio.mjs` y `tests/cuenta-web.mjs` eligen el tipo «guion» y la validación de guardado usa una narración sin palabras.
 
 **ElevenLabs y APIMART en el panel simulado (autorizado)**
 
@@ -51,16 +60,17 @@ Después se registraron [ElevenLabs y APIMART](docs/decisions/012-elevenlabs-api
 
 |Comando desde la raíz|Resultado|
 |---|---|
-|`node --test tests/cuenta.mjs tests/motor.mjs tests/panel.mjs tests/secuencia.mjs tests/fal.mjs`|41 de 41 sin red, incluido el catálogo de ElevenLabs y APIMART. Incluye archivo idempotente, último proyecto activo, aislamiento entre organizaciones, permisos del lector, preferencias por persona y exportación sin datos ajenos.|
+|`node --test tests/agente.mjs tests/cuenta.mjs tests/motor.mjs tests/panel.mjs tests/secuencia.mjs tests/fal.mjs`|45 de 45 sin red. Las 4 del agente cubren un recorrido general de 60 min (360 clips, cero errores), el bíblico de 5 min con sus reglas, aislamiento, rol de lector, conflictos de versión y proyectos manuales.|
+|`node tests/agente-web.mjs`|Pasó sin conexiones externas ni errores de JavaScript: entrevista bíblica, ficha, estructura, biblia con personaje creado a mano, edición de clip, Escenas y Guion agrupados, bloqueo de exportación, descargas y recarga. Capturas en `.tools/estudio/agente-*`.|
 |`node tests/voz.mjs`|Claves de Windows PowerShell 5.1 idénticas a las de PowerShell 7 en 3 pedidos, sin regenerar audio. Voz nueva con Microsoft Helena.|
 |`node tests/cuenta-web.mjs`|Pasó sin conexiones externas en un laboratorio temporal, sin PowerShell 7 en el PATH. Prueba la exportación de un proyecto nuevo con voz generada por 5.1, preferencias, creación con valores predeterminados, renombrado, duplicado, archivo y restauración, video de ensayo (ver y descargar), créditos agrupados (56 reservados, 44 consumidos y 12 liberados), descarga de datos, teclado y anchos de 1366, 390 y 320 px. Capturas en `.tools/estudio/cuenta-*`.|
-|`node tests/estudio.mjs --ensayo`|Pasó sin conexiones externas tras el cambio. Ensayo de 35,07 s, costo por escena, bloqueo de `/api/cotizar-fal` sin confirmación y respuesta simulada tras reinicio.|
+|`node tests/estudio.mjs --ensayo`|Pasó tras el cambio. El primer intento falló porque el botón de tomas bajaba el guion gráfico a 1280 × 720; se movió junto a **Regenerar imagen**. Ensayo de 35,07 s, edición selectiva y recuperación tras reinicio.|
 |`node tests/panel-web.mjs`|Pasó sin conexiones externas tras el cambio.|
-|`POST /api/cuenta` en el servidor real|Respondió con 1 proyecto, 1 video y 956 créditos disponibles. Las tablas nuevas se crearon sin alterar los datos.|
+|Servidor real reiniciado en 4173|`/api/inicio` abrió El faro de arena, `/api/agente` respondió fase `inicio` sin escribir y `/agente.js` respondió 200. La tabla `agentes` se crea sin alterar los datos.|
 |Consulta puntual a `http://127.0.0.1:4173/api/cotizar-fal`|Autenticada sin gasto: `MiniMax H3 Max` devolvió `costo: 400000` (US$ 0,40 · 80 créditos) y `FLUX.2 Klein 4B` devolvió `pendiente` (`not_supported`).|
 |`git diff --check` y revisión de enlaces|Sin errores.|
 
-Omitidas: `node tests/codex.mjs` no encontró `codex.exe` en el PATH de esta sesión; `node tests/mcp.mjs` no se ejecutó porque no se modificó MCP.
+Omitidas: `node tests/codex.mjs` no encontró `codex.exe` en el PATH en la sesión anterior y `node tests/mcp.mjs` no se ejecutó porque no se modificó MCP. No hubo prueba con lector de pantalla ni con usuarios.
 
 **Voz local fuera de Codex: resuelto.** PowerShell 7.6.9 nunca se instaló en Windows. Venía dentro del paquete de Codex (`OpenAI.CodexPrimaryRuntime…\dependencies\native\powershell\pwsh.exe`), que lo añadía al PATH solo en sus terminales. Por eso, en otras terminales, un proyecto nuevo no podía escucharse ni exportarse. El usuario eligió la opción compatible:
 
@@ -72,7 +82,7 @@ Omitidas: `node tests/codex.mjs` no encontró `codex.exe` en el PATH de esta ses
 ## Retomar en este equipo
 
 1. Abre PowerShell en `D:\Proyectos\abvideos`. Comprueba `git status --short --branch` y `git log -5 --oneline`. El entorno probado usa Node 26.13.1, SQLite integrado, Chrome for Testing, voz de Windows y FFmpeg. Consulta [Entorno](docs/ENTORNO.md) si falta algo.
-2. **El servidor quedó activo** en [el estudio](http://127.0.0.1:4173/) (proceso `node prototypes/estudio/servidor.mjs` iniciado con `npm.cmd start` y el código de `91caf9d`). Si está detenido, ejecuta `npm.cmd start` una sola vez desde la raíz. El [panel de IA](http://127.0.0.1:4173/admin#proveedores) y [Mi cuenta](http://127.0.0.1:4173/cuenta) comparten el mismo proceso.
+2. **El servidor quedó activo** en [el estudio](http://127.0.0.1:4173/) (proceso `node prototypes/estudio/servidor.mjs` iniciado con `npm.cmd start` y el código del agente director). Para probar el agente: **Proyectos → Nuevo proyecto → Con el agente director**. Si está detenido, ejecuta `npm.cmd start` una sola vez desde la raíz. El [panel de IA](http://127.0.0.1:4173/admin#proveedores) y [Mi cuenta](http://127.0.0.1:4173/cuenta) comparten el mismo proceso.
 3. Abre **El faro de arena → Exportar → Revisar plan de IA** y pulsa **Precios de fal.ai** para ver la estimación real de cuenta, o **Tarifas simuladas** para volver al panel. Para simular los clips en el panel local, agrega en **Admin. IA → Modelos** un video de fal.ai llamado `MiniMax H3 Max`.
 
 ### Datos que una copia de Git no incluye
@@ -85,6 +95,8 @@ Omitidas: `node tests/codex.mjs` no encontró `codex.exe` en el PATH de esta ses
 |`.env`|El servidor reconoce `FAL_KEY`. No mostrar, copiar ni registrar su valor.|
 
 ## Próxima tarea propuesta
+
+**Probar el agente con el usuario en un proyecto propio y decidir el modelo de lenguaje real.** El agente simulado no redacta narración ni acciones de tomas. Conectar un modelo exige autorización para enviar historias a un tercero, presupuesto y revisión de privacidad. Debe cumplir el contrato `responder(estado, entrada, proyecto)` y pasar por `preparar()` y `validar()`. Antes de un uso real de 60 minutos, compactar las revisiones: un esqueleto de 360 clips ya ocupa unos 195 KB por guardado.
 
 Sigue pendiente qué pilotos reales autorizar con ElevenLabs y APIMART.
 

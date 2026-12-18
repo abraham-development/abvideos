@@ -1,0 +1,367 @@
+import {plantillas,encuadres,cortes,estilos} from './plantillas.js'
+import {separar} from './modelo.js'
+import {desdeProyecto,validar,lineaTiempo,componerClip,componerHoja,textoPrompts,textoNarracion,
+ textoHojas,reloj,codigo,palabras,tomasPermitidas,nombreVoz} from './produccion.js'
+
+// Sección Agente del proyecto y editores de dirección compartidos con el trabajo manual (ADR 014).
+const pasos={entrevista:'Entrevista',ficha:'Ficha',estructura:'Estructura',biblia:'Biblia',guion:'Guion',entrega:'Entrega'}
+const pestanas={ficha:'Ficha',estructura:'Estructura',biblia:'Biblia',revision:'Revisión',entrega:'Entrega'}
+const niveles={error:'Errores',aviso:'Avisos',pendiente:'Pendientes'}
+const usd=n=>n===null||n===undefined?'—':'US$ '+(n/1e6).toLocaleString('es-419',{minimumFractionDigits:2,maximumFractionDigits:2})
+const numero=n=>n.toLocaleString('es-419')
+const paso=f=>f==='concepto'?'entrevista':f
+
+export function iniciarAgente(d){
+ const {el,esc,opcion,icon}=d
+ const boton=(...a)=>d.boton(...a).replace('<button ','<button type="button" ')
+ const raiz=el('agente')
+ let r=null,cargado=null,pestana=null,filtro='error',ocupado=false
+
+ const prod=()=>desdeProyecto(d.proyecto())
+ async function cargar(){
+  r=await d.api('agente',{proyecto:d.proyecto().proyecto})
+  cargado=d.proyecto().proyecto
+ }
+ async function mostrar(){
+  if(cargado!==d.proyecto().proyecto)await cargar()
+  pintar()
+ }
+ function pestanaPorFase(){
+  return {ficha:'ficha',estructura:'estructura',biblia:'biblia',guion:'revision',entrega:'entrega'}[r.estado.fase]||'ficha'
+ }
+ async function avanzar(entrada,boton){
+  if(ocupado)return
+  ocupado=true
+  if(boton)boton.disabled=true
+  try{
+   await d.guardar()
+   const p=d.proyecto()
+   const nuevo=await d.api('agente-avanzar',{proyecto:p.proyecto,version:r.version,revision:p.revision,entrada})
+   const cambio=nuevo.proyecto.revision!==p.revision
+   r=nuevo
+   pestana=pestanaPorFase()
+   if(cambio)d.montar(nuevo.proyecto,0)
+   pintar()
+   raiz.querySelector('#interaccion input,#interaccion button,#interaccion textarea')?.focus({preventScroll:true})
+  }catch(e){
+   const caja=el('error-agente')
+   caja.textContent=e.message
+   caja.hidden=false
+  }finally{ocupado=false}
+ }
+
+ // ── Conversación ─────────────────────────────────────
+ function pintar(){
+  if(!r)return
+  const e=r.estado
+  pestana??=pestanaPorFase()
+  const actual=Object.keys(pasos).indexOf(paso(e.fase))
+  raiz.innerHTML=`<div class="agente">
+  <section class="charla" aria-label="Conversación con el agente">
+   <div class="cabeza"><h2>${icon('magia',19)}Agente director</h2><span class="lab">${esc(r.agente)}</span></div>
+   <ol class="pasos">${Object.entries(pasos).map(([k,v],i)=>`<li class="${i<actual?'hecho':i===actual?'actual':''}" ${i===actual?'aria-current="step"':''}>${v}</li>`).join('')}</ol>
+   <ol class="mensajes" role="log" aria-live="polite" aria-label="Mensajes">${e.mensajes.map(m=>`<li class="${m.rol}"><span class="visually-hidden">${m.rol==='agente'?'Agente':'Tú'}: </span>${esc(m.texto)}</li>`).join('')}</ol>
+   <form id="interaccion" novalidate>${interaccion(e)}</form>
+   <div class="error" id="error-agente" role="alert" hidden></div>
+  </section>
+  <section class="tablero" aria-label="Producción">
+   <div class="pestanas" role="tablist">${Object.entries(pestanas).map(([k,v])=>`<button type="button" role="tab" data-pestana="${k}" aria-selected="${k===pestana}">${v}</button>`).join('')}</div>
+   <div class="contenido" role="tabpanel">${({ficha:verFicha,estructura:verEstructura,biblia:verBiblia,revision:verRevision,entrega:verEntrega})[pestana]()}</div>
+  </section></div>`
+  const lista=raiz.querySelector('.mensajes')
+  lista.scrollTop=lista.scrollHeight
+  condicionar()
+ }
+ function interaccion(e){
+  const volver=(fase,texto)=>`<button type="button" class="secondary" data-agente="volver" data-fase="${fase}">${texto}</button>`
+  const reiniciar=e.fase==='inicio'?'':`<button type="button" class="link" data-agente="volver" data-fase="inicio">Empezar con otra plantilla</button>`
+  if(e.fase==='inicio')return `<div class="plantillas">${Object.entries(plantillas).map(([id,p])=>`<button type="button" class="eleccion" data-agente="plantilla" data-id="${id}"><strong>${esc(p.nombre)}</strong><small>${esc(p.descripcion)}</small></button>`).join('')}</div>
+   <p class="nota">¿Prefieres hacerlo a mano? Usa Escenas, Guion y Personajes. Puedes volver al agente cuando quieras.</p>`
+  if(e.fase==='entrevista')return plantillas[e.plantilla].rondas[e.ronda].map(q=>campo(q,e.respuestas[q.id])).join('')+
+   `<div class="acciones">${e.ronda?volver('entrevista','Volver a la ronda 1'):reiniciar}<button class="primary" type="submit">${icon('check',17)}Continuar</button></div>`
+  if(e.fase==='concepto')return `<fieldset><legend>Conceptos sugeridos</legend>${plantillas.general.conceptos.map((c,i)=>`<label class="opcion amplia"><input type="radio" name="concepto" value="${c.id}" ${i?'':'checked'}><span><strong>${esc(c.nombre)}</strong><small>${esc(c.detalle)}</small></span></label>`).join('')}</fieldset>
+   <div class="acciones">${volver('entrevista','Volver')}<button class="primary" type="submit">${icon('check',17)}Elegir concepto</button></div>`
+  const n=d.proyecto().escenas.length
+  if(e.fase==='ficha')return `<p class="nota">${n>1||d.proyecto().escenas[0].frases.length?`Al confirmar, los ${n} clips actuales se reemplazan por la estructura nueva. La versión actual queda en Historial.`:'Al confirmar, el agente crea las escenas y los clips en tu storyboard.'}</p>
+   <div class="acciones">${volver('entrevista','Cambiar respuestas')}<button type="button" class="primary" data-agente="confirmar">${icon('check',17)}Confirmar y organizar</button></div>`
+  if(e.fase==='estructura')return `<div class="acciones">${volver('ficha','Volver a la ficha')}<button type="button" class="primary" data-agente="confirmar">${icon('check',17)}Aprobar estructura</button></div>`
+  if(e.fase==='biblia')return `<p class="nota">Edita personajes en Personajes y los lugares, objetos y estilo en la pestaña Biblia.</p>
+   <div class="acciones">${boton('personajes','Abrir Personajes','secondary','personajes')}<button type="button" class="primary" data-agente="confirmar">${icon('check',17)}Confirmar biblia</button></div>`
+  if(e.fase==='guion'){
+   const v=validar(prod())
+   return `<p class="nota">${v.errores} errores · ${v.avisos} avisos · ${v.pendientes} pendientes</p>
+   <div class="acciones">${volver('biblia','Volver a la biblia')}<button type="button" class="primary" data-agente="confirmar">${icon('check',17)}Preparar entrega</button></div>`
+  }
+  return `<div class="acciones">${volver('guion','Volver al guion')}${reiniciar}</div>`
+ }
+ function campo(q,valor){
+  const si=q.si?` data-si='${esc(JSON.stringify(q.si))}'`:''
+  if(q.tipo==='opcion'){
+   const otro=valor&&typeof valor==='object'
+   const marcado=otro?'otro':valor??q.defecto
+   return `<fieldset${si}><legend>${esc(q.texto)}</legend><div class="opciones">${q.opciones.map(o=>`<label class="opcion"><input type="radio" name="${q.id}" value="${o.id}" ${o.id===marcado?'checked':''}><span>${esc(o.nombre)}${o.detalle?`<small>${esc(o.detalle)}</small>`:''}</span></label>`).join('')}
+   ${q.otro?`<label class="opcion"><input type="radio" name="${q.id}" value="otro" ${otro?'checked':''}><span>Otro</span></label>`:''}</div>
+   ${q.otro?`<input class="otro" name="${q.id}-otro" maxlength="160" placeholder="Escribe tu opción" aria-label="${esc(q.texto)}: otra opción" value="${otro?esc(valor.otro):''}">`:''}</fieldset>`
+  }
+  if(q.tipo==='numero')return `<label${si}>${esc(q.texto)}<input type="number" name="${q.id}" min="${q.min}" max="${q.max}" step="1" value="${valor??q.defecto}">${q.ayuda?`<small>${esc(q.ayuda)}</small>`:''}</label>`
+  return `<label${si}>${esc(q.texto)}<textarea name="${q.id}" rows="${q.max>600?5:2}" maxlength="${q.max}">${esc(valor??'')}</textarea></label>`
+ }
+ function respuestas(form){
+  const e=r.estado,datos={}
+  for(const q of plantillas[e.plantilla].rondas[e.ronda]){
+   if(q.tipo==='opcion'){
+    const v=form.querySelector(`[name="${q.id}"]:checked`)?.value
+    datos[q.id]=v==='otro'?{otro:form.elements[q.id+'-otro'].value}:v
+   }else datos[q.id]=form.elements[q.id].value
+  }
+  return datos
+ }
+ function condicionar(){
+  const form=el('interaccion')
+  for(const x of form.querySelectorAll('[data-si]')){
+   const si=JSON.parse(x.dataset.si)
+   x.hidden=!Object.entries(si).every(([k,v])=>v.includes(form.querySelector(`[name="${k}"]:checked`)?.value))
+  }
+  for(const o of form.querySelectorAll('input.otro'))o.hidden=form.querySelector(`[name="${o.name.slice(0,-5)}"]:checked`)?.value!=='otro'
+ }
+ raiz.addEventListener('change',e=>{if(e.target.closest('#interaccion'))condicionar()})
+ raiz.addEventListener('submit',e=>{
+  e.preventDefault()
+  const form=e.target,b=form.querySelector('[type=submit]')
+  if(form.id==='interaccion'){
+   if(r.estado.fase==='concepto')return avanzar({tipo:'concepto',id:form.querySelector('[name=concepto]:checked')?.value},b)
+   return avanzar({tipo:'respuestas',datos:respuestas(form)},b)
+  }
+  if(form.id==='form-biblia')d.ejecutar(()=>guardarBiblia(form))
+ })
+ raiz.addEventListener('click',e=>{
+  const t=e.target.closest('[data-pestana],[data-agente],[data-copiar],[data-descargar],[data-filtro],[data-quitar],[data-agregar]')
+  if(!t)return
+  if(t.dataset.pestana){pestana=t.dataset.pestana;pintar();return raiz.querySelector(`[data-pestana="${pestana}"]`).focus()}
+  const a=t.dataset.agente
+  if(a==='plantilla')return avanzar({tipo:'plantilla',id:t.dataset.id},t)
+  if(a==='confirmar')return avanzar({tipo:'confirmar'},t)
+  if(a==='volver')return avanzar({tipo:'volver',fase:t.dataset.fase},t)
+  if(t.dataset.copiar!==undefined)return copiar(t)
+  if(t.dataset.descargar)return descargar(t.dataset.descargar)
+  if(t.dataset.filtro){filtro=t.dataset.filtro;pintar();return raiz.querySelector(`[data-filtro="${filtro}"]`).focus()}
+  if(t.dataset.agregar){
+   const form=el('form-biblia'),lista=form.querySelector(`[data-lista="${t.dataset.agregar}"]`)
+   lista.insertAdjacentHTML('beforeend',fila(t.dataset.agregar,{id:'',nombre:'',descripcion:'',ambiente:''}))
+   lista.lastElementChild.querySelector('input').focus()
+  }
+  if(t.dataset.quitar!==undefined)t.closest('.elemento').remove()
+ })
+
+ // ── Tablero ──────────────────────────────────────────
+ function verFicha(){
+  const f=r.estado.ficha??d.proyecto().contexto.ficha
+  if(!f)return '<div class="empty">La ficha aparece al terminar la entrevista.</div>'
+  const filas=[['Título',f.titulo],['Plantilla',plantillas[f.plantilla].nombre],
+   ...(f.plantilla==='biblica'?[['Fuente',f.fuente],['Tono',f.tono]]:[['Género',f.genero]]),
+   ['Público',f.publico],['Estilo visual',estilos[f.estilo].nombre],['Formato',f.formato],['Voz',nombreVoz(f)],['Idioma',f.idioma],
+   ['Música',f.musica],['Duración',`${f.minutos} min · ${numero(f.segundos)} s`],['Clip máximo',f.clipMax+' s'],
+   ['Clips estimados',numero(f.clips)],['Tomas por clip',f.tomas],['Prompts','En inglés, con exclusiones integradas']]
+  const p=r.presupuesto
+  const linea=(tipo,x)=>x?`<tr><td data-label="Recurso">${tipo}</td><td data-label="Modelo">${esc(x.modelo)}<small>${esc(x.proveedor)}</small></td><td data-label="Cantidad">${numero(x.cantidad)}</td><td data-label="Proveedor">${usd(x.costo)}</td><td data-label="Créditos">${numero(x.creditos)}</td></tr>`:''
+  return `<dl class="ficha">${filas.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+  ${f.historia?`<p class="historia">${esc(f.historia)}</p>`:''}
+  ${p?`<h3>Costo estimado</h3><table><thead><tr><th scope="col">Recurso</th><th scope="col">Modelo</th><th scope="col">Cantidad</th><th scope="col">Proveedor</th><th scope="col">Créditos</th></tr></thead><tbody>
+  ${p.video.map(x=>linea('Video (s)',x)).join('')}${linea('Voz (caracteres)',p.voz)}${linea('Hojas de referencia',p.imagen)}</tbody></table>
+  <p class="nota">Con el video más económico: ${usd(p.base)}. Con una reserva del 30 % para regeneraciones: ${usd(p.reserva)}. Son tarifas simuladas de Administración de IA. Nada se envía ni se cobra.</p>`:''}`
+ }
+ function verEstructura(){
+  const pr=prod()
+  if(!pr.escenas.some(e=>e.id))return '<div class="empty">Este proyecto aún no tiene escenas agrupadas. El agente las crea al confirmar la ficha. También puedes trabajar a mano en Escenas.</div>'
+  let t=0
+  const filas=pr.escenas.map(e=>{
+   const dur=e.clips.reduce((n,c)=>n+c.duracion,0),inicio=t
+   t+=dur
+   const lugar=pr.biblia.lugares.find(l=>l.id===e.lugar)
+   return `<tr><td data-label="Escena"><b>${codigo(e.id)} · ${esc(e.titulo)}</b><small>${esc(plantillas[pr.ficha?.plantilla??'general'].etapas.find(x=>x.id===e.etapa)?.nombre??'')}</small></td>
+   <td data-label="Lugar">${lugar?esc(lugar.nombre):'<small>Sin lugar</small>'}</td><td data-label="Clips">${e.clips.length}</td>
+   <td data-label="Tiempo">${reloj(inicio)}–${reloj(t)}</td><td data-label="Acciones">${boton('editarEscena','Editar','secondary','editar',e.id)}</td></tr>`
+  })
+  return `<table><thead><tr><th scope="col">Escena</th><th scope="col">Lugar</th><th scope="col">Clips</th><th scope="col">Tiempo</th><th scope="col"><span class="visually-hidden">Acciones</span></th></tr></thead><tbody>${filas.join('')}</tbody></table>`
+ }
+ function fila(tipo,x){
+  const extra=tipo==='lugares'?`<label>Ambiente sonoro<input name="ambiente" maxlength="200" value="${esc(x.ambiente)}" placeholder="Steady desert wind"></label>`:''
+  return `<div class="elemento" data-id="${esc(x.id)}"><div class="linea"><label>Nombre<input name="nombre" maxlength="60" value="${esc(x.nombre)}" required></label>
+  <button type="button" class="edit" data-quitar aria-label="Quitar ${esc(x.nombre||'elemento')}">${icon('borrar',16)}</button></div>
+  <label>Descripción fija (en inglés)<textarea name="descripcion" rows="2" maxlength="${tipo==='lugares'?900:500}">${esc(x.descripcion)}</textarea></label>${extra}</div>`
+ }
+ function verBiblia(){
+  const pr=prod(),b=pr.biblia
+  const hojas=tipo=>b[tipo].map(x=>`<details><summary>Hoja de ${esc(x.nombre)}</summary><pre>${esc(componerHoja(pr,tipo,x))}</pre>
+   <button type="button" class="secondary" data-copiar>${icon('copiar',16)}Copiar prompt</button></details>`).join('')
+  return `<form id="form-biblia" class="biblia">
+  <label>Estilo visual fijo<textarea name="estilo" rows="3" maxlength="900">${esc(b.estilo)}</textarea></label>
+  <div class="formGrid"><label>Paleta y luz<input name="paleta" maxlength="400" value="${esc(b.paleta)}"></label>
+  <label>Voz del narrador<input name="narrador" maxlength="300" value="${esc(b.narrador)}"></label></div>
+  <label>Exclusiones del proyecto<input name="exclusiones" maxlength="500" value="${esc(b.exclusiones)}" placeholder="No modern objects appear."></label>
+  <h3>Personajes</h3>${b.personajes.length?`<ul class="simple">${b.personajes.map(p=>`<li><b>${esc(p.nombre)}</b> ${esc(p.descripcion)}</li>`).join('')}</ul>`:'<p class="nota">Todavía no hay personajes.</p>'}
+  ${boton('personajes','Editar en Personajes','secondary','personajes')}
+  <h3>Lugares</h3><div data-lista="lugares">${b.lugares.map(x=>fila('lugares',x)).join('')}</div>
+  <button type="button" class="secondary" data-agregar="lugares">${icon('mas',16)}Agregar lugar</button>
+  <h3>Objetos clave</h3><div data-lista="objetos">${b.objetos.map(x=>fila('objetos',x)).join('')}</div>
+  <button type="button" class="secondary" data-agregar="objetos">${icon('mas',16)}Agregar objeto</button>
+  <div class="acciones"><button class="primary" type="submit">${icon('check',17)}Guardar biblia</button></div>
+  <h3>Prompts de hojas de referencia</h3>${hojas('personajes')}${pr.ficha?.plantilla==='biblica'?'':hojas('lugares')+hojas('objetos')}</form>`
+ }
+ async function guardarBiblia(form){
+  const leer=tipo=>[...form.querySelectorAll(`[data-lista="${tipo}"] .elemento`)].map(x=>({id:x.dataset.id,
+   nombre:x.querySelector('[name=nombre]').value,descripcion:x.querySelector('[name=descripcion]').value,
+   ...(tipo==='lugares'?{ambiente:x.querySelector('[name=ambiente]').value}:{})}))
+  const biblia={estilo:form.elements.estilo.value,paleta:form.elements.paleta.value,narrador:form.elements.narrador.value,
+   exclusiones:form.elements.exclusiones.value,lugares:leer('lugares'),objetos:leer('objetos')}
+  await d.guardarEdicion(p=>{p.contexto.biblia=biblia})
+ }
+ function verRevision(){
+  const v=validar(prod())
+  const items=v.items.filter(x=>x.nivel===filtro)
+  const clips=new Set(d.proyecto().escenas.map(s=>s.id))
+  return `<div class="resumen">${Object.entries(niveles).map(([k,t])=>`<button type="button" data-filtro="${k}" aria-pressed="${k===filtro}" class="${k}"><strong>${numero(v[k==='error'?'errores':k==='aviso'?'avisos':'pendientes'])}</strong>${t}</button>`).join('')}</div>
+  <p class="nota">${numero(v.clips)} clips · ${reloj(v.duracion)}. Corrige primero los errores. Los pendientes no bloquean la entrega.</p>
+  ${items.length?`<ul class="revision">${items.slice(0,150).map(x=>`<li><span><b>${esc(codigo(x.lugar))}</b> ${esc(x.mensaje)}</span>${clips.has(x.lugar)?boton('editarClip','Editar','secondary','editar',x.lugar):''}</li>`).join('')}</ul>
+  ${items.length>150?`<p class="nota">Se muestran 150 de ${numero(items.length)}.</p>`:''}`:`<div class="empty">Sin ${niveles[filtro].toLowerCase()}.</div>`}`
+ }
+ function verEntrega(){
+  const pr=prod(),v=validar(pr)
+  const [x]=lineaTiempo(pr)
+  return `<p>${numero(v.clips)} clips · ${reloj(v.duracion)} · ${v.errores} errores · ${v.pendientes} pendientes.</p>
+  <div class="descargas">${[['hojas','Hojas de referencia'],['prompts','Prompts de video'],['narracion','Narración'],['produccion','Producción completa (JSON)']]
+   .map(([k,t])=>`<button type="button" class="secondary" data-descargar="${k}">${icon('descarga',16)}${t}</button>`).join('')}</div>
+  <p class="nota">Orden sugerido: genera y aprueba las hojas, luego cada clip con sus hojas adjuntas. La narración se graba aparte y se monta sobre los clips. Nada se envía desde aquí.</p>
+  ${x?`<h3>Vista previa del primer prompt</h3><pre>${esc(componerClip(pr,x.escena,x.clip,1))}</pre>`:''}`
+ }
+ function copiar(b){
+  navigator.clipboard?.writeText(b.previousElementSibling.textContent).then(()=>d.notificar('Prompt copiado'),()=>d.notificar('No se pudo copiar. Selecciona el texto.'))
+ }
+ function descargar(tipo){
+  const p=d.proyecto(),pr=prod()
+  const texto={hojas:textoHojas,prompts:textoPrompts,narracion:textoNarracion}[tipo]
+  const contenido=texto?texto(pr):JSON.stringify({formato:'abvideos-produccion-1',titulo:p.titulo,revision:p.revision,...pr},null,2)
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([contenido],{type:texto?'text/plain;charset=utf-8':'application/json'}))
+  a.download=`${p.titulo.replace(/[^\p{L}\p{N}]+/gu,'-').toLowerCase()}-${tipo}.${texto?'txt':'json'}`
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+ }
+
+ // ── Editores compartidos con Escenas ─────────────────
+ function editarEscena(id){
+  const p=d.proyecto(),g=p.contexto.grupos.find(g=>g.id===id),lugares=p.contexto.biblia?.lugares??[]
+  d.abrir('escena','Escena '+codigo(id),`<label>Título<input id="g-titulo" maxlength="80" value="${esc(g.titulo)}"></label>
+  <label>Lugar<select id="g-lugar">${opcion('','Sin lugar',g.lugar)}${lugares.map(l=>opcion(l.id,l.nombre,g.lugar)).join('')}</select></label>
+  <label>Momento, clima y luz (en inglés)<input id="g-momento" maxlength="200" value="${esc(g.momento)}" placeholder="Late afternoon, warm low sun, light wind"></label>
+  <div class="acciones">${boton('guardarEscena','Guardar escena','primary','check',id)}</div>`)
+ }
+ function guardarEscena(id){
+  return d.guardarEdicion(p=>Object.assign(p.contexto.grupos.find(g=>g.id===id),
+   {titulo:el('g-titulo').value,lugar:el('g-lugar').value,momento:el('g-momento').value}))
+ }
+ function toma(t,i){
+  const sel=(tipo,valor)=>`<select data-campo="${tipo}" aria-label="${{tamanos:'Tamaño',angulos:'Ángulo',movimientos:'Movimiento'}[tipo]} de la toma ${i+1}">${Object.entries(encuadres[tipo]).map(([k,v])=>opcion(k,v[0],valor)).join('')}</select>`
+  return `<div class="toma"><div class="linea"><b>Toma ${i+1}</b><button type="button" class="edit" data-do="quitarToma" data-id="${i}" aria-label="Quitar toma ${i+1}">${icon('borrar',16)}</button></div>
+  <div class="tres">${sel('tamanos',t.tamano)}${sel('angulos',t.angulo)}${sel('movimientos',t.movimiento)}</div>
+  <textarea data-campo="accion" rows="2" maxlength="500" aria-label="Acción de la toma ${i+1}" placeholder="What happens, in English">${esc(t.accion)}</textarea></div>`
+ }
+ function dialogo(x,i,personas,tomas){
+  return `<div class="dialogo"><div class="tres"><select data-campo="personaje" aria-label="Personaje de la línea ${i+1}">${personas.map(p=>opcion(p.id,p.nombre,x.personaje)).join('')}</select>
+  <select data-campo="toma" aria-label="Toma de la línea ${i+1}">${tomas.map((_,j)=>opcion(String(j+1),'Toma '+(j+1),String(x.toma))).join('')}</select>
+  <label class="check"><input type="checkbox" data-campo="pantalla" ${x.pantalla!==false?'checked':''}>En pantalla</label></div>
+  <input data-campo="linea" maxlength="240" value="${esc(x.linea)}" aria-label="Línea ${i+1}" placeholder="Línea en el idioma del proyecto">
+  <div class="linea"><input data-campo="entrega" maxlength="120" value="${esc(x.entrega)}" aria-label="Entrega de la línea ${i+1}" placeholder="Delivery notes, in English">
+  <button type="button" class="edit" data-do="quitarDialogo" data-id="${i}" aria-label="Quitar línea ${i+1}">${icon('borrar',16)}</button></div></div>`
+ }
+ let borrador=null
+ function editarClip(id){
+  const p=d.proyecto(),s=p.escenas.find(s=>s.id===id),a=p.contexto.planos[id]
+  const pr=prod(),c=lineaTiempo(pr).find(x=>x.clip.id===id).clip
+  borrador={id,frases:s.frases.join(' '),grupo:a.grupo??'',dir:{duracion:c.duracion,corte:c.corte,fuente:c.fuente,dialogo:structuredClone(c.dialogo),
+   tomas:structuredClone(c.tomas),personas:[...c.personajes],objetos:[...c.objetos],inicio:c.inicio,fin:c.fin,sonido:c.sonido,riesgos:c.riesgos}}
+  pintarClip()
+ }
+ function pintarClip(){
+  const p=d.proyecto(),b=borrador.dir,f=p.contexto.ficha
+  const permitidas=f?.plantilla==='biblica'?plantillas.biblica.reglas.duraciones:null
+  const personas=p.contexto.personajes,objetos=p.contexto.biblia?.objetos??[],grupos=p.contexto.grupos??[]
+  const indice=p.escenas.findIndex(s=>s.id===borrador.id),anterior=p.escenas[indice-1]
+  d.abrir('clip','Clip '+codigo(borrador.id),`<div class="clip-editor"><div class="campos">
+  <label>Narración <small id="c-palabras"></small><textarea id="c-narracion" rows="3" maxlength="1100">${esc(borrador.frases)}</textarea></label>
+  <div class="formGrid"><label>Duración (s)${permitidas?`<select id="c-duracion">${permitidas.map(n=>opcion(String(n),n+' s',String(b.duracion))).join('')}</select>`:
+   `<input id="c-duracion" type="number" min="1" max="${f?.clipMax??60}" value="${b.duracion}">`}</label>
+  <label>Corte desde el clip anterior<select id="c-corte">${Object.entries(cortes).map(([k,v])=>opcion(k,v,b.corte)).join('')}</select></label>
+  ${grupos.length?`<label>Escena<select id="c-grupo">${grupos.map(g=>opcion(g.id,codigo(g.id)+' · '+g.titulo,borrador.grupo)).join('')}</select></label>`:''}
+  ${f?.plantilla==='biblica'?`<label>Base del texto fuente<input id="c-fuente" maxlength="120" value="${esc(b.fuente)}" placeholder="Jonás 1:4"></label>`:''}</div>
+  <fieldset><legend>Personajes en el clip</legend>${personas.length?personas.map(x=>`<label class="check"><input type="checkbox" data-persona="${x.id}" ${b.personas.includes(x.id)?'checked':''}>${esc(x.nombre)}</label>`).join(''):'<small>Crea personajes en Personajes.</small>'}</fieldset>
+  ${objetos.length?`<fieldset><legend>Objetos clave</legend>${objetos.map(x=>`<label class="check"><input type="checkbox" data-objeto="${x.id}" ${b.objetos.includes(x.id)?'checked':''}>${esc(x.nombre)}</label>`).join('')}</fieldset>`:''}
+  <h3>Tomas</h3><div id="c-tomas">${b.tomas.map(toma).join('')}</div>${boton('agregarToma','Agregar toma','secondary','mas')}
+  <h3>Diálogo</h3><div id="c-dialogo">${b.dialogo.map((x,i)=>dialogo(x,i,personas,b.tomas)).join('')}</div>
+  ${personas.length&&b.tomas.length?boton('agregarDialogo','Agregar línea','secondary','mas'):''}
+  <label>Estado al empezar (en inglés)<textarea id="c-inicio" rows="2" maxlength="400">${esc(b.inicio)}</textarea></label>
+  ${anterior&&p.contexto.planos[anterior.id].fin?boton('copiarFin','Usar el final del clip anterior','link','',anterior.id):''}
+  <label>Estado al terminar (en inglés)<textarea id="c-fin" rows="2" maxlength="400">${esc(b.fin)}</textarea></label>
+  <div class="formGrid"><label>Sonido y efectos<input id="c-sonido" maxlength="300" value="${esc(b.sonido)}"></label>
+  <label>Riesgos a evitar<input id="c-riesgos" maxlength="300" value="${esc(b.riesgos)}" placeholder="The candle stays lit."></label></div></div>
+  <div class="previa"><h3>Prompt del clip</h3><pre id="c-prompt"></pre><ul id="c-problemas" class="revision"></ul></div></div>
+  <div class="acciones">${boton('guardarClip','Guardar clip','primary','check')}</div>`,true)
+  previa()
+ }
+ function leerClip(){
+  const m=document.querySelector('.clip-editor')
+  if(!m)return
+  const b=borrador.dir
+  borrador.frases=el('c-narracion').value
+  if(el('c-grupo'))borrador.grupo=el('c-grupo').value
+  b.duracion=Number(el('c-duracion').value)
+  b.corte=el('c-corte').value
+  if(el('c-fuente'))b.fuente=el('c-fuente').value
+  b.personas=[...m.querySelectorAll('[data-persona]:checked')].map(x=>x.dataset.persona)
+  b.objetos=[...m.querySelectorAll('[data-objeto]:checked')].map(x=>x.dataset.objeto)
+  b.tomas=[...m.querySelectorAll('.toma')].map(x=>({tamano:x.querySelector('[data-campo=tamanos]').value,angulo:x.querySelector('[data-campo=angulos]').value,
+   movimiento:x.querySelector('[data-campo=movimientos]').value,accion:x.querySelector('[data-campo=accion]').value}))
+  b.dialogo=[...m.querySelectorAll('.dialogo')].map(x=>({personaje:x.querySelector('[data-campo=personaje]').value,toma:Number(x.querySelector('[data-campo=toma]').value),
+   pantalla:x.querySelector('[data-campo=pantalla]').checked,linea:x.querySelector('[data-campo=linea]').value,entrega:x.querySelector('[data-campo=entrega]').value}))
+  for(const k of ['inicio','fin','sonido','riesgos'])b[k]=el('c-'+k).value
+ }
+ function aplicar(p){
+  const s=p.escenas.find(s=>s.id===borrador.id)
+  s.frases=separar(borrador.frases)
+  Object.assign(p.contexto.planos[borrador.id],structuredClone(borrador.dir),borrador.grupo?{grupo:borrador.grupo}:{})
+ }
+ function previa(){
+  leerClip()
+  const n=palabras(borrador.frases),f=d.proyecto().contexto.ficha,dur=borrador.dir.duracion
+  const max=f?.plantilla==='biblica'?22:dur*2
+  el('c-palabras').textContent=`${n} de ${max} palabras`
+  const copia=structuredClone(d.proyecto())
+  aplicar(copia)
+  const pr=desdeProyecto(copia),x=lineaTiempo(pr).find(x=>x.clip.id===borrador.id)
+  el('c-prompt').textContent=componerClip(pr,x.escena,x.clip,x.numero)
+  const [tmin,tmax]=tomasPermitidas(f?.plantilla??'general',dur||1)
+  const problemas=validar(pr).items.filter(i=>i.lugar===borrador.id)
+  el('c-problemas').innerHTML=`<li class="nota">Para ${dur} s: ${tmin}–${tmax} tomas.</li>`+problemas.map(i=>`<li class="${i.nivel}">${esc(i.mensaje)}</li>`).join('')
+ }
+ document.addEventListener('input',e=>{if(e.target.closest('.clip-editor'))previa()})
+ document.addEventListener('change',e=>{if(e.target.closest('.clip-editor'))previa()})
+ const reabrir=fn=>{leerClip();fn(borrador.dir);pintarClip()}
+ const acciones={
+  editarEscena,guardarEscena,editarClip,
+  agregarToma:()=>reabrir(b=>{
+   const previa=b.tomas.at(-1)
+   b.tomas.push({tamano:previa?.tamano==='cu'?'ws':'cu',angulo:'ojos',movimiento:'fijo',accion:''})
+  }),
+  quitarToma:i=>reabrir(b=>{b.tomas.splice(+i,1);b.dialogo=b.dialogo.filter(x=>x.toma<=b.tomas.length)}),
+  agregarDialogo:()=>reabrir(b=>b.dialogo.push({personaje:b.personas[0]??d.proyecto().contexto.personajes[0].id,toma:1,pantalla:true,linea:'',entrega:''})),
+  quitarDialogo:i=>reabrir(b=>b.dialogo.splice(+i,1)),
+  copiarFin:id=>{el('c-inicio').value=d.proyecto().contexto.planos[id].fin;previa()},
+  guardarClip:()=>{
+   leerClip()
+   const indice=d.proyecto().escenas.findIndex(s=>s.id===borrador.id)
+   return d.guardarEdicion(aplicar,indice)
+  }
+ }
+ return {mostrar,acciones,editarClip,actualizar(){if(r&&!raiz.hidden&&cargado===d.proyecto().proyecto)pintar()},
+  olvidar(){cargado=null;r=null;pestana=null}}
+}

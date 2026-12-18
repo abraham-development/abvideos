@@ -1,0 +1,177 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {randomUUID} from 'node:crypto'
+import {Motor} from '../prototypes/motor/motor.mjs'
+import {nuevo,preparar,ejemplo as faro} from '../prototypes/estudio/modelo.mjs'
+import {operacionesAgente} from '../prototypes/estudio/agente.mjs'
+import {desdeProyecto,validar,componerClip,componerHoja,lineaTiempo,textoPrompts,textoNarracion,
+ tomasPermitidas,revisarRonda} from '../prototypes/estudio/public/produccion.js'
+
+function laboratorio(t) {
+  const motor = new Motor('test-'+randomUUID())
+  const org = motor.crearOrganizacion('Estudio','admin',100)
+  t.after(()=>motor.cerrar())
+  const s = motor.sesion(org,'admin')
+  s.panel()
+  const ops = operacionesAgente(s,()=>s.panel().config)
+  const p = nuevo({tipo:'agente'})
+  const proyecto = s.crear('Mi película',p.escenas,p.contexto).proyecto
+  let r = ops.agente({proyecto})
+  const avanzar = entrada => {
+    r = ops['agente-avanzar']({proyecto,version:r.version,revision:s.abrir(proyecto).revision,entrada})
+    return r
+  }
+  return {motor,org,s,ops,proyecto,avanzar,actual:()=>r}
+}
+const guardar = (s,p,fn) => {
+  const copia = structuredClone(p)
+  fn(copia)
+  const listo = preparar(copia)
+  return s.guardar(p.proyecto,p.revision,listo.escenas,listo.contexto)
+}
+
+test('el agente guía un proyecto de 60 minutos y escribe la estructura en el mismo proyecto',t=>{
+  const {s,proyecto,avanzar,actual} = laboratorio(t)
+  assert.equal(actual().estado.fase,'inicio')
+  assert.equal(actual().version,0)
+  avanzar({tipo:'plantilla',id:'general'})
+  assert.throws(()=>avanzar({tipo:'respuestas',datos:{fuente:'idea',duracion:30}}),/Completa «Cuéntame/)
+  avanzar({tipo:'respuestas',datos:{fuente:'sugerir',duracion:60,genero:'fantasia'}})
+  assert.equal(actual().estado.fase,'concepto')
+  avanzar({tipo:'concepto',id:'faro'})
+  assert.throws(()=>avanzar({tipo:'respuestas',datos:{clip:4}}),/entre 5 y 60/)
+  const ficha = avanzar({tipo:'respuestas',datos:{estilo:'anime'}}).estado.ficha
+  assert.deepEqual([ficha.titulo,ficha.segundos,ficha.clipMax,ficha.clips,ficha.tomas],['El faro de arena',3600,10,360,'2–3'])
+  const pres = actual().presupuesto
+  assert.ok(pres.video.length>=3 && pres.video[0].costo<=pres.video.at(-1).costo)
+  assert.equal(pres.reserva,Math.ceil(pres.base*1.3))
+  assert.equal(s.abrir(proyecto).escenas.length,1)
+
+  avanzar({tipo:'confirmar'})
+  const p = s.abrir(proyecto)
+  assert.equal(p.revision,2)
+  assert.equal(p.escenas.length,360)
+  assert.equal(p.contexto.ficha.clips,360)
+  assert.ok(p.contexto.grupos.length>=25 && p.contexto.grupos.length<=40)
+  const prod = desdeProyecto(p)
+  const tamanos = prod.escenas.map(e=>e.clips.length)
+  assert.ok(Math.min(...tamanos)>=8 && Math.max(...tamanos)<=16,'Escenas de 8 a 16 clips')
+  for (const {clip} of lineaTiempo(prod)) {
+    const [min,max] = tomasPermitidas('general',clip.duracion)
+    assert.ok(clip.tomas.length>=min && clip.tomas.length<=max)
+  }
+  const v = validar(prod)
+  assert.equal(v.errores,0)
+  assert.equal(v.duracion,3600)
+  assert.ok(v.pendientes>360)
+
+  avanzar({tipo:'confirmar'})
+  assert.equal(actual().estado.fase,'biblia')
+  assert.throws(()=>avanzar({tipo:'confirmar'}),/al menos un personaje o un lugar/)
+  // Trabajo manual en el mismo proyecto: personaje, lugar y un clip con su narración.
+  guardar(s,s.abrir(proyecto),c=>{
+    c.contexto.personajes.push({id:'mara',nombre:'Mara',color:'#c72d22',descripcion:'A 12-year-old girl with dark braided hair and amber eyes.',vestuario:'A faded red wool cape over a linen dress.',voz:'a clear, curious girl voice'})
+    c.contexto.biblia.lugares.push({id:'env-01',nombre:'Faro',descripcion:'A whitewashed lighthouse alone among golden dunes.',ambiente:'Steady desert wind'})
+    c.contexto.grupos[0].lugar='env-01'
+    const id = c.escenas[0].id
+    c.escenas[0].frases = ['Nadie sabía quién encendía el faro.']
+    Object.assign(c.contexto.planos[id],{personas:['mara'],inicio:'Mara walks toward the lighthouse at dusk.'})
+    c.contexto.planos[id].tomas[0].accion = 'Mara climbs the last dune.'
+  })
+  avanzar({tipo:'confirmar'})
+  assert.equal(actual().estado.fase,'guion')
+  const final = desdeProyecto(s.abrir(proyecto))
+  const [primero] = lineaTiempo(final)
+  const prompt = componerClip(final,primero.escena,primero.clip,1)
+  for (const fijo of ['A 12-year-old girl with dark braided hair and amber eyes.','A faded red wool cape over a linen dress.',
+    'A whitewashed lighthouse alone among golden dunes.','Hand-drawn 2D anime film look','Consistency & Exclusions:','No people other than Mara appear.'])
+    assert.ok(prompt.includes(fijo),fijo)
+  assert.match(prompt,/^Shot 1 \(0–\d+s\): Extreme wide shot/m)
+  assert.ok(componerHoja(final,'personajes',final.biblia.personajes[0]).includes('six head-and-shoulders panels'))
+  assert.equal(textoPrompts(final).match(/^CLIP C/gm).length,360)
+  assert.equal(textoNarracion(final).trim(),'NARRACIÓN 01 (C01-01): Nadie sabía quién encendía el faro.')
+
+  avanzar({tipo:'confirmar'})
+  assert.equal(actual().estado.fase,'entrega')
+  assert.ok(actual().estado.mensajes.at(-1).texto.includes('pendientes'))
+  avanzar({tipo:'volver',fase:'guion'})
+  assert.equal(actual().estado.fase,'guion')
+})
+
+test('la plantilla bíblica respeta fuente, duraciones, diálogos y la regla de Dios Padre',t=>{
+  const {s,proyecto,avanzar} = laboratorio(t)
+  avanzar({tipo:'plantilla',id:'biblica'})
+  avanzar({tipo:'respuestas',datos:{historia:'jonas',duracion:'5'}})
+  const ficha = avanzar({tipo:'respuestas',datos:{}}).estado.ficha
+  assert.deepEqual([ficha.clips,ficha.clipMax,ficha.fuente],[30,10,'[CANÓNICA — Jonás 1–4]'])
+  avanzar({tipo:'confirmar'})
+  const p = s.abrir(proyecto)
+  const prod = desdeProyecto(p)
+  const tomas = lineaTiempo(prod).map(x=>x.clip.tomas.length)
+  assert.ok(new Set(tomas).size>1 && tomas.every(n=>n>=1 && n<=3),'El número de tomas varía entre 1 y 3')
+  assert.ok(prod.biblia.narrador.includes('solemn'))
+
+  const id = p.escenas[0].id
+  assert.throws(()=>guardar(s,p,c=>{c.contexto.planos[id].duracion=7}),/Duración permitida: 4, 6, 8, 10/)
+  const largo = 'Y el Señor envió un gran viento sobre el mar y hubo en el mar una tempestad tan grande que la nave amenazaba con romperse en pedazos'
+  guardar(s,p,c=>{
+    c.contexto.personajes.push({id:'dios',nombre:'Dios Padre',color:'#ffffff',descripcion:'A glowing figure.'})
+    c.escenas[0].frases=[largo]
+    c.contexto.planos[id].personas=['dios']
+    c.contexto.planos[id].dialogo=[{personaje:'dios',toma:1,linea:'Levántate y ve a Nínive, la gran ciudad, y proclama contra ella mi palabra'}]
+  })
+  const v = validar(desdeProyecto(s.abrir(proyecto)))
+  const errores = v.items.filter(x=>x.nivel==='error').map(x=>x.mensaje).join(' | ')
+  assert.match(errores,/Dios Padre nunca se representa/)
+  assert.match(errores,/La narración tiene 27 palabras; el máximo es 22/)
+  assert.match(errores,/hasta 12 palabras/)
+  assert.ok(v.items.some(x=>x.mensaje.startsWith('Falta la base del texto fuente')))
+
+  const b = desdeProyecto(s.abrir(proyecto))
+  const [x] = lineaTiempo(b)
+  const prompt = componerClip(b,x.escena,x.clip,1)
+  assert.match(prompt,/^Video 1\nVisual: Cinematic Storytelling Style\nCONTINUITY: /)
+  assert.match(prompt,/‘Character Sheet 1’ of Dios Padre/)
+  assert.match(prompt,/SOUND: No music, no narration, no voice-over\.\nDuration: 10 seconds$/)
+  assert.ok(!prompt.includes(largo),'La narración no entra en el prompt de video')
+  avanzar({tipo:'confirmar'})
+  assert.throws(()=>avanzar({tipo:'confirmar'}),/Corrige los errores de la biblia/)
+})
+
+test('el agente aísla organizaciones, respeta roles y detecta cambios concurrentes',t=>{
+  const {motor,org,s,ops,proyecto,avanzar,actual} = laboratorio(t)
+  avanzar({tipo:'plantilla',id:'general'})
+  const antes = actual()
+  assert.throws(()=>ops['agente-avanzar']({proyecto,version:0,revision:1,entrada:{tipo:'respuestas',datos:{fuente:'sugerir'}}}),/otra ventana/)
+  assert.throws(()=>ops['agente-avanzar']({proyecto,version:antes.version,revision:9,entrada:{tipo:'respuestas',datos:{}}}),/cambió en otra ventana/)
+  assert.throws(()=>avanzar({tipo:'confirmar'}),/Responde la ronda/)
+  assert.throws(()=>avanzar({tipo:'volver',fase:'guion'}),/No se puede volver/)
+  assert.throws(()=>avanzar({tipo:'respuestas',datos:{fuente:'otra'}}),/opción válida/)
+
+  s.miembro('lectora','lector')
+  const lectora = operacionesAgente(motor.sesion(org,'lectora'),()=>null)
+  assert.equal(lectora.agente({proyecto}).estado.fase,'entrevista')
+  assert.throws(()=>lectora['agente-avanzar']({proyecto,version:actual().version,revision:1,entrada:{tipo:'volver',fase:'inicio'}}),/Acceso denegado/)
+  const otra = motor.crearOrganizacion('Otro estudio','otra',10)
+  const ajena = operacionesAgente(motor.sesion(otra,'otra'),()=>null)
+  assert.throws(()=>ajena.agente({proyecto}),/Acceso denegado/)
+  assert.ok(!JSON.stringify(motor.sesion(otra,'otra').exportar()).includes('Mi película'))
+  assert.equal(s.exportar().proyectos[0].agente.fase,'entrevista')
+})
+
+test('los proyectos manuales siguen funcionando y el modelo valida la dirección de cada clip',()=>{
+  const p = faro()
+  const prod = desdeProyecto(p)
+  assert.equal(prod.ficha,null)
+  assert.equal(prod.escenas.length,p.escenas.length)
+  assert.equal(validar(prod).errores,0)
+  const id = p.escenas[0].id
+  const malo = (fn,error) => {const c=structuredClone(p);fn(c);assert.throws(()=>preparar(c),error)}
+  malo(c=>{c.contexto.planos[id].grupo='e99'},/Escena inexistente/)
+  malo(c=>Object.assign(c.contexto.planos[id],{duracion:8,corte:'angulo',dialogo:[],tomas:[{tamano:'gigante',angulo:'ojos',movimiento:'fijo'}]}),/Encuadre inválido/)
+  malo(c=>Object.assign(c.contexto.planos[id],{duracion:8,corte:'angulo',dialogo:[],tomas:[],personas:['nadie']}),/inexistente/)
+  malo(c=>{c.contexto.biblia={lugares:[{id:'env-01',nombre:''}]}},/Falta el nombre/)
+  const vacio = nuevo({tipo:'agente'})
+  assert.deepEqual(vacio.escenas[0].frases,[])
+  assert.deepEqual(revisarRonda('general',0,{fuente:'guion',historia:'  Un guion.  '}).historia,'Un guion.')
+})

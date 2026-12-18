@@ -1,0 +1,168 @@
+import {randomUUID} from 'node:crypto'
+import {once} from 'node:events'
+import {mkdirSync,readFileSync} from 'node:fs'
+import {resolve} from 'node:path'
+import assert from 'node:assert/strict'
+import {iniciar} from '../prototypes/estudio/servidor.mjs'
+import {navegador} from '../prototypes/estudio/laminas.mjs'
+
+const lab='agente-'+randomUUID(),out=resolve('.tools/estudio',lab)
+mkdirSync(out,{recursive:true})
+console.log(out)
+const server=iniciar(lab,0,null,null)
+await once(server,'listening')
+const url='http://127.0.0.1:'+server.address().port
+let browser,page
+try{
+ browser=await navegador()
+ page=await browser.newPage({viewport:{width:1366,height:800},acceptDownloads:true})
+ const errores=[]
+ page.on('pageerror',e=>{console.error(e.message);errores.push(e.message)})
+ page.on('request',r=>{if(!r.url().startsWith(url)&&!r.url().startsWith('blob:'))errores.push('Solicitud externa')})
+ page.setDefaultTimeout(8000)
+ const espera=sel=>page.locator(sel).first().waitFor()
+ const fase=async texto=>page.locator('.pasos .actual',{hasText:texto}).waitFor()
+ const accion=(nombre,id='')=>page.locator(`[data-do="${nombre}"]${id?`[data-id="${id}"]`:''}`).first().click()
+ const elegir=texto=>page.locator('#interaccion label.opcion',{hasText:texto}).first().click()
+ const continuar=()=>page.locator('#interaccion [type=submit]').click()
+ const confirmar=()=>page.locator('#interaccion [data-agente="confirmar"]').click()
+ const pestana=nombre=>page.locator(`.pestanas [data-pestana="${nombre}"]`).click()
+ const captura=async(nombre,w,h)=>{
+  if(w)await page.setViewportSize({width:w,height:h})
+  await page.screenshot({path:resolve(out,nombre+'.png'),fullPage:true})
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Ancho '+nombre)
+ }
+ const descargar=async tipo=>{
+  const archivo=page.waitForEvent('download')
+  await page.locator(`[data-descargar="${tipo}"]`).click()
+  return readFileSync(await (await archivo).path(),'utf8')
+ }
+
+ await page.goto(url)
+ await espera('.card')
+ assert.deepEqual((await page.locator('nav button').allTextContents()).slice(0,6),['Agente','Escenas','Guion','Personajes','Audio','Historial'])
+ await page.locator('nav [data-do="agente"]').click()
+ await espera('[data-agente="plantilla"][data-id="general"]')
+ assert.equal(await page.locator('nav [data-do="agente"]').getAttribute('aria-current'),'page')
+ assert.ok(await page.locator('.editor').isHidden())
+ await page.locator('nav [data-do="escenas"]').click()
+ await espera('.editor:visible')
+ assert.equal(await page.locator('#scene-title').textContent(),'Escena 01')
+
+ // Un proyecto nuevo empieza con el agente y queda en el mismo editor.
+ await accion('proyectos')
+ await accion('nuevo')
+ assert.equal(await page.inputValue('#tipo'),'agente')
+ assert.ok(await page.locator('#guion').isHidden())
+ await page.fill('#titulo','Jonás')
+ await page.locator('dialog [data-do="crear"]').click()
+ await espera('[data-agente="plantilla"][data-id="biblica"]')
+ assert.equal(await page.locator('#title span').textContent(),'Jonás')
+ await page.locator('[data-agente="plantilla"][data-id="biblica"]').click()
+ await fase('Entrevista')
+ await elegir('Jonás y la gran tormenta')
+ await elegir('1 minuto')
+ await continuar()
+ await page.locator('.mensajes li',{hasText:'Ronda 2 de 2'}).waitFor()
+ await elegir('Solemne y épico')
+ await continuar()
+ await fase('Ficha')
+ assert.match(await page.textContent('.ficha'),/Clips estimados6/)
+ assert.match(await page.textContent('.ficha'),/\[CANÓNICA — Jonás 1–4\]/)
+ assert.ok(await page.locator('.tablero tbody tr').count()>=4,'Costo por modelo')
+ await captura('ficha')
+ await confirmar()
+ await fase('Estructura')
+ await page.locator('.tablero tbody tr').nth(4).waitFor()
+ assert.equal(await page.locator('.tablero tbody tr').count(),5)
+ assert.match(await page.textContent('.tablero tbody tr:first-child'),/E01 · Gancho/)
+ await accion('editarEscena','e03')
+ await page.fill('#g-titulo','La tormenta')
+ await accion('guardarEscena','e03')
+ await page.locator('.tablero tbody tr',{hasText:'E03 · La tormenta'}).waitFor()
+ await confirmar()
+ await fase('Biblia')
+ await confirmar()
+ await page.locator('#error-agente',{hasText:'al menos un personaje'}).waitFor()
+
+ // Trabajo manual en Personajes y en la biblia, sin salir del proyecto.
+ await page.locator('nav [data-do="personajes"]').click()
+ await accion('ficha')
+ await page.fill('#persona','Jonás')
+ await page.fill('#bio','A Hebrew prophet in his forties with a weathered olive-skinned face, short dark beard and deep-set brown eyes.')
+ await page.fill('#vestuario','A coarse undyed wool tunic with a brown leather belt and worn sandals.')
+ await accion('guardarPersona')
+ await page.locator('#notice',{hasText:'Cambios guardados'}).waitFor()
+ await page.locator('nav [data-do="agente"]').click()
+ await pestana('biblia')
+ await page.locator('[data-agregar="lugares"]').click()
+ await page.locator('[data-lista="lugares"] [name=nombre]').fill('Barco en la tormenta')
+ await page.locator('[data-lista="lugares"] [name=descripcion]').fill('A small wooden cargo ship with a single square sail on a black, storm-whipped Mediterranean sea.')
+ await page.locator('#form-biblia [type=submit]').click()
+ await page.locator('#notice',{hasText:'Cambios guardados'}).waitFor()
+ assert.match(await page.textContent('#form-biblia'),/CHARACTER SHEET 1 — Jonás/)
+ await confirmar()
+ await fase('Guion')
+
+ // El editor de clips es el mismo desde el agente y desde Escenas.
+ await pestana('revision')
+ await page.locator('.resumen [data-filtro="pendiente"]').click()
+ await accion('editarClip','c01-01')
+ await espera('.clip-editor')
+ await page.fill('#c-narracion','En los días antiguos el Señor habló a Jonás y le mandó levantarse e ir a la gran ciudad de Nínive.')
+ await page.fill('#c-fuente','Jonás 1:1-2')
+ await page.locator('.clip-editor label.check',{hasText:'Jonás'}).click()
+ await page.locator('.toma [data-campo=accion]').first().fill('Jonah stands alone on a rocky hill at dawn, looking east.')
+ await page.locator('#c-palabras',{hasText:'21 de 22 palabras'}).waitFor()
+ const prompt=await page.textContent('#c-prompt')
+ for(const parte of ['Video 1\nVisual: Cinematic Storytelling Style','‘Character Sheet 1’ of Jonás','short dark beard','Duration: 10 seconds','No music, no narration'])
+  assert.ok(prompt.includes(parte),parte)
+ await captura('editor-clip')
+ await accion('guardarClip')
+ await page.locator('#notice',{hasText:'Cambios guardados'}).waitFor()
+ await page.locator('nav [data-do="escenas"]').click()
+ assert.equal(await page.locator('#scene-title').textContent(),'Clip C01-01')
+ assert.equal(await page.locator('.grupo').count(),5)
+ await accion('guion')
+ assert.match(await page.textContent('dialog'),/E03 · La tormenta/)
+ await accion('cerrar')
+ await accion('direccion')
+ assert.equal(await page.inputValue('#c-fuente'),'Jonás 1:1-2')
+ await accion('cerrar')
+ const bloqueo=await page.evaluate(async()=>{
+  const p=await (await fetch('/api/inicio',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})).json()
+  const j=p.proyectos.find(x=>x.titulo==='Jonás')
+  const r=await fetch('/api/cotizar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({proyecto:j.proyecto,revision:j.revision})})
+  return (await r.json()).error
+ })
+ assert.equal(bloqueo,'Completa la narración de 5 clips antes de exportar.')
+
+ await page.locator('nav [data-do="agente"]').click()
+ await confirmar()
+ await fase('Entrega')
+ const prompts=await descargar('prompts')
+ assert.equal(prompts.match(/^Video \d+$/gm).length,6)
+ assert.ok(!prompts.includes('En los días antiguos'),'Sin narración en los prompts')
+ assert.match(await descargar('narracion'),/^NARRACIÓN 01 \(C01-01\): En los días antiguos/)
+ assert.match(await descargar('hojas'),/Rename the Character Sheet 1\.\n$/)
+ const produccion=JSON.parse(await descargar('produccion'))
+ assert.equal(produccion.escenas.length,5)
+ await captura('entrega')
+ await captura('entrega-movil',390,844)
+ await page.setViewportSize({width:1366,height:800})
+
+ await page.reload()
+ await espera('.card')
+ await page.locator('nav [data-do="agente"]').click()
+ await fase('Entrega')
+ assert.ok(await page.locator('.mensajes li').count()>=12)
+ assert.deepEqual(errores,[])
+ console.log('Agente director verificado dentro del proyecto, sin conexiones externas.')
+}catch(e){
+ if(page){await page.screenshot({path:resolve(out,'fallo.png'),fullPage:true});console.error(await page.locator('.error:not([hidden])').allTextContents())}
+ throw e
+}finally{
+ await browser?.close()
+ server.close()
+ server.closeAllConnections()
+}

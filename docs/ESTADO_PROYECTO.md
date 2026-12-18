@@ -41,6 +41,8 @@ Se incorporaron [ElevenLabs y APIMART](decisions/012-elevenlabs-apimart.md) como
 
 Se añadió el [panel de usuario «Mi cuenta»](decisions/013-panel-usuario.md) en `/cuenta`. Incluye proyectos con archivo no destructivo, videos, créditos por exportación, preferencias para proyectos nuevos, descarga de datos y ayuda. Es un perfil local sin inicio de sesión. PowerShell 7.6.9 nunca estuvo instalado en Windows. Venía dentro del paquete de Codex (`OpenAI.CodexPrimaryRuntime`) y solo estaba en el PATH de sus terminales. Ahora `voz.ps1` también funciona con el Windows PowerShell 5.1 del sistema y conserva las claves de caché. Se verificó una exportación de un proyecto nuevo sin PowerShell 7.
 
+El proyecto pasó a ser la base de la aplicación. Dentro de cada proyecto están Agente, Escenas, Guion, Personajes, Audio e Historial. El [agente director](decisions/014-agente-director.md) entrevista, propone ideas y organiza videos de hasta 60 minutos en escenas, clips y tomas con las plantillas general y bíblica. Compone prompts en inglés y valida continuidad y reglas. Escribe en las mismas revisiones que el editor manual, así que la persona puede tomar el control y volver al agente cuando quiera. El agente es simulado: no hay modelo de lenguaje real, envíos ni gasto.
+
 El resto del paso 4 del [plan](PLAN_IMPLEMENTACION.md) requiere autorización, presupuesto, derechos y condiciones aprobadas. Mantener bloqueadas la implementación integral, los gastos, la nube, otros envíos y el lanzamiento hasta autorización expresa.
 
 Los riesgos principales siguen siendo deriva de identidad y voz, costo de reintentos, límites de proveedores, términos por modelo y licencias multimedia. El laboratorio no demuestra calidad de video ni rentabilidad.

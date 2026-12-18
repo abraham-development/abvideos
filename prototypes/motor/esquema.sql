@@ -51,6 +51,17 @@ CREATE TABLE IF NOT EXISTS preferencias (
   FOREIGN KEY(org,usuario) REFERENCES miembros
 ) STRICT;
 
+-- Conversación y fase del agente director de cada proyecto (ADR 014). El contenido
+-- que produce el agente se guarda como revisiones normales del proyecto.
+CREATE TABLE IF NOT EXISTS agentes (
+  org TEXT NOT NULL,
+  proyecto TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK(version>0),
+  datos TEXT NOT NULL CHECK(json_valid(datos) AND length(datos)<=200000),
+  PRIMARY KEY(org,proyecto),
+  FOREIGN KEY(org,proyecto) REFERENCES proyectos
+) STRICT;
+
 -- Cada revisión incluye un arreglo ordenado de escenas, con identificadores estables.
 CREATE TABLE IF NOT EXISTS revisiones (
   org TEXT NOT NULL,

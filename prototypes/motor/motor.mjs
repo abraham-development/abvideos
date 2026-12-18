@@ -98,6 +98,11 @@ export class Motor {
         activo ? 'en curso' : items.some(x=>x.estado==='fallida') ? 'fallido' : 'listo'
       return {...t,estado,tareas:items,costo:items.reduce((a,x)=>a+x.costo,0)}
     }
+    function agente(proyecto) {
+      proyectoActual(proyecto)
+      const r = uno('SELECT version,datos FROM agentes WHERE org=? AND proyecto=?',proyecto)
+      return r ? {version:r.version,datos:JSON.parse(r.datos)} : {version:0,datos:null}
+    }
     return Object.freeze({
       panel: (d={accion:'ver'})=>ejecutar('administrar',()=>administrar(db,org,d,ahora())),
       miembro: (persona,rol) => ejecutar('administrar',()=>{
@@ -160,7 +165,8 @@ export class Motor {
         proyectos:todos('SELECT proyecto,titulo,revision FROM proyectos WHERE org=? ORDER BY rowid').map(p=>({
           ...p,
           archivado:!!uno('SELECT 1 FROM archivados WHERE org=? AND proyecto=?',p.proyecto),
-          actual:cargar(p.proyecto)
+          actual:cargar(p.proyecto),
+          agente:agente(p.proyecto).datos
         })),
         movimientos:movimientos()
       })),
@@ -237,6 +243,24 @@ export class Motor {
           movimiento(db,org,x.tarea,'liberacion',x.reserva,ahora())
         }
         return estado(trabajo)
+      }),
+      agente: proyecto => ejecutar('leer',()=>agente(proyecto)),
+      // Guarda el estado del agente y, si hay contenido, una revisión nueva del proyecto
+      // en la misma transacción. El estudio valida el contenido antes de llamar.
+      dirigir: (proyecto,{version,datos,revision,escenas,contexto}) => ejecutar('editar',()=>{
+        exigir(agente(proyecto).version===version,'El agente avanzó en otra ventana. Vuelve a abrir el proyecto.')
+        exigir(datos && typeof datos==='object' && !Array.isArray(datos),'Estado del agente inválido')
+        const json = JSON.stringify(datos)
+        exigir(json.length<=200000,'La conversación del agente es demasiado extensa')
+        let p = null
+        if (escenas) {
+          exigir(proyectoActual(proyecto).revision===revision,'La revisión cambió. Vuelve a abrir el proyecto.')
+          guardar('UPDATE proyectos SET revision=revision+1 WHERE org=? AND proyecto=?',proyecto)
+          p = versionar(proyecto,revision+1,escenas,contexto)
+        }
+        guardar(`INSERT INTO agentes VALUES(?,?,1,?) ON CONFLICT(org,proyecto)
+          DO UPDATE SET version=version+1,datos=excluded.datos`,proyecto,json)
+        return {...agente(proyecto),proyecto:p??cargar(proyecto)}
       })
     })
   }
