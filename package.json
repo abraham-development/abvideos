@@ -7,6 +7,7 @@
     "fal:verificar": "node prototypes/estudio/fal.mjs",
     "test:estudio": "node tests/estudio.mjs",
     "test:cuenta": "node --test tests/cuenta.mjs && node tests/cuenta-web.mjs",
+    "test:voz": "node tests/voz.mjs",
     "test": "node tests/mcp.mjs",
     "motor": "node prototypes/motor/demo.mjs",
     "test:motor": "node --test tests/motor.mjs",

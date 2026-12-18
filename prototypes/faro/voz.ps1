@@ -1,4 +1,4 @@
-param([string]$Pedido)
+﻿param([string]$Pedido)
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '../..')
 $dir=Join-Path $PWD '.tools/faro/voz'
@@ -21,10 +21,15 @@ $story=Get-Content $archivo -Raw -Encoding UTF8 | ConvertFrom-Json
 $grupos=@($story.escenas)
 if(!$Pedido){$grupos+=@(@{frases=@($story.borrador.texto)})}
 else {$speaker.Rate=[int]$story.ritmo}
+# Compatible con Windows PowerShell 5.1 y PowerShell 7. Las claves deben seguir siendo
+# SHA-256 en hexadecimal mayúsculo para reutilizar la caché de voz existente.
+$sha=[Security.Cryptography.SHA256]::Create()
+$utf8=New-Object Text.UTF8Encoding $false
+function Escribir($ruta,$valor){[IO.File]::WriteAllText($ruta,($valor | ConvertTo-Json),$utf8)}
 $index=@{}
 foreach($scene in $grupos){
   foreach($line in $scene.frases){
-    $key=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes("$name|$($speaker.Rate)|$line")))
+    $key=[BitConverter]::ToString($sha.ComputeHash($utf8.GetBytes("$name|$($speaker.Rate)|$line"))).Replace('-','')
     $path=Join-Path $dir "$key.wav"
     if(!(Test-Path -LiteralPath $path)){
       $stream=New-Object -ComObject SAPI.SpFileStream
@@ -42,7 +47,7 @@ foreach($scene in $grupos){
   }
 }
 if($Pedido){
-  @{voz=$name;claves=@($story.escenas[0].frases | ForEach-Object {$index[$_]})} | ConvertTo-Json | Set-Content "$dir/$Pedido.salida.json" -Encoding utf8NoBOM
+  Escribir (Join-Path $dir "$Pedido.salida.json") @{voz=$name;claves=[string[]]@($story.escenas[0].frases | ForEach-Object {$index[$_]})}
 }else{
-  @{voz=$name;frases=$index} | ConvertTo-Json | Set-Content "$dir/indice.json" -Encoding utf8NoBOM
+  Escribir (Join-Path $dir 'indice.json') @{voz=$name;frases=$index}
 }

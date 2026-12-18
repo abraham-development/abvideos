@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import {iniciar} from '../prototypes/estudio/servidor.mjs'
 import {navegador} from '../prototypes/estudio/laminas.mjs'
 
+delete process.env.PSExecutionPolicyPreference
 const lab='cuenta-'+randomUUID(),out=resolve('.tools/estudio',lab)
 mkdirSync(out,{recursive:true})
 console.log(out)
@@ -159,6 +160,15 @@ try{
  assert.ok(exportado.movimientos.length>0)
  assert.ok(!/FAL_KEY|sk-|key_/i.test(JSON.stringify(exportado)))
  await captura('privacidad-angosto',320,680)
+ await page.setViewportSize({width:1366,height:800})
+
+ const abierto=await api('abrir',{proyecto:corto.proyecto})
+ const q2=await api('cotizar',{proyecto:abierto.proyecto,revision:abierto.revision})
+ assert.ok((await api('confirmar',{proyecto:abierto.proyecto,revision:abierto.revision,cotizacion:q2.cotizacion,tope:q2.maximo})).id)
+ await page.goto(url+'/cuenta#videos')
+ await espera('#secciones [data-id="videos"][aria-pressed=true]')
+ await page.waitForFunction(()=>document.querySelectorAll('#contenido .estado.listo').length===2,null,{timeout:180000})
+ assert.match(await page.textContent('#contenido tbody tr:first-child'),/Cuento del mar/)
  assert.deepEqual(errores,[])
  console.log('Panel de usuario verificado sin conexiones externas.')
 }catch(e){

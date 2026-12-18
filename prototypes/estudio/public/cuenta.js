@@ -202,6 +202,10 @@ async function descargar(){
  a.click()
  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
+window.addEventListener('hashchange',()=>{
+ const id=location.hash.slice(1)
+ if(Object.hasOwn(secciones,id)&&id!==seccion){seccion=id;ejecutar(()=>{})}
+})
 modal.addEventListener('submit',e=>{e.preventDefault();aceptar?.()})
 modal.addEventListener('close',()=>{modal.classList.remove('wide');modal.querySelector('video')?.pause()})
 document.addEventListener('click',async e=>{

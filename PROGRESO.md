@@ -1,6 +1,6 @@
 # ABVideos · Traspaso de desarrollo
 
-**Corte del 18 de diciembre de 2026 · Rama `main` · Último cambio funcional `91caf9d` · Árbol limpio tras confirmar este traspaso**
+**Corte del 18 de diciembre de 2026 · Rama `main` · Último cambio funcional: confirmación «Voz local compatible con Windows PowerShell 5.1», posterior a `2c4522f` · Árbol limpio**
 
 En esta sesión se integraron tres pasos verificados: la [cotización por escena sin red](docs/decisions/010-cotizacion-escenas.md) (`21ad3e3`), la [estimación bajo demanda de precios de cuenta en fal.ai](docs/decisions/011-estimacion-fal-escenas.md) (`290b2fa`) y el [panel de usuario «Mi cuenta»](docs/decisions/013-panel-usuario.md) (`91caf9d`). Al retomar, compara la referencia de código con el historial actual y revisa [AGENTS.md](AGENTS.md) y el [estado por fases](docs/ESTADO_PROYECTO.md).
 
@@ -52,7 +52,8 @@ Después se registraron [ElevenLabs y APIMART](docs/decisions/012-elevenlabs-api
 |Comando desde la raíz|Resultado|
 |---|---|
 |`node --test tests/cuenta.mjs tests/motor.mjs tests/panel.mjs tests/secuencia.mjs tests/fal.mjs`|41 de 41 sin red, incluido el catálogo de ElevenLabs y APIMART. Incluye archivo idempotente, último proyecto activo, aislamiento entre organizaciones, permisos del lector, preferencias por persona y exportación sin datos ajenos.|
-|`node tests/cuenta-web.mjs`|Pasó sin conexiones externas en un laboratorio temporal. Prueba preferencias, creación con valores predeterminados, renombrado, duplicado, archivo y restauración, video de ensayo (ver y descargar), créditos agrupados (56 reservados, 44 consumidos y 12 liberados), descarga de datos, teclado y anchos de 1366, 390 y 320 px. Capturas en `.tools/estudio/cuenta-*`.|
+|`node tests/voz.mjs`|Claves de Windows PowerShell 5.1 idénticas a las de PowerShell 7 en 3 pedidos, sin regenerar audio. Voz nueva con Microsoft Helena.|
+|`node tests/cuenta-web.mjs`|Pasó sin conexiones externas en un laboratorio temporal, sin PowerShell 7 en el PATH. Prueba la exportación de un proyecto nuevo con voz generada por 5.1, preferencias, creación con valores predeterminados, renombrado, duplicado, archivo y restauración, video de ensayo (ver y descargar), créditos agrupados (56 reservados, 44 consumidos y 12 liberados), descarga de datos, teclado y anchos de 1366, 390 y 320 px. Capturas en `.tools/estudio/cuenta-*`.|
 |`node tests/estudio.mjs --ensayo`|Pasó sin conexiones externas tras el cambio. Ensayo de 35,07 s, costo por escena, bloqueo de `/api/cotizar-fal` sin confirmación y respuesta simulada tras reinicio.|
 |`node tests/panel-web.mjs`|Pasó sin conexiones externas tras el cambio.|
 |`POST /api/cuenta` en el servidor real|Respondió con 1 proyecto, 1 video y 956 créditos disponibles. Las tablas nuevas se crearon sin alterar los datos.|
@@ -61,7 +62,12 @@ Después se registraron [ElevenLabs y APIMART](docs/decisions/012-elevenlabs-api
 
 Omitidas: `node tests/codex.mjs` no encontró `codex.exe` en el PATH de esta sesión; `node tests/mcp.mjs` no se ejecutó porque no se modificó MCP.
 
-**Bloqueo del entorno: `pwsh.exe` no está en el PATH fuera de Codex.** PowerShell 7 nunca se instaló en Windows: no hay registro de desinstalación, carpeta en Program Files, paquete de la Store ni evento MSI. La versión 7.6.9 que se usaba viene dentro del paquete de Codex, en `C:\Program Files\WindowsApps\OpenAI.CodexPrimaryRuntime.v26-1130-87-0_…\dependencies\native\powershell\pwsh.exe`. Está firmada por Microsoft y se ejecuta bien desde esa ruta. Codex la añadía al PATH solo en sus terminales, y la última voz se generó así hoy a las 10:17. En otras terminales, como la de esta sesión, `medios.mjs` no encuentra `pwsh.exe`. Por eso un proyecto nuevo no puede escucharse ni exportarse, y el montaje termina en **No se completó**. `tests/estudio.mjs` pasa porque reutiliza voces en caché. `tests/cuenta-web.mjs` usa el ensayo de *El faro de arena* por la misma razón. Hay varias salidas y todas esperan decisión del usuario: indicar la ruta con una variable de proceso, instalar PowerShell 7 con autorización y revisión de procedencia, o adaptar `voz.ps1` a 5.1 conservando las claves de caché. La ruta del paquete cambia con cada actualización de Codex.
+**Voz local fuera de Codex: resuelto.** PowerShell 7.6.9 nunca se instaló en Windows. Venía dentro del paquete de Codex (`OpenAI.CodexPrimaryRuntime…\dependencies\native\powershell\pwsh.exe`), que lo añadía al PATH solo en sus terminales. Por eso, en otras terminales, un proyecto nuevo no podía escucharse ni exportarse. El usuario eligió la opción compatible:
+
+- `prototypes/faro/voz.ps1` ahora funciona en Windows PowerShell 5.1 y 7. Calcula el hash con `SHA256.Create()` y `BitConverter`, escribe JSON sin BOM con `UTF8Encoding($false)` y el archivo lleva BOM UTF-8 para que 5.1 lea las tildes.
+- `prototypes/estudio/medios.mjs` usa `pwsh.exe` si existe. Si no, usa `powershell.exe -ExecutionPolicy RemoteSigned` solo para ese proceso: es la política por defecto de PowerShell 7 y no cambia la configuración del sistema.
+- `tests/voz.mjs` (`npm.cmd run test:voz`) comprobó que 5.1 produce exactamente las mismas claves que 3 pedidos anteriores de PowerShell 7, sin regenerar audio, y que genera voz nueva.
+- `tests/cuenta-web.mjs` ahora exporta además un proyecto nuevo con voz generada sin PowerShell 7.
 
 ## Retomar en este equipo
 
@@ -80,9 +86,9 @@ Omitidas: `node tests/codex.mjs` no encontró `codex.exe` en el PATH de esta ses
 
 ## Próxima tarea propuesta
 
-Antes de cualquier otra cosa: **decidir cómo restablecer la voz local**: ruta configurable a `pwsh.exe`, instalar PowerShell 7 o adaptar `voz.ps1` a 5.1. Sin esa decisión, ningún proyecto nuevo puede exportarse fuera de Codex. Sigue pendiente qué pilotos autorizar con ElevenLabs y APIMART.
+Sigue pendiente qué pilotos reales autorizar con ElevenLabs y APIMART.
 
-Después, **evaluar cómo cubrir la tarifa pendiente de imagen en fal.ai y preparar el registro persistente de solicitudes antes de cualquier piloto pagado.**
+**Evaluar cómo cubrir la tarifa pendiente de imagen en fal.ai y preparar el registro persistente de solicitudes antes de cualquier piloto pagado.**
 
 - Como `pricing/estimate` aún devuelve `not_supported` para `fal-ai/flux-2/klein/4b`, decidir (y consultar en la documentación vigente de fal) si se evalúa un modelo de imagen cuyo endpoint sí devuelva `status: "complete"` en `pricing/estimate?expand=account_pricing` o si se consulta `GET /v1/models/pricing?endpoint_id=fal-ai/flux-2/klein/4b` verificando primero que su unidad de cobro cubra el formato `1024 × 576` sin componentes ocultos. Cualquier consulta nueva a APIs externas requiere verificar alcance autorizado.
 - En local y sin red, diseñar en el motor (`prototypes/motor/`) la tabla o estado persistente para reconciliar solicitudes externas por `request_id` de cola antes de habilitar envíos reales: si un `submit` queda en estado incierto, persistir la reserva y conciliar sin repetir el cargo.

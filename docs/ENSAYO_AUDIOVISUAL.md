@@ -19,7 +19,7 @@ El borrador decía «Elena corrió». La versión final dice «Elena corrió has
 La narración se divide en archivos por frase. Se recorta silencio, se convierte a 48 kHz y se redondea cada duración al siguiente cuadro, 1 600 muestras. El plan acumula intervalos relativos para posicionar cada subtítulo. Se corrigió una diferencia inicial de 66,7 ms restableciendo las marcas de tiempo de la mezcla por número de muestras. [Las pruebas](../tests/faro.mjs) decodificaron ambas versiones, comprobaron intervalos y compararon la señal de cada locución con la mezcla final a la posición prevista. Correlaciones de 0,815 a 0,855, umbral técnico 0,70. Este control detecta desfases, sin juzgar pronunciación. Se revisaron visualmente fotogramas de las seis escenas y se escuchó una muestra del comienzo.
 
 ## Reproducción en esta máquina
-PowerShell 7, Node 26.13.1, [entorno local de Playwright y Chrome for Testing](HERRAMIENTAS.md), FFmpeg 9.1 y una voz española SAPI. Mantener las variables de proceso indicadas en HERRAMIENTAS. En una copia sin FFmpeg, seguir primero el [registro de procedencia](security/SEGURIDAD_DEPENDENCIAS.md). El ZIP y las dependencias ya están preparados en esta máquina.
+PowerShell 7 o Windows PowerShell 5.1 para la voz, Node 26.13.1, [entorno local de Playwright y Chrome for Testing](HERRAMIENTAS.md), FFmpeg 9.1 y una voz española SAPI. Mantener las variables de proceso indicadas en HERRAMIENTAS. En una copia sin FFmpeg, seguir primero el [registro de procedencia](security/SEGURIDAD_DEPENDENCIAS.md). El ZIP y las dependencias ya están preparados en esta máquina.
 
 ```powershell
 & ./prototypes/faro/voz.ps1

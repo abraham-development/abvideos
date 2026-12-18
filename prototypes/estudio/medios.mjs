@@ -12,6 +12,20 @@ import {aspecto} from './public/modelo.js'
 
 const ejecutar=promisify(execFile)
 const voz=resolve(import.meta.dirname,'../faro/voz.ps1')
+// PowerShell 7 si está en el PATH. Si no, el de Windows con la política de PowerShell 7
+// solo para este proceso. Las directivas de grupo siguen prevaleciendo.
+const consolas=[['pwsh.exe',[]],['powershell.exe',['-ExecutionPolicy','RemoteSigned']]]
+let consola
+async function powershell(args,opciones){
+ for(const [exe,extra] of consola?[consola]:consolas){
+  try{
+   const r=await ejecutar(exe,['-NoProfile','-NonInteractive',...extra,...args],opciones)
+   consola=[exe,extra]
+   return r
+  }catch(e){if(e.code!=='ENOENT')throw e}
+ }
+ throw Error('Falta PowerShell para la voz de Windows.')
+}
 const estilo=hash(readFileSync(resolve(import.meta.dirname,'public/arte.js')))
 for(const sub of ['cache','voz'])mkdirSync(path(sub),{recursive:true})
 
@@ -21,8 +35,7 @@ export async function locucion(frases,ritmo){
  if(!existsSync(path(indice))){
   const pedido=randomUUID()
   put('voz/'+pedido+'.entrada.json',JSON.stringify({ritmo,escenas:[{frases}]}))
-  await ejecutar('pwsh.exe',['-NoProfile','-NonInteractive','-File',voz,'-Pedido',pedido],
-    {cwd:dir,windowsHide:true,timeout:90000})
+  await powershell(['-File',voz,'-Pedido',pedido],{cwd:dir,windowsHide:true,timeout:90000})
   put(indice,read('voz/'+pedido+'.salida.json'))
  }
  const {claves,voz:nombre}=json(indice)
