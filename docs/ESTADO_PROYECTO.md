@@ -1,5 +1,7 @@
 # Estado al 18 de diciembre de 2026
 
+Para retomar el desarrollo, consulta el [traspaso de la última sesión](../PROGRESO.md) y el [mapa del repositorio](../AGENTS.md).
+
 El [ensayo de IA en el estudio](decisions/009-ensayo-estudio.md) permite descargar un plan por escena y montar El faro de arena con medios guardados. Cola del SDK simulada, generación externa desactivada y sin gastos.
 
 |Fase|Resultado y límite|

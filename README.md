@@ -4,6 +4,8 @@ Investigación y laboratorio para un SaaS propio en español latinoamericano. Co
 En este equipo preparado, ejecutar `npm.cmd start` desde la raíz y abrir [ABVideos](http://127.0.0.1:4173/). La muestra del estudio está en `entregas/el-faro-de-arena-estudio.mp4`. El [primer ensayo audiovisual](docs/ENSAYO_AUDIOVISUAL.md) se conserva por separado en `entregas/el-faro-de-arena.mp4`.
 
 ## Empezar
+Para continuar el desarrollo en otra sesión, sigue el [mapa para agentes](AGENTS.md) y consulta el [último traspaso](PROGRESO.md).
+
 El [panel de administración de IA](http://127.0.0.1:4173/admin) permite comparar costos, asignar créditos, cambiar los modelos principales y probar límites con datos ficticios. Consultar la [guía de uso](docs/PANEL_IA.md).
 
 1. Consultar [estado del proyecto](docs/ESTADO_PROYECTO.md), [reglas de trabajo](AGENTS.md) y [entorno](docs/ENTORNO.md).

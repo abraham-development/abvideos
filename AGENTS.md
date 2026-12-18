@@ -1,4 +1,30 @@
-# Reglas de ABVideos
+# ABVideos · Mapa y reglas para agentes
+
+## Cómo retomar el trabajo
+
+1. Lee [Estado del proyecto](docs/ESTADO_PROYECTO.md) antes de actuar y luego [PROGRESO.md](PROGRESO.md). Allí están el último cambio, las pruebas, los límites y el siguiente paso propuesto.
+2. Desde la raíz ejecuta `git status --short --branch` y `git log -5 --oneline`. Si hay cambios posteriores al traspaso, revisa las diferencias pertinentes y conserva el trabajo ajeno. Comprueba el alcance del pedido actual.
+3. Usa el mapa para consultar solo lo necesario. Si una propuesta de diseño difiere del código, verifica el comportamiento con la prueba correspondiente. Una tarea pendiente no concede autorización.
+
+## Dónde va cada cosa
+
+|Si trabajas en…|Punto de entrada y responsabilidad|
+|---|---|
+|Objetivo y alcance|[README](README.md), [PRD](docs/product/PRD.md), [MVP](docs/product/MVP.md) y [plan por pasos](docs/PLAN_IMPLEMENTACION.md).|
+|Diseño del producto y del sistema|[Producto](docs/product/) para requisitos y experiencia. [Arquitectura](docs/architecture/) para procesamiento, datos, consistencia y modelos. [Decisiones](docs/decisions/) para el motivo y los límites de cada cambio técnico.|
+|Negocio y riesgos|[Negocio](docs/business/) para costos, créditos y viabilidad en Perú. [Seguridad](docs/security/) para privacidad, licencias y dependencias. [Investigación](research/magiclight/) para referencias documentales.|
+|Editor vigente|[Estudio](prototypes/estudio/). `servidor.mjs` atiende la API local y coordina exportaciones. `modelo.mjs` prepara proyectos. En [public](prototypes/estudio/public/), `index.html`, `app.js` y `estudio.css` forman el editor. `modelo.js` comparte funciones de escena. [Escenas](prototypes/escenas/) es un prototipo anterior.|
+|Administración de IA|[Guía del panel](docs/PANEL_IA.md). En `prototypes/estudio/public/` están `admin.html`, `admin.js`, `admin.css` y `tarifas.js`. Las reglas del servidor viven en [administracion.mjs](prototypes/motor/administracion.mjs).|
+|Integración con fal|[fal.mjs](prototypes/estudio/fal.mjs) para consulta de precio y [secuencia.mjs](prototypes/estudio/secuencia.mjs) para planes y ensayo de cola. Mantén las credenciales fuera del navegador.|
+|Persistencia, saldos y trabajos|[Motor](prototypes/motor/). `base.mjs` y `esquema.sql` gestionan SQLite. `motor.mjs` gestiona sesiones, revisiones y reservas. `plan.mjs`, `trabajador.mjs` y `proveedor.mjs` cubren tareas y simulación. Ver [núcleo local](docs/NUCLEO_LOCAL.md).|
+|Imagen, voz, subtítulos y MP4|[medios.mjs](prototypes/estudio/medios.mjs) coordina el montaje y [laminas.mjs](prototypes/estudio/laminas.mjs) produce ilustraciones locales. [Faro](prototypes/faro/) contiene la historia, voz, música, montaje y el piloto independiente.|
+|Entorno y verificación|[Entorno](docs/ENTORNO.md), [herramientas](docs/HERRAMIENTAS.md), [scripts de npm](package.json) y [pruebas](tests/). `.tools/` contiene datos, herramientas y cachés locales. `entregas/` recibe los resultados audiovisuales.|
+
+## Cierre de cada sesión
+
+Actualiza [PROGRESO.md](PROGRESO.md) al entregar el trabajo, incluso si queda incompleto. Sustituye el resumen anterior por la fecha, referencia de código, cambios, pruebas ejecutadas y omitidas, errores, autorizaciones pendientes y la siguiente acción verificable. Indica si dejaste un proceso activo o cambios sin confirmar. Conserva el historial de fases en [Estado](docs/ESTADO_PROYECTO.md) y las decisiones en [ADR](docs/decisions/). Actualiza este mapa cuando cambie la organización del repositorio. Verifica enlaces y `git diff --check`.
+
+## Reglas de ABVideos
 Construir desde Perú un SaaS propio y sostenible para convertir historias en videos largos. Antes de actuar, leer docs/ESTADO_PROYECTO.md y solo las secciones relevantes. Mantener el trabajo en la etapa aprobada. Solicitar autorización para la implementación integral, gastos, infraestructura, publicación o envío de información. Sin cobros ni claves durante la investigación.
 
 - Español latinoamericano (es-419), UTF-8, incluida ayuda, administración, contratos de errores, voz, contenido y documentación. Separar catálogos, formatos y texto de los identificadores técnicos.
