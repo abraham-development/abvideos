@@ -11,6 +11,22 @@ CREATE TABLE IF NOT EXISTS miembros (
   PRIMARY KEY(org,usuario)
 ) STRICT;
 
+CREATE TABLE IF NOT EXISTS panel (
+  org TEXT PRIMARY KEY REFERENCES organizaciones,
+  version INTEGER NOT NULL CHECK(version>0),
+  datos TEXT NOT NULL CHECK(json_valid(datos))
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS ensayos (
+  org TEXT NOT NULL REFERENCES organizaciones,
+  solicitud TEXT NOT NULL,
+  pedido TEXT NOT NULL,
+  fecha INTEGER NOT NULL,
+  creditos INTEGER NOT NULL,
+  cuenta TEXT NOT NULL CHECK(json_valid(cuenta)),
+  PRIMARY KEY(org,solicitud)
+) STRICT;
+
 CREATE TABLE IF NOT EXISTS proyectos (
   org TEXT NOT NULL REFERENCES organizaciones,
   proyecto TEXT NOT NULL,

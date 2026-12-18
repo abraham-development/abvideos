@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es-419">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>Administración de IA · ABVideos</title>
+ <link rel="icon" href="/logo.svg"><link rel="stylesheet" href="/estudio.css">
+ <link rel="stylesheet" href="/admin.css"><script type="module" src="/admin.js"></script>
+</head>
+<body>
+<header>
+ <a class="marca" href="/" aria-label="ABVideos"><img src="/logo.svg" alt="">ABVideos</a>
+ <div class="miga">Administración</div>
+ <div class="right"><span class="lab">Simulación local</span><a href="/" class="btn secondary" id="volver">Volver al estudio</a></div>
+</header>
+<main>
+ <div class="line intro"><div><h1>Administración de IA</h1>
+ <p>Configura modelos, créditos y costos de prueba. Sin conexiones externas ni cargos reales.</p></div>
+ <button class="secondary" data-accion="limites" id="limites">Límites y margen</button></div>
+ <section id="resumen" aria-label="Resumen de simulación"></section>
+ <div id="secciones" role="group" aria-label="Secciones"></div>
+ <div id="errorGeneral" class="error" role="alert" hidden></div>
+ <section id="contenido" aria-label="Configuración"></section>
+ <footer>Valores simulados en dólares estadounidenses · Periodos de Lima · Tarifas editables de referencia del 18/12/2026</footer>
+</main>
+<dialog aria-labelledby="encabezado"></dialog>
+<div id="mensaje" role="status"></div>
+</body></html>

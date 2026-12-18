@@ -5,12 +5,12 @@ function generar(entrada) {
   const {tipo, datos} = entrada
   if (tipo==='imagen') {
     const color = '#'+huella(datos).slice(0,6)
-    return {estado:'aceptada', costo:5, resultado:{tipo,color,ancho:1280,alto:720}}
+    return {estado:'aceptada', costo:entrada.cuenta?.creditos??5, resultado:{tipo,color,ancho:1280,alto:720}}
   }
   exigir(tipo==='voz','Modalidad no disponible')
   const caracteres = [...datos.frases.join(' ')].length
   const duracionesMs = datos.frases.map(f=>Math.round([...f].length*60000/850))
-  return {estado:'aceptada', costo:1+Math.ceil(caracteres/80),
+  return {estado:'aceptada', costo:entrada.cuenta?.creditos??(1+Math.ceil(caracteres/80)),
     resultado:{tipo,voz:datos.voz,duracionesMs}}
 }
 

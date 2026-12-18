@@ -4,6 +4,8 @@ Investigación y laboratorio para un SaaS propio en español latinoamericano. Co
 En este equipo preparado, ejecutar `npm.cmd start` desde la raíz y abrir [ABVideos](http://127.0.0.1:4173/). La muestra del estudio está en `entregas/el-faro-de-arena-estudio.mp4`. El [primer ensayo audiovisual](docs/ENSAYO_AUDIOVISUAL.md) se conserva por separado en `entregas/el-faro-de-arena.mp4`.
 
 ## Empezar
+El [panel de administración de IA](http://127.0.0.1:4173/admin) permite comparar costos, asignar créditos, cambiar los modelos principales y probar límites con datos ficticios. Consultar la [guía de uso](docs/PANEL_IA.md).
+
 1. Consultar [estado del proyecto](docs/ESTADO_PROYECTO.md), [reglas de trabajo](AGENTS.md) y [entorno](docs/ENTORNO.md).
 2. Ver [herramientas y pruebas](docs/HERRAMIENTAS.md) antes de reproducir el laboratorio. Con el entorno preparado ejecutar `node tests/codex.mjs` y `node tests/mcp.mjs` desde esta raíz. No requieren un modelo de IA. El navegador de prueba se ejecuta sin interfaz.
 3. Usar `node tests/costos.mjs --detalle` para reproducir las estimaciones sin red.

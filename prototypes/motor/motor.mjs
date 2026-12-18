@@ -1,7 +1,8 @@
 import {randomUUID as id} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {abrir, exigir, transaccion} from './base.mjs'
-import {normalizar, planificar, tarifa, texto, idioma} from './plan.mjs'
+import {normalizar, planificar, texto, idioma} from './plan.mjs'
+import {administrar,leerPanel,versionPanel,validarTope} from './administracion.mjs'
 
 const esquema = readFileSync(new URL('./esquema.sql',import.meta.url),'utf8')
 const acceso = 'Acceso denegado o recurso inexistente'
@@ -88,6 +89,7 @@ export class Motor {
       return {...t,estado,tareas:items,costo:items.reduce((a,x)=>a+x.costo,0)}
     }
     return Object.freeze({
+      panel: (d={accion:'ver'})=>ejecutar('administrar',()=>administrar(db,org,d,ahora())),
       miembro: (persona,rol) => ejecutar('administrar',()=>{
         const nuevo = texto(persona)
         exigir(nuevo!==usuario && ['autor','lector'].includes(rol),'Cambio de rol inválido')
@@ -109,8 +111,9 @@ export class Motor {
       saldo: () => ejecutar('leer',saldo),
       cotizar: proyecto => ejecutar('editar',()=>{
         const p = cargar(proyecto)
+        const config=leerPanel(db,org),tarifa=versionPanel(config)
         const detalle = planificar(proyecto,p.escenas,clave =>
-          !!uno('SELECT 1 FROM recursos WHERE org=? AND huella=?',clave))
+          !!uno('SELECT 1 FROM recursos WHERE org=? AND huella=?',clave),config)
         const maximo = detalle.reduce((sum,x)=>sum+x.reserva,0)
         const cotizacion = id(), vence = ahora()+300_000
         guardar('INSERT INTO cotizaciones VALUES(?,?,?,?,?,?,?,?)',
@@ -128,13 +131,16 @@ export class Motor {
         const c = uno('SELECT * FROM cotizaciones WHERE org=? AND cotizacion=?',cotizacion)
         exigir(c,acceso)
         exigir(!uno('SELECT 1 FROM trabajos WHERE org=? AND cotizacion=?',cotizacion),'Cotización ya confirmada')
-        exigir(c.tarifa===tarifa && c.vence>ahora() && proyectoActual(c.proyecto).revision===c.revision,
+        const config=leerPanel(db,org)
+        exigir(c.tarifa===versionPanel(config) && c.vence>ahora() && proyectoActual(c.proyecto).revision===c.revision,
           'Cotización vencida o desactualizada')
         exigir(c.maximo<=tope,'El costo supera el presupuesto')
         exigir(c.maximo<=saldo().disponible,'Saldo insuficiente')
         const trabajo = id(), fecha = ahora()
+        const detalle=JSON.parse(c.detalle)
+        validarTope(db,org,config,fecha,detalle.reduce((n,x)=>n+(x.entrada.cuenta?.costo??0),0))
         guardar('INSERT INTO trabajos VALUES(?,?,?,?,?,?,?,0)',trabajo,solicitud,cotizacion,tope,usuario,fecha)
-        for (const item of JSON.parse(c.detalle)) {
+        for (const item of detalle) {
           const tarea = id()
           const result = uno('SELECT 1 FROM recursos WHERE org=? AND huella=?',item.huella)
           exigir(!!result===item.reutilizar,'Cambió la disponibilidad de recursos. Vuelve a cotizar.')

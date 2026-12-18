@@ -426,6 +426,7 @@ const acciones={
   montar(p,Math.min(indice,p.escenas.length-1))
  },
  cerrar,guardar,proyectos,nuevo,guion,personajes,ficha,audio:audioPanel,opciones,regenerar,agregar,creditos,historial,exportar,play,escuchar,
+ admin(){location.assign('/admin')},
  escenas(){cerrar();el('board').scrollIntoView({block:'nearest'})},
  elegir:id=>elegir(+id),prev:()=>elegir(indice-1),next:()=>elegir(indice+1),
  mute(){

@@ -14,6 +14,7 @@ import {path,put,json} from '../faro/escenas.mjs'
 const publicDir=resolve(import.meta.dirname,'public')
 const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml'}
 const rutas=new Set(['/index.html','/estudio.css','/app.js','/modelo.js','/arte.js','/iconos.js','/logo.svg'])
+for(const ruta of ['/admin.html','/admin.js','/admin.css','/tarifas.js'])rutas.add(ruta)
 const worker=fileURLToPath(new URL('./medios.mjs',import.meta.url))
 const host='127.0.0.1'
 const errores={
@@ -29,6 +30,7 @@ export function iniciar(lab='estudio',puerto=4173){
  const org=db.prepare('SELECT org FROM organizaciones LIMIT 1').get()?.org ??
    motor.crearOrganizacion('Estudio local','local',1000)
  const ses=motor.sesion(org,'local')
+ ses.panel()
  if(!ses.proyectos().length){
   const p=ejemplo()
   ses.crear('El faro de arena',p.escenas,p.contexto)
@@ -105,6 +107,7 @@ export function iniciar(lab='estudio',puerto=4173){
  function ejecutar(op,d){
   switch(op){
    case 'inicio':return resumen()
+   case 'panel':return ses.panel(d)
    case 'abrir':return ses.abrir(d.proyecto,d.revision)
    case 'crear':{
     const p=nuevo(d)
@@ -168,7 +171,7 @@ export function iniciar(lab='estudio',puerto=4173){
   res.setHeader('Cache-Control','no-store')
   if(req.headers.host!==local || (req.headers.origin&&req.headers.origin!=='http://'+local))return res.writeHead(403).end()
   try{
-   const ruta=req.url==='/'?'/index.html':req.url
+   const ruta=req.url==='/'?'/index.html':req.url==='/admin'?'/admin.html':req.url
    if(req.method==='GET' && rutas.has(ruta)){
     res.setHeader('Content-Type',mime[extname(ruta)]+'; charset=utf-8')
     return res.end(readFileSync(resolve(publicDir,ruta.slice(1))))
