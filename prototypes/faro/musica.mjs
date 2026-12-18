@@ -36,7 +36,7 @@ export function score(plan){
   })
   if(sc.id==='farol')note(start+.8*d,4.3,76,.088,.59,'bell')
   if(sc.id==='lente')note(start+.7*d,3.3,81,.047,.4,'bell')
-  if(sc.id==='barca')for(const u of [.64,.76,.88])note(start+d*u,2.7,86,.046,.68,'bell')
+  if(sc.id==='barca')for(const u of sc.destellos??[.64,.76,.88])note(start+d*u,2.7,86,.046,.68,'bell')
  }
  for(let i=0;i<length;i++){
   seed=(1664525*seed+1013904223)>>>0

@@ -29,6 +29,8 @@ Como ampliación autorizada del paso 3, el [panel de administración de IA](PANE
 
 El 18/12/2026 se autorizó [conectar fal.ai únicamente para consultas sin gasto](decisions/007-fal-consulta.md). La clave se autenticó en el servicio de estimación. FLUX Dev devolvió una tarifa incompleta. El resto del panel y la generación se mantienen simulados.
 
-El paso 4 del [plan](PLAN_IMPLEMENTACION.md) requiere autorización, presupuesto, derechos y condiciones aprobadas antes de ejecutar inferencias. Mantener bloqueadas la implementación integral, los gastos, la nube, otros envíos y el lanzamiento hasta autorización expresa.
+Se realizó el [piloto gratuito en fal Agent](decisions/008-piloto-fal.md) con permiso para enviar descripciones de la historia y usar hasta 12 imágenes y 2 videos gratuitos. Se usaron 7 imágenes y 2 videos. Montaje local de 35,07 s, con dos versiones MP4 y SRT. El estudio sigue en simulación y la API sigue limitada a cotizaciones.
+
+El resto del paso 4 del [plan](PLAN_IMPLEMENTACION.md) requiere autorización, presupuesto, derechos y condiciones aprobadas. Mantener bloqueadas la implementación integral, los gastos, la nube, otros envíos y el lanzamiento hasta autorización expresa.
 
 Los riesgos principales siguen siendo deriva de identidad y voz, costo de reintentos, límites de proveedores, términos por modelo y licencias multimedia. El laboratorio no demuestra calidad de video ni rentabilidad.
