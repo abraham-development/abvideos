@@ -37,6 +37,8 @@ Se realizó el [piloto gratuito en fal Agent](decisions/008-piloto-fal.md) con p
 
 Después se añadió la [cotización por escena sin red](decisions/010-cotizacion-escenas.md) y la [estimación de precios de fal.ai para el plan](decisions/011-estimacion-fal-escenas.md). El plan separa el costo del proveedor en USD de los créditos internos, permite alternar entre tarifas simuladas y estimación real de cuenta sin enviar el guion, y bloquea el envío ante cualquier tarifa pendiente. MiniMax H3 Max devolvió US$ 0,40 por clip de 5 s a 768P y FLUX.2 Klein 4B devolvió `not_supported`, por lo que permanece pendiente.
 
+Se incorporaron [ElevenLabs y APIMART](decisions/012-elevenlabs-apimart.md) como candidatos, solo en documentación. Sin cuentas, claves ni cambios en el panel.
+
 El resto del paso 4 del [plan](PLAN_IMPLEMENTACION.md) requiere autorización, presupuesto, derechos y condiciones aprobadas. Mantener bloqueadas la implementación integral, los gastos, la nube, otros envíos y el lanzamiento hasta autorización expresa.
 
 Los riesgos principales siguen siendo deriva de identidad y voz, costo de reintentos, límites de proveedores, términos por modelo y licencias multimedia. El laboratorio no demuestra calidad de video ni rentabilidad.

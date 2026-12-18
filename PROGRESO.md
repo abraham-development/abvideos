@@ -20,6 +20,8 @@ El laboratorio local llega hasta el paso 3a del [plan](docs/PLAN_IMPLEMENTACION.
 |`21ad3e3` · [Cotización por escena](docs/decisions/010-cotizacion-escenas.md)|Costo del proveedor en millonésimas de USD separado de los créditos internos, por escena y en total. Una tarifa ausente o incompleta muestra **Costo pendiente** y bloquea el envío.|El panel inicial no incluye MiniMax H3 Max, por lo que los clips simulados aparecen pendientes salvo alta manual.|
 |`290b2fa` · [Estimación en fal.ai](docs/decisions/011-estimacion-fal-escenas.md)|`/api/cotizar-fal` consulta precios de cuenta con entradas sintéticas fijas (sin enviar el guion) y convierte USD a millonésimas con `BigInt`. MiniMax H3 Max devolvió US$ 0,40 por clip de 5 s (80 créditos).|FLUX.2 Klein 4B devolvió `not_supported` en el estimador de fal, por lo que queda pendiente y bloquea cualquier envío real.|
 
+Después se registraron [ElevenLabs y APIMART](docs/decisions/012-elevenlabs-apimart.md) como proveedores candidatos. Es solo investigación documental fechada. No se tocó el código ni el panel y no hay claves ni gasto. Pendiente de decisión: agregarlos al panel simulado y qué pruebas autorizar.
+
 ## Cambios de esta sesión
 
 - `prototypes/estudio/public/tarifas.js`: `usdAMicro` convierte importes decimales en USD a millonésimas enteras sin coma flotante y redondea fracciones submillonésimas hacia arriba. `cotizarPlan` calcula líneas, escenas y totales y propaga cualquier tarifa pendiente como `null`.
