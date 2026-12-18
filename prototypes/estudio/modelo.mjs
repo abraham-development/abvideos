@@ -13,14 +13,24 @@ export const ejemplo=()=>{
  })
  return preparar({contexto,escenas})
 }
-export function nuevo({tipo,guion}){
+export const ritmos=[-2,-1,0,1]
+export const basicas={nombre:'',ritmo:-1,musica:true,subtitulos:true}
+export function preferencias(d={}){
+ const p={...basicas,...d}
+ exigir(typeof p.nombre==='string'&&p.nombre.trim().length<=42,'Usa un nombre de hasta 42 caracteres.')
+ exigir(ritmos.includes(p.ritmo),'Ritmo inválido')
+ exigir(typeof p.musica==='boolean'&&typeof p.subtitulos==='boolean','Valor de audio inválido')
+ return {nombre:p.nombre.trim().normalize('NFC'),ritmo:p.ritmo,musica:p.musica,subtitulos:p.subtitulos}
+}
+export function nuevo({tipo,guion},ajustes={}){
+ const {ritmo,musica,subtitulos}=preferencias(ajustes)
  const base=texto(guion,2800)
  const bloques=tipo==='idea' ? [
    'Todo empezó con una pregunta. '+base,
    'Al caer la tarde, una luz cambió el rumbo de la historia.',
    'A la mañana siguiente, el viaje apenas comenzaba.'
  ] : base.split(/\n\s*\n/).filter(x=>x.trim())
- const contexto={ritmo:-1,musica:true,subtitulos:true,personajes:[],planos:{}}
+ const contexto={ritmo,musica,subtitulos,personajes:[],planos:{}}
  const escenas=bloques.map((bloque,i)=>{
   const id=randomUUID(),n=i%8
   contexto.planos[id]=escenografia(Object.keys(fondos)[n],i)
@@ -35,7 +45,7 @@ function identificador(dato){
 }
 export function preparar({escenas,contexto:c}){
  exigir(Array.isArray(escenas)&&escenas.length>0&&escenas.length<=18,'Usa entre 1 y 18 escenas.')
- exigir([-2,-1,0,1].includes(c.ritmo),'Ritmo inválido')
+ exigir(ritmos.includes(c.ritmo),'Ritmo inválido')
  exigir(Array.isArray(c.personajes)&&c.personajes.length<=24,'Solo se admiten 24 personajes.')
  const personajes=c.personajes.map(p=>{
   exigir(/^#[0-9a-f]{6}$/i.test(p.color),'Color de personaje inválido')

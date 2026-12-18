@@ -39,6 +39,8 @@ Después se añadió la [cotización por escena sin red](decisions/010-cotizacio
 
 Se incorporaron [ElevenLabs y APIMART](decisions/012-elevenlabs-apimart.md) como candidatos, solo en documentación. Sin cuentas, claves ni cambios en el panel.
 
+Se añadió el [panel de usuario «Mi cuenta»](decisions/013-panel-usuario.md) en `/cuenta`. Incluye proyectos con archivo no destructivo, videos, créditos por exportación, preferencias para proyectos nuevos, descarga de datos y ayuda. Es un perfil local sin inicio de sesión. PowerShell 7 ya no está instalado en este equipo, así que la voz de Windows solo funciona con frases que ya están en caché.
+
 El resto del paso 4 del [plan](PLAN_IMPLEMENTACION.md) requiere autorización, presupuesto, derechos y condiciones aprobadas. Mantener bloqueadas la implementación integral, los gastos, la nube, otros envíos y el lanzamiento hasta autorización expresa.
 
 Los riesgos principales siguen siendo deriva de identidad y voz, costo de reintentos, límites de proveedores, términos por modelo y licencias multimedia. El laboratorio no demuestra calidad de video ni rentabilidad.

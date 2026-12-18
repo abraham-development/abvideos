@@ -7,7 +7,7 @@ import {Motor} from '../motor/motor.mjs'
 import {abrir,exigir} from '../motor/base.mjs'
 import {ProveedorLocal} from '../motor/proveedor.mjs'
 import {Trabajador} from '../motor/trabajador.mjs'
-import {ejemplo,nuevo,preparar} from './modelo.mjs'
+import {ejemplo,nuevo,preparar,preferencias} from './modelo.mjs'
 import {escuchar} from './medios.mjs'
 import {verificarFal,estimarPlanFal} from './fal.mjs'
 import {planIA,exigirPrecio,tarifasFal} from './secuencia.mjs'
@@ -17,7 +17,8 @@ import {path,put,json} from '../faro/escenas.mjs'
 const publicDir=resolve(import.meta.dirname,'public')
 const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml'}
 const rutas=new Set(['/index.html','/estudio.css','/app.js','/modelo.js','/arte.js','/iconos.js','/logo.svg'])
-for(const ruta of ['/admin.html','/admin.js','/admin.css','/tarifas.js'])rutas.add(ruta)
+for(const ruta of ['/admin.html','/admin.js','/admin.css','/tarifas.js','/cuenta.html','/cuenta.js','/cuenta.css'])rutas.add(ruta)
+const paginas={'/':'/index.html','/admin':'/admin.html','/cuenta':'/cuenta.html'}
 const worker=fileURLToPath(new URL('./medios.mjs',import.meta.url))
 const host='127.0.0.1'
 const errores={
@@ -104,10 +105,10 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
   })
  }
  function resumen(){
-  return {saldo:ses.saldo(),salidas:salidas(),proyectos:ses.proyectos().map(p=>{
+  return {saldo:ses.saldo(),salidas:salidas(),nombre:ses.preferencias().nombre||'',proyectos:ses.proyectos().map(p=>{
    const ver=ses.abrir(p.proyecto)
    return {proyecto:p.proyecto,titulo:p.titulo,revision:p.revision,cantidad:ver.escenas.length,
-    portada:ver.escenas[0],contexto:ver.contexto,fecha:ver.fecha}
+    portada:ver.escenas[0],contexto:ver.contexto,fecha:ver.fecha,archivado:p.archivado===1}
   })}
  }
  function comprobar(d){
@@ -121,9 +122,19 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
    case 'panel':return ses.panel(d)
    case 'abrir':return ses.abrir(d.proyecto,d.revision)
    case 'crear':{
-    const p=nuevo(d)
+    const p=nuevo(d,ses.preferencias())
     return ses.crear(d.titulo,p.escenas,p.contexto)
    }
+   case 'cuenta':return {...resumen(),perfil:ses.perfil(),preferencias:preferencias(ses.preferencias()),
+    movimientos:ses.movimientos()}
+   case 'renombrar':return ses.renombrar(d.proyecto,d.titulo)
+   case 'archivar':return ses.archivar(d.proyecto,d.archivado)
+   case 'duplicar':{
+    const p=ses.abrir(d.proyecto)
+    return ses.crear(('Copia de '+p.titulo).slice(0,90),p.escenas,p.contexto)
+   }
+   case 'preferencias':return preferencias(ses.preferencias(preferencias(d)))
+   case 'exportar-datos':return ses.exportar()
    case 'guardar':{
     const p=preparar(d)
     return ses.guardar(d.proyecto,d.revision,p.escenas,p.contexto)
@@ -187,7 +198,8 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
   res.setHeader('Cache-Control','no-store')
   if(req.headers.host!==local || (req.headers.origin&&req.headers.origin!=='http://'+local))return res.writeHead(403).end()
   try{
-   const ruta=req.url==='/'?'/index.html':req.url==='/admin'?'/admin.html':req.url
+   const camino=req.url.replace(/\?.*$/s,'')
+   const ruta=paginas[camino]||camino
    if(req.method==='GET' && rutas.has(ruta)){
     res.setHeader('Content-Type',mime[extname(ruta)]+'; charset=utf-8')
     return res.end(readFileSync(resolve(publicDir,ruta.slice(1))))

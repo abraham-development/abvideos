@@ -1,0 +1,45 @@
+.perfil{display:flex;align-items:center;gap:16px;min-width:0}
+.perfil p{overflow-wrap:anywhere}
+#iniciales{width:54px;height:54px;border-radius:50%;background:#e7dfff;color:#5437bb;display:grid;place-items:center;font-size:19px;font-weight:700;flex-shrink:0}
+#secciones{overflow-x:auto;scrollbar-width:none}
+#secciones button{white-space:nowrap}
+#contenido{display:grid;gap:18px}
+.toolsRow h2{margin-right:auto}
+.toolsRow label.group{font-weight:550;color:var(--muted)}
+.fila{display:inline-flex;gap:8px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+.fila .btn{min-height:33px;padding:6px 12px;font-size:13px}
+.estado{display:inline-block;border-radius:7px;padding:3px 8px;font-size:12px;font-weight:600;background:#eff2fa;color:#55607a;white-space:nowrap}
+.estado.listo,.estado.liberacion{background:#e1f6f1;color:#087864}
+.estado.espera,.estado.montaje,.estado.reserva{background:#ece9ff;color:#5732c1}
+.estado.fallido{background:#ffecef;color:#9b2531}
+.estado.consumo{background:#fff0e1;color:#9a4a12}
+.datos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.dato{padding:18px 22px;display:grid;gap:4px}
+.dato+.dato{border-left:1px solid var(--line)}
+.dato b{font-size:13px;color:var(--muted);font-weight:550}
+.dato strong{font-size:23px;letter-spacing:-.5px}
+.dato small{font-size:12px;color:var(--muted)}
+.block{display:grid;gap:12px}
+.block p{margin:0}
+.ajustes{max-width:720px}
+.ajustes h2+.formGrid,.ajustes label{margin:0}
+.block label input,.block label select{margin-top:6px}
+label.check{display:flex;gap:10px;font-weight:500}
+label.check input{width:18px;height:18px;margin:0;accent-color:var(--violet)}
+.acciones.izquierda{margin-left:0;justify-content:flex-start}
+.faq details{border-top:1px solid var(--line);padding-top:12px}
+.faq summary{cursor:pointer;font-size:14px;font-weight:600}
+.faq summary:focus-visible{outline:3px solid #8a76fa;outline-offset:2px}
+.faq details p{margin-top:8px}
+@media(max-width:800px){
+ .intro .btn{width:100%}
+ .datos{grid-template-columns:1fr 1fr}
+ .dato:nth-child(3){border-left:0}
+ .dato:nth-child(n+3){border-top:1px solid var(--line)}
+ .dato{padding:14px}
+ #secciones{justify-content:flex-start;gap:14px}
+ #secciones button{flex-direction:row}
+ .fila{justify-content:flex-start}
+ #contenido td:last-child:has(.fila){grid-column:1/-1}
+ #iniciales{width:44px;height:44px;font-size:16px}
+}

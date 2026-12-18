@@ -259,10 +259,11 @@ el('seek').oninput=e=>{
 
 async function proyectos(){
  inicio=await api('inicio')
- abrir('proyectos','Mis proyectos',`<div class="row"><p>${inicio.proyectos.length} proyectos en este equipo</p>${boton('nuevo','Nuevo proyecto','primary','mas')}</div>`+
- inicio.proyectos.toReversed().map(p=>`<button data-do="abrir" data-id="${p.proyecto}" class="item ${p.proyecto===proyecto.proyecto?'current':''}">
-   <canvas class="mini" width="320" height="180"></canvas><span class="cut"><strong>${esc(p.titulo)}</strong><small>${p.cantidad} ${p.cantidad===1?'escena':'escenas'} · Versión ${p.revision}</small></span>${icon('der')}</button>`).join('')+boton('cuenta','Mi estudio y ayuda','link'))
- $$('.mini').forEach((c,i)=>{const p=inicio.proyectos.at(-i-1);dibujar(c,aspecto(p.portada,p.contexto))})
+ const lista=activos().toReversed()
+ abrir('proyectos','Mis proyectos',`<div class="row"><p>${lista.length} proyectos en este equipo</p>${boton('nuevo','Nuevo proyecto','primary','mas')}</div>`+
+ lista.map(p=>`<button data-do="abrir" data-id="${p.proyecto}" class="item ${p.proyecto===proyecto.proyecto?'current':''}">
+   <canvas class="mini" width="320" height="180"></canvas><span class="cut"><strong>${esc(p.titulo)}</strong><small>${p.cantidad} ${p.cantidad===1?'escena':'escenas'} · Versión ${p.revision}</small></span>${icon('der')}</button>`).join('')+boton('cuenta','Mi cuenta: proyectos archivados, videos y preferencias','link'))
+ $$('.mini').forEach((c,i)=>{const p=lista[i];dibujar(c,aspecto(p.portada,p.contexto))})
 }
 function nuevo(){
  abrir('nuevo','Nuevo proyecto',`${campo('titulo','Nombre del proyecto','','90')}
@@ -496,10 +497,16 @@ function progreso(id){
  }else abrir('progreso',terminado?'Video listo':r.estado==='fallido'?'No se pudo exportar':r.estado==='cancelado'?'Montaje cancelado':'Generando video',html,terminado)
 }
 let poll
+const activos=()=>inicio.proyectos.filter(p=>!p.archivado)
+const iniciales=nombre=>nombre.split(/\s+/).filter(Boolean).slice(0,2).map(x=>[...x][0]).join('').toLocaleUpperCase('es-419')||'AB'
 async function refrescar(){
  clearTimeout(poll)
  inicio=await api('inicio')
  el('balance').innerHTML=icon('credito',17)+inicio.saldo.disponible+' créditos'
+ $('.avatar').textContent=iniciales(inicio.nombre)
+ const perfil='Mi cuenta'+(inicio.nombre?' de '+inicio.nombre:'')
+ $('.avatar').title=perfil
+ $('.avatar').setAttribute('aria-label',perfil)
  const job=actual()
  el('job').hidden=!job
  if(job){
@@ -595,7 +602,7 @@ const acciones={
  <p>En el storyboard, selecciona una escena y abre sus tres puntos para cambiar el orden o duplicarla. Puedes recuperar versiones en Historial.</p>
  <p>Exportar muestra el presupuesto simulado antes del montaje. Al finalizar tendrás un MP4 con movimiento y un archivo de subtítulos SRT.</p>
  <p>Este laboratorio local usa plantillas, ilustraciones programadas y créditos ficticios. No utiliza IA externa ni cobra dinero.</p>`)},
- cuenta(){abrir('cuenta','Estudio local',`<p>Perfil de prueba en este equipo. Tus proyectos se guardan en una base local de ABVideos.</p>${boton('creditos','Consultar saldo','secondary','credito')}${boton('ayuda','Ayuda del estudio','secondary','ayuda')}`)}
+ cuenta(){location.assign('/cuenta')}
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-do]')
@@ -605,7 +612,7 @@ document.addEventListener('click',e=>{
   if(el('error'))el('error').hidden=true
   b.disabled=true
   try{
-   if(!['cerrar','guardar','mute','full','ayuda','cuenta','descartar'].includes(action))await guardar()
+   if(!['cerrar','guardar','mute','full','ayuda','descartar'].includes(action))await guardar()
    await acciones[action](b.dataset.id||'')
   }finally{b.disabled=false}
  })
@@ -618,7 +625,10 @@ document.addEventListener('keydown',e=>{
 })
 ejecutar(async()=>{
  await refrescar()
- const ultimo=localStorage.getItem('abvideos.proyecto')
- const id=inicio.proyectos.find(p=>p.proyecto===ultimo)?.proyecto||inicio.proyectos[0].proyecto
+ const pedido=new URLSearchParams(location.search)
+ if(location.search)history.replaceState(null,'','/')
+ const elegido=[pedido.get('proyecto'),localStorage.getItem('abvideos.proyecto')]
+ const id=elegido.map(x=>inicio.proyectos.find(p=>p.proyecto===x)).find(p=>p&&(!p.archivado||p.proyecto===elegido[0]))?.proyecto||activos()[0].proyecto
  montar(await api('abrir',{proyecto:id}))
+ if(pedido.has('nuevo'))nuevo()
 })

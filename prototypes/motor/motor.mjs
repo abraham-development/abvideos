@@ -47,7 +47,7 @@ export class Motor {
       return transaccion(db, () => {
         const rol = uno('SELECT rol FROM miembros WHERE org=? AND usuario=?',usuario)?.rol
         exigir(rol==='administrador' || (rol==='autor' && permiso!=='administrar') ||
-          (rol==='lector' && permiso==='leer'), acceso)
+          (rol==='lector' && ['leer','propio'].includes(permiso)), acceso)
         return fn()
       }, permiso!=='leer')
     }
@@ -72,6 +72,16 @@ export class Motor {
     }
     function saldo() {
       return {...uno('SELECT * FROM saldos WHERE org=?')}
+    }
+    function preferencias() {
+      const r = uno('SELECT datos FROM preferencias WHERE org=? AND usuario=?',usuario)
+      return r ? JSON.parse(r.datos) : {}
+    }
+    function movimientos(limite=-1) {
+      return todos(`SELECT m.tipo,m.unidades,m.fecha,t.escena,t.tipo recurso,j.trabajo,c.proyecto,c.revision,p.titulo
+        FROM movimientos m JOIN tareas t USING(org,tarea) JOIN trabajos j USING(org,trabajo)
+        JOIN cotizaciones c USING(org,cotizacion) JOIN proyectos p USING(org,proyecto)
+        WHERE org=? ORDER BY m.rowid DESC LIMIT ?`,limite)
     }
     function tareas(trabajo) {
       return todos(`SELECT tarea,escena,tipo,estado,intentos,reserva,costo,huella,motivo
@@ -101,7 +111,59 @@ export class Motor {
         guardar('INSERT INTO proyectos VALUES(?,?,?,1)',proyecto,texto(titulo))
         return versionar(proyecto,1,escenas,contexto)
       }),
-      proyectos: () => ejecutar('leer',()=>todos('SELECT * FROM proyectos WHERE org=? ORDER BY rowid')),
+      proyectos: () => ejecutar('leer',()=>todos(`SELECT p.*,
+          EXISTS(SELECT 1 FROM archivados a WHERE a.org=p.org AND a.proyecto=p.proyecto) archivado,
+          (SELECT fecha FROM revisiones r WHERE r.org=p.org AND r.proyecto=p.proyecto AND r.revision=p.revision) editado
+        FROM proyectos p WHERE p.org=? ORDER BY p.rowid`)),
+      renombrar: (proyecto,titulo) => ejecutar('editar',()=>{
+        proyectoActual(proyecto)
+        db.prepare('UPDATE proyectos SET titulo=? WHERE org=? AND proyecto=?').run(texto(titulo,90),org,proyecto)
+        return proyectoActual(proyecto)
+      }),
+      archivar: (proyecto,archivar) => ejecutar('editar',()=>{
+        exigir(typeof archivar==='boolean','Valor de archivo inválido')
+        proyectoActual(proyecto)
+        const archivado = !!uno('SELECT 1 FROM archivados WHERE org=? AND proyecto=?',proyecto)
+        if (archivar && !archivado) {
+          const activos = uno(`SELECT count(*) n FROM proyectos p WHERE p.org=? AND NOT EXISTS(
+            SELECT 1 FROM archivados a WHERE a.org=p.org AND a.proyecto=p.proyecto)`).n
+          exigir(activos>1,'Conserva al menos un proyecto activo.')
+          guardar('INSERT INTO archivados VALUES(?,?,?)',proyecto,ahora())
+        }
+        if (!archivar && archivado) guardar('DELETE FROM archivados WHERE org=? AND proyecto=?',proyecto)
+        return {proyecto,archivado:archivar}
+      }),
+      perfil: () => ejecutar('leer',()=>({
+        usuario,
+        rol:uno('SELECT rol FROM miembros WHERE org=? AND usuario=?',usuario).rol,
+        organizacion:uno('SELECT nombre FROM organizaciones WHERE org=?').nombre
+      })),
+      // El llamador valida el contenido. El motor solo aísla y limita el tamaño.
+      preferencias: datos => ejecutar(datos===undefined?'leer':'propio',()=>{
+        if (datos!==undefined) {
+          exigir(datos && typeof datos==='object' && !Array.isArray(datos),'Preferencias inválidas')
+          const json = JSON.stringify(datos)
+          exigir(json.length<=2000,'Preferencias demasiado extensas')
+          guardar(`INSERT INTO preferencias VALUES(?,?,?)
+            ON CONFLICT(org,usuario) DO UPDATE SET datos=excluded.datos`,usuario,json)
+        }
+        return preferencias()
+      }),
+      movimientos: () => ejecutar('leer',()=>movimientos(500)),
+      exportar: () => ejecutar('leer',()=>({
+        formato:'abvideos-datos-1',
+        exportado:ahora(),
+        usuario,
+        organizacion:uno('SELECT nombre FROM organizaciones WHERE org=?').nombre,
+        preferencias:preferencias(),
+        saldo:saldo(),
+        proyectos:todos('SELECT proyecto,titulo,revision FROM proyectos WHERE org=? ORDER BY rowid').map(p=>({
+          ...p,
+          archivado:!!uno('SELECT 1 FROM archivados WHERE org=? AND proyecto=?',p.proyecto),
+          actual:cargar(p.proyecto)
+        })),
+        movimientos:movimientos()
+      })),
       abrir: (proyecto,revision) => ejecutar('leer',()=>cargar(proyecto,revision)),
       guardar: (proyecto,esperada,escenas,contexto) => ejecutar('editar',()=>{
         exigir(proyectoActual(proyecto).revision===esperada, 'La revisión cambió. Vuelve a abrir el proyecto.')

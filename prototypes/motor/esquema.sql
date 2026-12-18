@@ -35,6 +35,22 @@ CREATE TABLE IF NOT EXISTS proyectos (
   PRIMARY KEY(org,proyecto)
 ) STRICT;
 
+CREATE TABLE IF NOT EXISTS archivados (
+  org TEXT NOT NULL,
+  proyecto TEXT NOT NULL,
+  fecha INTEGER NOT NULL,
+  PRIMARY KEY(org,proyecto),
+  FOREIGN KEY(org,proyecto) REFERENCES proyectos
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS preferencias (
+  org TEXT NOT NULL,
+  usuario TEXT NOT NULL,
+  datos TEXT NOT NULL CHECK(json_valid(datos) AND length(datos)<=2000),
+  PRIMARY KEY(org,usuario),
+  FOREIGN KEY(org,usuario) REFERENCES miembros
+) STRICT;
+
 -- Cada revisión incluye un arreglo ordenado de escenas, con identificadores estables.
 CREATE TABLE IF NOT EXISTS revisiones (
   org TEXT NOT NULL,
