@@ -3,6 +3,8 @@
   "private": true,
   "scripts": {
     "test": "node tests/mcp.mjs",
+    "motor": "node prototypes/motor/demo.mjs",
+    "test:motor": "node --test tests/motor.mjs",
     "costos": "node tests/costos.mjs"
   },
   "devDependencies": {

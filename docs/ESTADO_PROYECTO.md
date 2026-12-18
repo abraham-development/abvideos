@@ -16,6 +16,11 @@
 |11|PRD, alcance MVP y secuencia de validación listos para decisión. Sin producción autorizada.|
 
 ## Continuación
-El 18/12/2026 se autorizó y ejecutó el [primer ensayo local](ENSAYO_AUDIOVISUAL.md) sin gasto. Seis escenas, 38,33 s y una corrección selectiva comprobada. El siguiente hito propuesto es el paso 2 del [plan](PLAN_IMPLEMENTACION.md), con simulación de fallos y saldo. Mantener bloqueadas la implementación integral, los proveedores de pago, la nube, las comunicaciones externas y el lanzamiento hasta autorización expresa.
+El 18/12/2026 se ejecutaron dos etapas locales autorizadas sin gasto.
+
+- [Primer ensayo de medios](ENSAYO_AUDIOVISUAL.md). Seis escenas, 38,33 s y una corrección selectiva comprobada.
+- [Núcleo persistente](NUCLEO_LOCAL.md). Proyectos, membresías, revisiones, cola, saldos y proveedores simulados. Pasaron 14 pruebas. Se verificó el corte de un trabajador después de cobrar sin duplicar el gasto simulado al recuperar. La edición reutilizó 11 de 12 recursos. Se eligió [SQLite para este ensayo](decisions/003-nucleo-local.md).
+
+El paso 3 del [plan](PLAN_IMPLEMENTACION.md) está pendiente de autorización. Integraría el estudio local, los trabajos y el montaje MP4 en un solo recorrido. Mantener bloqueadas la implementación integral, los proveedores de pago, la nube, las comunicaciones externas y el lanzamiento hasta autorización expresa.
 
 Los riesgos principales siguen siendo deriva de identidad y voz, costo de reintentos, límites de proveedores, términos por modelo y licencias multimedia. El laboratorio no demuestra calidad de video ni rentabilidad.

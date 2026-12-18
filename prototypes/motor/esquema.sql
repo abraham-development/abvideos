@@ -1,0 +1,127 @@
+CREATE TABLE IF NOT EXISTS organizaciones (
+  org TEXT PRIMARY KEY,
+  nombre TEXT NOT NULL,
+  inicial INTEGER NOT NULL CHECK(inicial>=0)
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS miembros (
+  org TEXT NOT NULL REFERENCES organizaciones,
+  usuario TEXT NOT NULL,
+  rol TEXT NOT NULL CHECK(rol IN ('administrador','autor','lector')),
+  PRIMARY KEY(org,usuario)
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS proyectos (
+  org TEXT NOT NULL REFERENCES organizaciones,
+  proyecto TEXT NOT NULL,
+  titulo TEXT NOT NULL,
+  revision INTEGER NOT NULL,
+  PRIMARY KEY(org,proyecto)
+) STRICT;
+
+-- Cada revisión incluye un arreglo ordenado de escenas, con identificadores estables.
+CREATE TABLE IF NOT EXISTS revisiones (
+  org TEXT NOT NULL,
+  proyecto TEXT NOT NULL,
+  revision INTEGER NOT NULL,
+  escenas TEXT NOT NULL CHECK(json_valid(escenas)),
+  autor TEXT NOT NULL,
+  fecha INTEGER NOT NULL,
+  PRIMARY KEY(org,proyecto,revision),
+  FOREIGN KEY(org,proyecto) REFERENCES proyectos,
+  FOREIGN KEY(org,autor) REFERENCES miembros
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS cotizaciones (
+  org TEXT NOT NULL,
+  cotizacion TEXT NOT NULL,
+  proyecto TEXT NOT NULL,
+  revision INTEGER NOT NULL,
+  tarifa TEXT NOT NULL,
+  vence INTEGER NOT NULL,
+  maximo INTEGER NOT NULL CHECK(maximo>=0),
+  detalle TEXT NOT NULL CHECK(json_valid(detalle)),
+  PRIMARY KEY(org,cotizacion),
+  FOREIGN KEY(org,proyecto,revision) REFERENCES revisiones
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS trabajos (
+  org TEXT NOT NULL,
+  trabajo TEXT NOT NULL,
+  solicitud TEXT NOT NULL,
+  cotizacion TEXT NOT NULL,
+  tope INTEGER NOT NULL CHECK(tope>=0),
+  autor TEXT NOT NULL,
+  creado INTEGER NOT NULL,
+  cancelado INTEGER NOT NULL DEFAULT 0 CHECK(cancelado IN (0,1)),
+  PRIMARY KEY(org,trabajo),
+  UNIQUE(org,solicitud),
+  UNIQUE(org,cotizacion),
+  FOREIGN KEY(org,cotizacion) REFERENCES cotizaciones,
+  FOREIGN KEY(org,autor) REFERENCES miembros
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS tareas (
+  org TEXT NOT NULL,
+  tarea TEXT NOT NULL,
+  trabajo TEXT NOT NULL,
+  escena TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK(tipo IN ('imagen','voz')),
+  huella TEXT NOT NULL,
+  entrada TEXT NOT NULL CHECK(json_valid(entrada)),
+  reserva INTEGER NOT NULL CHECK(reserva>=0),
+  costo INTEGER NOT NULL DEFAULT 0 CHECK(costo BETWEEN 0 AND reserva),
+  estado TEXT NOT NULL CHECK(estado IN
+    ('pendiente','enviando','conciliando','lista','reutilizada','fallida','cancelada')),
+  intentos INTEGER NOT NULL DEFAULT 0 CHECK(intentos BETWEEN 0 AND 3),
+  turno TEXT,
+  disponible INTEGER NOT NULL,
+  motivo TEXT,
+  PRIMARY KEY(org,tarea),
+  UNIQUE(org,trabajo,escena,tipo),
+  FOREIGN KEY(org,trabajo) REFERENCES trabajos
+) STRICT;
+CREATE UNIQUE INDEX IF NOT EXISTS operacion_activa ON tareas(org,huella)
+  WHERE estado IN ('pendiente','enviando','conciliando');
+CREATE INDEX IF NOT EXISTS cola ON tareas(org,disponible,estado);
+
+CREATE TABLE IF NOT EXISTS intentos (
+  org TEXT NOT NULL,
+  tarea TEXT NOT NULL,
+  numero INTEGER NOT NULL,
+  clave TEXT NOT NULL UNIQUE,
+  inicio INTEGER NOT NULL,
+  respuesta TEXT,
+  fin INTEGER,
+  PRIMARY KEY(org,tarea,numero),
+  FOREIGN KEY(org,tarea) REFERENCES tareas
+) STRICT;
+
+CREATE TABLE IF NOT EXISTS recursos (
+  org TEXT NOT NULL,
+  huella TEXT NOT NULL,
+  tarea TEXT NOT NULL,
+  resultado TEXT NOT NULL CHECK(json_valid(resultado)),
+  PRIMARY KEY(org,huella),
+  FOREIGN KEY(org,tarea) REFERENCES tareas
+) STRICT;
+
+-- Cada asiento transfiere unidades enteras entre dos cuentas del mismo cliente.
+CREATE TABLE IF NOT EXISTS movimientos (
+  org TEXT NOT NULL,
+  tarea TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK(tipo IN ('reserva','consumo','liberacion')),
+  unidades INTEGER NOT NULL CHECK(unidades>0),
+  fecha INTEGER NOT NULL,
+  PRIMARY KEY(org,tarea,tipo),
+  FOREIGN KEY(org,tarea) REFERENCES tareas
+) STRICT;
+
+CREATE VIEW IF NOT EXISTS saldos AS
+WITH totales AS (
+  SELECT o.org, o.inicial,
+    sum(CASE WHEN tipo='reserva' THEN unidades WHEN tipo='liberacion' THEN -unidades ELSE 0 END) comprometido,
+    sum(CASE WHEN tipo='consumo' THEN unidades ELSE 0 END) consumido
+  FROM organizaciones o LEFT JOIN movimientos USING(org) GROUP BY o.org
+)
+SELECT org,inicial,inicial-comprometido disponible,comprometido-consumido reservado,consumido FROM totales;

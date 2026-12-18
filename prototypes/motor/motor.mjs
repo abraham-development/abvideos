@@ -1,0 +1,173 @@
+import {randomUUID as id} from 'node:crypto'
+import {readFileSync} from 'node:fs'
+import {abrir, exigir, transaccion} from './base.mjs'
+import {normalizar, planificar, tarifa, texto, idioma} from './plan.mjs'
+
+const esquema = readFileSync(new URL('./esquema.sql',import.meta.url),'utf8')
+const acceso = 'Acceso denegado o recurso inexistente'
+const unidades = n => exigir(Number.isSafeInteger(n) && n>=0,'Importe inválido')
+
+export function movimiento(db, org, tarea, tipo, cantidad, fecha) {
+  unidades(cantidad)
+  if (cantidad) db.prepare('INSERT INTO movimientos VALUES(?,?,?,?,?)').run(org,tarea,tipo,cantidad,fecha)
+}
+
+export class Motor {
+  #db
+  #ahora
+  constructor(laboratorio, ahora=Date.now) {
+    this.#db = abrir(laboratorio, 'motor.sqlite')
+    this.#db.exec(esquema)
+    this.#ahora = ahora
+  }
+
+  cerrar() { this.#db.close() }
+
+  // Alta de pruebas reservada al proceso local que prepara el laboratorio.
+  crearOrganizacion(nombre, administrador, saldo) {
+    unidades(saldo)
+    const org = id()
+    return transaccion(this.#db, () => {
+      this.#db.prepare('INSERT INTO organizaciones VALUES(?,?,?)').run(org,texto(nombre),saldo)
+      this.#db.prepare('INSERT INTO miembros VALUES(?,?,?)').run(org,texto(administrador),'administrador')
+      return org
+    })
+  }
+
+  // El proceso anfitrión identifica al actor. Cada llamada comprueba otra vez su rol.
+  sesion(org, actor) {
+    const db = this.#db
+    const ahora = this.#ahora
+    const usuario = texto(actor)
+    const uno = (sql,...args) => db.prepare(sql).get(org,...args)
+    const todos = (sql,...args) => db.prepare(sql).all(org,...args)
+    const guardar = (sql,...args) => db.prepare(sql).run(org,...args)
+    function ejecutar(permiso, fn) {
+      return transaccion(db, () => {
+        const rol = uno('SELECT rol FROM miembros WHERE org=? AND usuario=?',usuario)?.rol
+        exigir(rol==='administrador' || (rol==='autor' && permiso!=='administrar') ||
+          (rol==='lector' && permiso==='leer'), acceso)
+        return fn()
+      }, permiso!=='leer')
+    }
+    function proyectoActual(proyecto) {
+      const p = uno('SELECT * FROM proyectos WHERE org=? AND proyecto=?',proyecto)
+      exigir(p,acceso)
+      return p
+    }
+    function cargar(proyecto, revision) {
+      const p = proyectoActual(proyecto)
+      const r = uno('SELECT * FROM revisiones WHERE org=? AND proyecto=? AND revision=?',
+        proyecto,revision ?? p.revision)
+      exigir(r,acceso)
+      return {...r,titulo:p.titulo,idioma,escenas:JSON.parse(r.escenas)}
+    }
+    function versionar(proyecto,revision,escenas) {
+      guardar('INSERT INTO revisiones VALUES(?,?,?,?,?,?)',
+        proyecto,revision,JSON.stringify(normalizar(escenas)),usuario,ahora())
+      return cargar(proyecto,revision)
+    }
+    function saldo() {
+      return {...uno('SELECT * FROM saldos WHERE org=?')}
+    }
+    function tareas(trabajo) {
+      return todos(`SELECT tarea,escena,tipo,estado,intentos,reserva,costo,huella,motivo
+        FROM tareas WHERE org=? AND trabajo=? ORDER BY rowid`,trabajo)
+    }
+    function estado(trabajo) {
+      const t = uno(`SELECT t.*, c.proyecto,c.revision,c.maximo,c.tarifa
+        FROM trabajos t JOIN cotizaciones c USING(org,cotizacion)
+        WHERE org=? AND trabajo=?`,trabajo)
+      exigir(t,acceso)
+      const items = tareas(trabajo)
+      const activo = items.some(x=>['pendiente','enviando','conciliando'].includes(x.estado))
+      const estado = t.cancelado ? (activo?'cancelando':'cancelado') :
+        activo ? 'en curso' : items.some(x=>x.estado==='fallida') ? 'fallido' : 'listo'
+      return {...t,estado,tareas:items,costo:items.reduce((a,x)=>a+x.costo,0)}
+    }
+    return Object.freeze({
+      miembro: (persona,rol) => ejecutar('administrar',()=>{
+        const nuevo = texto(persona)
+        exigir(nuevo!==usuario && ['autor','lector'].includes(rol),'Cambio de rol inválido')
+        guardar(`INSERT INTO miembros VALUES(?,?,?)
+          ON CONFLICT(org,usuario) DO UPDATE SET rol=excluded.rol`,nuevo,rol)
+      }),
+      crear: (titulo,escenas) => ejecutar('editar',()=>{
+        const proyecto = id()
+        guardar('INSERT INTO proyectos VALUES(?,?,?,1)',proyecto,texto(titulo))
+        return versionar(proyecto,1,escenas)
+      }),
+      proyectos: () => ejecutar('leer',()=>todos('SELECT * FROM proyectos WHERE org=? ORDER BY rowid')),
+      abrir: (proyecto,revision) => ejecutar('leer',()=>cargar(proyecto,revision)),
+      guardar: (proyecto,esperada,escenas) => ejecutar('editar',()=>{
+        exigir(proyectoActual(proyecto).revision===esperada, 'La revisión cambió. Vuelve a abrir el proyecto.')
+        guardar('UPDATE proyectos SET revision=revision+1 WHERE org=? AND proyecto=?',proyecto)
+        return versionar(proyecto,esperada+1,escenas)
+      }),
+      saldo: () => ejecutar('leer',saldo),
+      cotizar: proyecto => ejecutar('editar',()=>{
+        const p = cargar(proyecto)
+        const detalle = planificar(proyecto,p.escenas,clave =>
+          !!uno('SELECT 1 FROM recursos WHERE org=? AND huella=?',clave))
+        const maximo = detalle.reduce((sum,x)=>sum+x.reserva,0)
+        const cotizacion = id(), vence = ahora()+300_000
+        guardar('INSERT INTO cotizaciones VALUES(?,?,?,?,?,?,?,?)',
+          cotizacion,proyecto,p.revision,tarifa,vence,maximo,JSON.stringify(detalle))
+        return {cotizacion,proyecto,revision:p.revision,tarifa,vence,maximo,detalle}
+      }),
+      confirmar: (cotizacion,clave,tope) => ejecutar('editar',()=>{
+        const solicitud = texto(clave)
+        unidades(tope)
+        const existe = uno('SELECT * FROM trabajos WHERE org=? AND solicitud=?',solicitud)
+        if (existe) {
+          exigir(existe.cotizacion===cotizacion && existe.tope===tope,'Clave de solicitud usada con otros datos')
+          return estado(existe.trabajo)
+        }
+        const c = uno('SELECT * FROM cotizaciones WHERE org=? AND cotizacion=?',cotizacion)
+        exigir(c,acceso)
+        exigir(!uno('SELECT 1 FROM trabajos WHERE org=? AND cotizacion=?',cotizacion),'Cotización ya confirmada')
+        exigir(c.tarifa===tarifa && c.vence>ahora() && proyectoActual(c.proyecto).revision===c.revision,
+          'Cotización vencida o desactualizada')
+        exigir(c.maximo<=tope,'El costo supera el presupuesto')
+        exigir(c.maximo<=saldo().disponible,'Saldo insuficiente')
+        const trabajo = id(), fecha = ahora()
+        guardar('INSERT INTO trabajos VALUES(?,?,?,?,?,?,?,0)',trabajo,solicitud,cotizacion,tope,usuario,fecha)
+        for (const item of JSON.parse(c.detalle)) {
+          const tarea = id()
+          const result = uno('SELECT 1 FROM recursos WHERE org=? AND huella=?',item.huella)
+          exigir(!!result===item.reutilizar,'Cambió la disponibilidad de recursos. Vuelve a cotizar.')
+          exigir(!uno(`SELECT 1 FROM tareas WHERE org=? AND huella=? AND estado IN
+            ('pendiente','enviando','conciliando')`,item.huella),'El recurso ya está en proceso')
+          guardar(`INSERT INTO tareas(org,tarea,trabajo,escena,tipo,huella,entrada,reserva,estado,disponible)
+            VALUES(?,?,?,?,?,?,?,?,?,?)`,tarea,trabajo,item.escena,item.tipo,item.huella,
+            JSON.stringify(item.entrada),item.reserva,result?'reutilizada':'pendiente',fecha)
+          movimiento(db,org,tarea,'reserva',item.reserva,fecha)
+        }
+        return estado(trabajo)
+      }),
+      trabajo: trabajo => ejecutar('leer',()=>estado(trabajo)),
+      historial: proyecto => ejecutar('leer',()=>{
+        proyectoActual(proyecto)
+        return todos(`SELECT m.*,t.trabajo,t.escena,t.tipo recurso,c.proyecto,c.revision,c.tarifa,j.autor
+          FROM movimientos m JOIN tareas t USING(org,tarea) JOIN trabajos j USING(org,trabajo)
+          JOIN cotizaciones c USING(org,cotizacion) WHERE org=? AND c.proyecto=? ORDER BY m.rowid`,proyecto)
+      }),
+      recurso: tarea => ejecutar('leer',()=>{
+        const r = uno(`SELECT resultado FROM tareas JOIN recursos USING(org,huella)
+          WHERE org=? AND tareas.tarea=? AND estado IN ('lista','reutilizada')`,tarea)
+        exigir(r,acceso)
+        return JSON.parse(r.resultado)
+      }),
+      cancelar: trabajo => ejecutar('editar',()=>{
+        const t = estado(trabajo)
+        if (t.estado!=='en curso') return t
+        guardar('UPDATE trabajos SET cancelado=1 WHERE org=? AND trabajo=?',trabajo)
+        for (const x of t.tareas.filter(t=>t.estado==='pendiente')) {
+          guardar("UPDATE tareas SET estado='cancelada' WHERE org=? AND tarea=?",x.tarea)
+          movimiento(db,org,x.tarea,'liberacion',x.reserva,ahora())
+        }
+        return estado(trabajo)
+      })
+    })
+  }
+}

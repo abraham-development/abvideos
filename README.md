@@ -5,6 +5,7 @@ Investigación y laboratorio para un SaaS propio en español latinoamericano. Co
 1. Consultar [estado del proyecto](docs/ESTADO_PROYECTO.md), [reglas de trabajo](AGENTS.md) y [entorno](docs/ENTORNO.md).
 2. Ver [herramientas y pruebas](docs/HERRAMIENTAS.md) antes de reproducir el laboratorio. Con el entorno preparado ejecutar `node tests/codex.mjs` y `node tests/mcp.mjs` desde esta raíz. No requieren un modelo de IA. El navegador de prueba se ejecuta sin interfaz.
 3. Usar `node tests/costos.mjs --detalle` para reproducir las estimaciones sin red.
+4. Ejecutar `node prototypes/motor/demo.mjs` para simular un corte, recuperar el trabajo y editar una narración. Validar con `node --test tests/motor.mjs`. El [núcleo local](docs/NUCLEO_LOCAL.md) funciona con SQLite integrado, sin servicios de pago.
 
 ## Decisiones
 - [Investigación documental](research/magiclight/INVESTIGACION.md) y [matriz funcional](research/magiclight/FUNCIONALIDADES.md).
