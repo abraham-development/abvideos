@@ -1,6 +1,6 @@
 # ABVideos · Traspaso de desarrollo
 
-**Corte del 18 de diciembre de 2026 · Rama `main` · Último cambio funcional: confirmación «Agente director dentro del proyecto», posterior a `0111e69` · Árbol limpio tras confirmar**
+**Corte del 18 de diciembre de 2026 · Rama `main` · Último cambio funcional: `24e08d0` «Portada del agente con idea, tipo, duración y agente» (sobre `9594a79` «Agente director dentro del proyecto») · Árbol limpio, sin cambios sin confirmar**
 
 En esta sesión se integraron la [cotización por escena sin red](docs/decisions/010-cotizacion-escenas.md) (`21ad3e3`), la [estimación de precios de cuenta en fal.ai](docs/decisions/011-estimacion-fal-escenas.md) (`290b2fa`), el [panel «Mi cuenta»](docs/decisions/013-panel-usuario.md) (`91caf9d`), la voz compatible con PowerShell 5.1 (`0111e69`) y el [agente director](docs/decisions/014-agente-director.md). Al retomar, compara la referencia de código con el historial actual y revisa [AGENTS.md](AGENTS.md) y el [estado por fases](docs/ESTADO_PROYECTO.md).
 
@@ -83,8 +83,10 @@ Omitidas: `node tests/codex.mjs` no encontró `codex.exe` en el PATH en la sesi�
 ## Retomar en este equipo
 
 1. Abre PowerShell en `D:\Proyectos\abvideos`. Comprueba `git status --short --branch` y `git log -5 --oneline`. El entorno probado usa Node 26.13.1, SQLite integrado, Chrome for Testing, voz de Windows y FFmpeg. Consulta [Entorno](docs/ENTORNO.md) si falta algo.
-2. **El servidor quedó activo** en [el estudio](http://127.0.0.1:4173/) (proceso `node prototypes/estudio/servidor.mjs` iniciado con `npm.cmd start` y el código del agente director). Para probar el agente: **Proyectos → Nuevo proyecto → Con el agente director**. Si está detenido, ejecuta `npm.cmd start` una sola vez desde la raíz. El [panel de IA](http://127.0.0.1:4173/admin#proveedores) y [Mi cuenta](http://127.0.0.1:4173/cuenta) comparten el mismo proceso.
+2. **El servidor quedó activo** en [el estudio](http://127.0.0.1:4173/) (proceso oculto `node prototypes/estudio/servidor.mjs`, PID 15876 al cierre, con el código de `24e08d0`). Es el único proceso que dejé abierto. Para probar el agente: **Proyectos → Nuevo proyecto → Con el agente director** y, en la portada, elegir tipo, duración y agente. Si está detenido, ejecuta `npm.cmd start` una sola vez desde la raíz. Para reiniciarlo, detén antes el proceso que escucha en el puerto 4173. El [panel de IA](http://127.0.0.1:4173/admin#proveedores) y [Mi cuenta](http://127.0.0.1:4173/cuenta) comparten el mismo proceso.
 3. Abre **El faro de arena → Exportar → Revisar plan de IA** y pulsa **Precios de fal.ai** para ver la estimación real de cuenta, o **Tarifas simuladas** para volver al panel. Para simular los clips en el panel local, agrega en **Admin. IA → Modelos** un video de fal.ai llamado `MiniMax H3 Max`.
+
+Notas de trabajo para quien continúe: la terminal es Windows PowerShell 5.1 (usa `;` y `$LASTEXITCODE`, no `&&`). Los commits de esta sesión usan `git -c user.name="Codex" -c user.email="codex@localhost" commit`. Para validar el agente ejecuta `npm.cmd run test:agente`. En `.tools/` (ignorado por Git) quedan `medir-agente.mjs`, que mide el tamaño de una revisión de 60 minutos, y `enlaces.mjs`, que revisa enlaces relativos de Markdown.
 
 ### Datos que una copia de Git no incluye
 
