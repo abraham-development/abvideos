@@ -9,8 +9,8 @@ import {ProveedorLocal} from '../motor/proveedor.mjs'
 import {Trabajador} from '../motor/trabajador.mjs'
 import {ejemplo,nuevo,preparar} from './modelo.mjs'
 import {escuchar} from './medios.mjs'
-import {verificarFal} from './fal.mjs'
-import {planIA,exigirPrecio} from './secuencia.mjs'
+import {verificarFal,estimarPlanFal} from './fal.mjs'
+import {planIA,exigirPrecio,tarifasFal} from './secuencia.mjs'
 import {leerPanel} from '../motor/administracion.mjs'
 import {path,put,json} from '../faro/escenas.mjs'
 
@@ -25,8 +25,8 @@ const errores={
  inconcluso:'La generación quedó interrumpida. Puedes volver a exportar con los recursos guardados.'
 }
 
-export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?verificarFal:null){
- let consultaFal
+export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?verificarFal:null,estimar=lab==='estudio'?estimarPlanFal:null){
+ let consultaFal,cotizacionFal
  const motor=new Motor(lab)
  const db=abrir(lab,'motor.sqlite')
  const prov=new ProveedorLocal(lab)
@@ -210,6 +210,22 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
     const estado=await consultaFal
     res.setHeader('Content-Type','application/json; charset=utf-8')
     return res.end(JSON.stringify(estado))
+   }
+   if(ruta==='/api/cotizar-fal'){
+    ses.panel({accion:'ver'})
+    exigir(estimar && d?.confirmar===true && Object.keys(d).length===3,'Consulta de precios de fal.ai no habilitada.')
+    comprobar(d)
+    cotizacionFal??=estimar().finally(()=>{cotizacionFal=null})
+    const r=await cotizacionFal
+    const fallos={
+     configuracion:'Revisa FAL_KEY en el archivo .env del servidor.',
+     rechazo:'fal.ai rechazó la consulta de precios (HTTP '+r.codigo+').',
+     sin_confirmar:'No se pudo confirmar la tarifa de cuenta en USD.',
+     red:'No se pudo conectar con fal.ai.'
+    }
+    exigir(r.estado==='cuenta',fallos[r.estado]||'Respuesta de precios desconocida.')
+    res.setHeader('Content-Type','application/json; charset=utf-8')
+    return res.end(JSON.stringify({origen:'fal',tarifas:tarifasFal(r.items,leerPanel(db,org))}))
    }
    if(ruta==='/api/escuchar'){
     const p=comprobar(d),s=p.escenas.find(x=>x.id===d.escena)

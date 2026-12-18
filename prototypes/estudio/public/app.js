@@ -365,9 +365,23 @@ function historial(){
 }
 async function revisarIA(){
  const plan=await api('plan-ia',version())
+ const simuladas=structuredClone(plan.tarifas)
  const usd=n=>'US$ '+(n/1e6).toLocaleString('es-419',{maximumFractionDigits:6,minimumFractionDigits:2})
  const precio=x=>x.costo===null?'Costo pendiente':usd(x.costo)+' · '+x.creditos+(x.creditos===1?' crédito':' créditos')
  const etiqueta=(t,c)=>(t.animar?'Imagen y clip':'Imagen')+' · '+precio(c)
+ const motivo=t=>({
+  not_supported:'sin estimación en fal.ai',
+  pausado:'modelo o proveedor pausado',
+  discount_unavailable:'descuento sin confirmar'
+ })[t?.motivo]||(plan.origen==='fal'?'tarifa incompleta en fal.ai':'sin tarifa en Administración de IA')
+ const detalleModelos=()=>['imagen','video'].map(k=>{
+  const t=plan.tarifas[k],u=plan.unidades[k]
+  const importe=t?.estado==='completa'?precio({costo:t.costo??t.precio*u,creditos:t.creditos*(t.costo?1:u)}):'Costo pendiente · '+motivo(t)
+  return `<div class="row"><span>${esc(t.modelo)} (${k==='imagen'?'imagen':'clip de '+u+' s'})</span><small>${esc(importe)}</small></div>`
+ }).join('')
+ const textoOrigen=()=>plan.origen==='fal'?
+  'Estimación real de tu cuenta en fal.ai, consultada sin enviar el guion ni generar medios.':
+  'Tarifas simuladas de Administración de IA.'
  const resumen=()=>{
   const n=plan.tomas.length,clips=plan.tomas.filter(t=>t.animar).length
   return n+(n===1?' imagen':' imágenes')+' · '+clips+(clips===1?' clip':' clips')+' de 5 s'
@@ -378,24 +392,53 @@ async function revisarIA(){
   return c.pendientes.length?'Costo pendiente de '+c.pendientes.join(' y ')+'. El envío queda bloqueado.':
    'Costo del proveedor '+usd(c.costo)+' · Cobro interno de '+c.creditos+(c.creditos===1?' crédito':' créditos')+'.'
  }
+ const pintar=()=>{
+  el('costo-ia').textContent=costo()
+  el('modelos-ia').innerHTML=detalleModelos()
+  el('origen-ia').textContent=textoOrigen()
+  for(const [i,s] of modal.querySelectorAll('details summary span').entries())s.textContent=etiqueta(plan.tomas[i],plan.cotizacion.escenas[i])
+  el('total-ia').textContent=resumen()
+  const btnFal=modal.querySelector('[data-do="cotizarFal"]')
+  btnFal.innerHTML=icon('llave',17)+esc(plan.origen==='fal'?'Tarifas simuladas':'Precios de fal.ai')
+ }
  abrir('plan-ia','Plan de generación con IA',`
  <div class="budget"><strong id="total-ia" aria-live="polite">${resumen()}</strong>
  <p id="costo-ia">${esc(costo())}</p>
- <p>FLUX.2 Klein 4B para las imágenes y MiniMax H3 Max para animarlas. Las tarifas son simuladas y vienen de Administración de IA. Abre cada escena para revisar su descripción.${plan.disponible?'':' Elige los clips y guarda el plan antes de cerrar.'}</p></div>
+ <div id="modelos-ia">${detalleModelos()}</div>
+ <p id="origen-ia">${esc(textoOrigen())}</p>
+ <p>FLUX.2 Klein 4B para las imágenes y MiniMax H3 Max para animarlas. Abre cada escena para revisar su descripción.${plan.disponible?'':' Elige los clips y guarda el plan antes de cerrar.'}</p></div>
  ${plan.tomas.map((t,i)=>`<details><summary>Escena ${pad(i+1)} · <span>${esc(etiqueta(t,plan.cotizacion.escenas[i]))}</span></summary><p>${esc(t.prompt)}</p>
  ${plan.disponible?'':`<label>Recursos de la escena ${pad(i+1)}<select data-toma="${i}"><option value="imagen">Solo imagen</option><option value="clip">Imagen y clip de 5 s</option></select></label>`}</details>`).join('')}
- <p>La generación nueva en fal.ai está desactivada. Ningún texto sale de tu equipo.</p>
+ <p>La generación nueva en fal.ai está desactivada. Ningún texto de tu historia sale de tu equipo.</p>
  ${plan.disponible?'<p>El ensayo usa las imágenes y los clips guardados de El faro de arena. Los cambios de guion afectan la narración y los subtítulos. Las imágenes se mantienen.</p>':'Puedes exportar con ilustraciones locales. El ensayo con archivos de IA está disponible en el proyecto original El faro de arena si conserva sus recursos.'}
- <div class="acciones">${boton('exportar','Volver')}${boton('descargarPlan','Guardar plan JSON','secondary','descarga')}${plan.disponible?boton('exportar','Ensayar con archivos guardados','primary','video','ensayo'):''}</div>`,true)
+ <div class="acciones">${boton('exportar','Volver')}${boton('cotizarFal','Precios de fal.ai','secondary','llave')}${boton('descargarPlan','Guardar plan JSON','secondary','descarga')}${plan.disponible?boton('exportar','Ensayar con archivos guardados','primary','video','ensayo'):''}</div>`,true)
  for(const campo of modal.querySelectorAll('[data-toma]')){
   const toma=plan.tomas[campo.dataset.toma]
   campo.value=toma.animar?'clip':'imagen'
   campo.onchange=()=>{
    toma.animar=campo.value==='clip'
-   el('costo-ia').textContent=costo()
-   for(const [i,s] of modal.querySelectorAll('details summary span').entries())s.textContent=etiqueta(plan.tomas[i],plan.cotizacion.escenas[i])
-   el('total-ia').textContent=resumen()
+   pintar()
   }
+ }
+ modal.querySelector('[data-do="cotizarFal"]').onclick=e=>{
+  e.stopPropagation()
+  const b=e.currentTarget
+  ejecutar(async()=>{
+   if(el('error'))el('error').hidden=true
+   if(plan.origen==='fal'){
+    plan.origen='panel'
+    plan.tarifas=structuredClone(simuladas)
+    pintar()
+    return
+   }
+   b.disabled=true
+   try{
+    const r=await api('cotizar-fal',{...version(),confirmar:true})
+    plan.origen=r.origen
+    plan.tarifas=r.tarifas
+    pintar()
+   }finally{b.disabled=false}
+  })
  }
  modal.querySelector('[data-do="descargarPlan"]').onclick=e=>{
   e.stopPropagation()

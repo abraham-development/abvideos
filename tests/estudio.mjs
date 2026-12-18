@@ -101,6 +101,9 @@ try{
  assert.match(await page.textContent('#total-ia'),/2 imágenes · 1 clip de 5 s/)
  assert.match(await page.textContent('#costo-ia'),/Costo pendiente de MiniMax H3 Max\. El envío queda bloqueado/)
  assert.match(await page.textContent('dialog summary'),/Imagen y clip · Costo pendiente/)
+ await click('cotizarFal')
+ await espera('#error')
+ assert.match(await page.textContent('#error'),/no habilitada/)
  const [descargaPlan]=await Promise.all([page.waitForEvent('download'),click('descargarPlan')])
  const datos=JSON.parse(readFileSync(await descargaPlan.path()))
  assert.match(datos.tomas[0].prompt,/Un barco llega/)
@@ -245,9 +248,20 @@ try{
  server.close()
  server.closeAllConnections()
  await cerrado
- server=iniciar(lab,0)
+ server=iniciar(lab,0,null,async()=>({
+  estado:'cuenta',
+  items:{imagen:{estado:'pendiente',motivo:'not_supported'},video:{estado:'completa',costo:400000}}
+ }))
  await once(server,'listening')
  url='http://127.0.0.1:'+server.address().port
+ const sinConfirmar=await fetch(url+'/api/cotizar-fal',{method:'POST',headers:{Origin:url,'Content-Type':'application/json'},
+  body:JSON.stringify({proyecto,revision})})
+ assert.equal(sinConfirmar.ok,false)
+ const estimado=await api('cotizar-fal',{proyecto,revision,confirmar:true})
+ assert.equal(estimado.origen,'fal')
+ assert.equal(estimado.tarifas.imagen.estado,'pendiente')
+ assert.equal(estimado.tarifas.video.costo,400000)
+ assert.equal(estimado.tarifas.video.creditos,80)
  assert.equal((await api('confirmar',pedido)).id,id)
  let salida
  for(let i=0;i<240;i++){

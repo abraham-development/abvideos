@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {ejemplo,nuevo} from '../prototypes/estudio/modelo.mjs'
-import {planIA,ensayar,ejecutarCola,tarifasPlan,exigirPrecio} from '../prototypes/estudio/secuencia.mjs'
+import {planIA,ensayar,ejecutarCola,tarifasPlan,tarifasFal,exigirPrecio} from '../prototypes/estudio/secuencia.mjs'
 import {cotizarPlan} from '../prototypes/estudio/public/tarifas.js'
 
 const ficticias={
@@ -92,4 +92,25 @@ test('Las tarifas del plan salen del panel y respetan las pausas',()=>{
  config.proveedores[0].credencial=false
  assert.equal(planIA(ejemplo(),config).tarifas.imagen.estado,'pendiente')
  assert.equal(planIA(ejemplo()).tarifas.imagen.estado,'pendiente')
+})
+test('La estimación de fal no se mezcla con precios simulados y respeta margen y pausas',()=>{
+ const config={valor:10000,meta:50,proveedores:[{id:'fal',activo:true,credencial:true}],modelos:[
+  {id:'a',proveedor:'fal',tipo:'imagen',nombre:'FLUX.2 Klein 4B',activo:true,precio:5000,creditos:5}]}
+ const parcial=planIA(ejemplo(),config,{
+  imagen:{estado:'pendiente',motivo:'not_supported'},
+  video:{estado:'completa',costo:400000}
+ })
+ assert.equal(parcial.origen,'fal')
+ assert.deepEqual(parcial.tarifas.imagen,{modelo:'FLUX.2 Klein 4B',origen:'fal',estado:'pendiente',motivo:'not_supported'})
+ assert.deepEqual(parcial.tarifas.video,{modelo:'MiniMax H3 Max',origen:'fal',estado:'completa',costo:400000,creditos:80})
+ assert.throws(()=>exigirPrecio(parcial),/Costo pendiente de FLUX\.2 Klein 4B/)
+ const completa=planIA(ejemplo(),config,{
+  imagen:{estado:'completa',costo:5000},
+  video:{estado:'completa',costo:333333}
+ })
+ const c=exigirPrecio(completa)
+ assert.equal(c.costo,6*5000+2*333333)
+ assert.equal(c.creditos,6*5+2*67)
+ config.proveedores[0].activo=false
+ assert.equal(tarifasFal({imagen:{estado:'completa',costo:5000}},config).imagen.estado,'pendiente')
 })

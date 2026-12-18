@@ -19,7 +19,7 @@ Los precios de partida de imágenes, voz y video provienen de la [comparación d
 
 El margen mostrado es la diferencia entre ingreso simulado y tarifa del modelo, dividida entre el ingreso simulado. La sugerencia redondea al entero superior los créditos necesarios para la meta. No descuenta comisiones del intermediario, impuestos, reintentos, equipos ni almacenamiento. La referencia comercial completa se trata en el [análisis de costos](business/ANALISIS_COSTOS.md). El margen es informativo. Los límites sí se aplican al confirmar.
 
-El **plan de IA** del editor cotiza cada escena con las tarifas de fal.ai para FLUX.2 Klein 4B y MiniMax H3 Max. El panel inicial no incluye MiniMax H3 Max, por lo que los clips aparecen con **Costo pendiente**. Para simularlos, agrega en **Modelos** un video de fal.ai con ese nombre exacto. Ver la [ADR 010](decisions/010-cotizacion-escenas.md).
+El **plan de IA** del editor cotiza cada escena para FLUX.2 Klein 4B y MiniMax H3 Max. Por defecto usa las tarifas simuladas del panel (donde MiniMax H3 Max aparece pendiente hasta agregarlo en **Modelos**). Con **Precios de fal.ai** consulta la estimación real de la cuenta sin alterar el panel ni mezclar precios simulados con reales. Ver [ADR 010](decisions/010-cotizacion-escenas.md) y [ADR 011](decisions/011-estimacion-fal-escenas.md).
 
 Solo las operaciones nuevas de imagen y voz se presupuestan en el estudio. El motor conserva su reserva de seguridad de un crédito extra por recurso nuevo y libera el sobrante al liquidar. Cambiar la tarifa conserva la posibilidad de reutilización. Cambiar el modelo cambia la identidad del recurso simulado. El MP4 sigue usando ilustración programada, voz de Windows y FFmpeg. Guion y video generativo se ensayan exclusivamente en el comparador.
 
