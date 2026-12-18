@@ -1,0 +1,23 @@
+[mcp_servers.rea]
+command = 'C:\Program Files\nodejs\node.exe'
+args = ['D:\Proyectos\abvideos\.tools\scripts\mcp.mjs', 'rea']
+cwd = 'D:\Proyectos\abvideos'
+startup_timeout_sec = 30
+tool_timeout_sec = 90
+enabled_tools = ['analyze_javascript_application']
+
+[mcp_servers.playwright]
+command = 'C:\Program Files\nodejs\node.exe'
+args = ['D:\Proyectos\abvideos\.tools\scripts\mcp.mjs', 'playwright']
+cwd = 'D:\Proyectos\abvideos'
+startup_timeout_sec = 30
+tool_timeout_sec = 90
+enabled_tools = ['browser_navigate', 'browser_snapshot', 'browser_click', 'browser_take_screenshot', 'browser_close']
+
+[mcp_servers.devtools]
+command = 'C:\Program Files\nodejs\node.exe'
+args = ['D:\Proyectos\abvideos\.tools\scripts\mcp.mjs', 'devtools']
+cwd = 'D:\Proyectos\abvideos'
+startup_timeout_sec = 30
+tool_timeout_sec = 90
+enabled_tools = ['new_page', 'take_snapshot', 'evaluate_script', 'list_pages', 'close_page', 'list_network_requests', 'list_console_messages']

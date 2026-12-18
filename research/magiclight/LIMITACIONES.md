@@ -1,0 +1,4 @@
+# Límites del estudio · 18/12/2026
+Según [A](FUENTES.md), excluir automatización sobre MagicLight. No se inició sesión, se enviaron formularios, se consultaron interfaces privadas ni se usó ningún MCP contra el sitio. No copiar estilos, textos, nombres de marca para el producto, código ni medios. Si aparecen materiales aportados con derechos, registrar origen, permiso y fecha antes de revisarlos.
+
+El índice puede conservar información antigua. [H1](EVIDENCIAS.md) entra en tensión con artículos de precios. Se prioriza la ficha comercial con fecha. No se validaron pagos, velocidad, consistencia real, derechos por país, compatibilidad del plan con cada modelo, garantías de borrado o calidad de la voz en español. No hay evidencia sobre proveedores internos, colas o arquitectura. Mantener el diseño independiente.

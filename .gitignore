@@ -1,0 +1,12 @@
+node_modules/
+.tools/*
+!.tools/scripts/
+.env*
+*.log
+*.pem
+*.key
+research/screenshots/
+research/evidence/private/
+*.mp4
+*.har
+*.trace

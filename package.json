@@ -1,0 +1,13 @@
+{
+  "name": "abvideos-laboratorio",
+  "private": true,
+  "scripts": {
+    "test": "node tests/mcp.mjs",
+    "costos": "node tests/costos.mjs"
+  },
+  "devDependencies": {
+    "rea-agents": "7.2.0",
+    "@playwright/mcp": "0.0.88",
+    "chrome-devtools-mcp": "1.17.0"
+  }
+}

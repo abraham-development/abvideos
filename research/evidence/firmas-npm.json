@@ -1,0 +1,52 @@
+[
+  {
+    "name": "@playwright/mcp",
+    "ver": "0.0.88",
+    "date": "2026-12-17T23:32:35.159Z",
+    "repo": "git+https://github.com/microsoft/playwright-mcp.git",
+    "license": "Apache-2.0",
+    "signed": true,
+    "integrity": "sha512-NvUihuqaANa3zfMz3wS5NmbqfgH+ZPEYOkdydz6fIeQaKXgzIZrxEE9tSjUl3JPeuLVwbo0s5LLPWPEDGjz3qQ==",
+    "attestation": "https://registry.npmjs.org/-/npm/v1/attestations/@playwright%2fmcp@0.0.88"
+  },
+  {
+    "name": "chrome-devtools-mcp",
+    "ver": "1.17.0",
+    "date": "2026-12-17T15:58:41.904Z",
+    "repo": "git+https://github.com/ChromeDevTools/chrome-devtools-mcp.git",
+    "license": "BSD-3-Clause",
+    "signed": true,
+    "integrity": "sha512-ak40ip3Q5hp9U45Dta4nKM1rmG1PhKO66JoQvR1jCdfqK8m/HWPxEhXC9LZT4VVenAUkNjkfnYCjrisX53rHPg==",
+    "attestation": "https://registry.npmjs.org/-/npm/v1/attestations/chrome-devtools-mcp@1.17.0"
+  },
+  {
+    "name": "playwright",
+    "ver": "1.67.0-alpha-2026-12-17",
+    "date": "2026-12-17T05:19:38.783Z",
+    "repo": "git+https://github.com/microsoft/playwright.git",
+    "license": "Apache-2.0",
+    "signed": true,
+    "integrity": "sha512-jj00ij7YPDBogv8AoxQwwf88fpXatfeDM/BJ3D7u+9i9/jQzvKJVvdqh7a8O7yQqmS2YpthvQRnwX2NPIKaYng==",
+    "attestation": "https://registry.npmjs.org/-/npm/v1/attestations/playwright@1.67.0-alpha-2026-12-17"
+  },
+  {
+    "name": "playwright-core",
+    "ver": "1.67.0-alpha-2026-12-17",
+    "date": "2026-12-17T05:19:32.536Z",
+    "repo": "git+https://github.com/microsoft/playwright.git",
+    "license": "Apache-2.0",
+    "signed": true,
+    "integrity": "sha512-LymChEMSLzy078m76/4pJppfkzZvLmxzh/B0HGxWD/c5sKZgFidW+FWrKTZLhgws1l+83xIWSbbBuKeoZ9bzgA==",
+    "attestation": "https://registry.npmjs.org/-/npm/v1/attestations/playwright-core@1.67.0-alpha-2026-12-17"
+  },
+  {
+    "name": "rea-agents",
+    "ver": "7.2.0",
+    "date": "2026-12-17T00:53:31.670Z",
+    "repo": "git+https://github.com/morluto/rea.git",
+    "license": "MIT",
+    "signed": true,
+    "integrity": "sha512-cI5q3PhNHIhvpKtY3tqkIDcdfo79S2gcM3xtzzkkz1YYqEyfk7uvu20niLCqvMqyS4Eel03cEfxzg3xj8Ku4pg==",
+    "attestation": "https://registry.npmjs.org/-/npm/v1/attestations/rea-agents@7.2.0"
+  }
+]
