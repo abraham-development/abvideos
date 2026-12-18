@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "node prototypes/estudio/servidor.mjs",
+    "fal:verificar": "node prototypes/estudio/fal.mjs",
     "test:estudio": "node tests/estudio.mjs",
     "test": "node tests/mcp.mjs",
     "motor": "node prototypes/motor/demo.mjs",
@@ -11,8 +12,11 @@
     "costos": "node tests/costos.mjs"
   },
   "devDependencies": {
-    "rea-agents": "7.2.0",
     "@playwright/mcp": "0.0.88",
-    "chrome-devtools-mcp": "1.17.0"
+    "chrome-devtools-mcp": "1.17.0",
+    "rea-agents": "7.2.0"
+  },
+  "dependencies": {
+    "@fal-ai/client": "1.11.0"
   }
 }

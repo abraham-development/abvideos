@@ -1,4 +1,19 @@
 # Registro de procedencia · 18/12/2026
+
+## Incorporación del cliente de fal.ai
+
+Se cotejaron cliente oficial, [npm](https://www.npmjs.com/package/@fal-ai/client/v/1.11.0), propietarios de repositorios, fechas, distribución y bloqueo en una copia aislada. Se agregaron cuatro paquetes a Node 26.13.1 sin modificar las versiones anteriores. Ninguno declaró dependencias opcionales o empaquetadas ni scripts de instalación. Se omitieron scripts y opcionales. Se fijó la dependencia directa y se bloquearon las transitivas.
+
+|Paquete y repositorio|Publicación UTC|Licencia|Node mínimo declarado|
+|---|---|---|---|
+|[@fal-ai/client 1.11.0](https://github.com/fal-ai/fal-js)|14/11/2026|MIT|18|
+|[@msgpack/msgpack 3.1.3](https://github.com/msgpack/msgpack-javascript)|26/12/2025|ISC|18|
+|[eventsource-parser 1.1.2](https://github.com/rexxars/eventsource-parser)|13/02/2024|MIT|14.18|
+|[robot3 0.4.1](https://github.com/matthewp/robot)|23/10/2023|BSD-2-Clause|Sin declarar|
+
+Se verificaron SHA-512 y firma de npm de las cuatro distribuciones antes de la instalación local sin red. Solo el cliente aportó atestación de procedencia. La auditoría del bloqueo candidato no reportó vulnerabilidades. Tras una interrupción de red al repetir el control completo se verificaron los nueve paquetes externos obligatorios y npm confirmó 142 firmas y 39 atestaciones en el conjunto instalado.
+
+## Revisión inicial de herramientas
 Fuentes cotejadas con metadata de registry.npmjs.org y [bloqueo v3](../../package-lock.json), con URL e integridad SHA-512 por distribución. Los cinco paquetes externos necesarios se publicaron el 17/12/2026 UTC.
 
 |Paquete fijado|Fuente y licencia declarada|Node y observación|

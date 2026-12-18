@@ -9,6 +9,7 @@ import {ProveedorLocal} from '../motor/proveedor.mjs'
 import {Trabajador} from '../motor/trabajador.mjs'
 import {ejemplo,nuevo,preparar} from './modelo.mjs'
 import {escuchar} from './medios.mjs'
+import {verificarFal} from './fal.mjs'
 import {path,put,json} from '../faro/escenas.mjs'
 
 const publicDir=resolve(import.meta.dirname,'public')
@@ -22,7 +23,8 @@ const errores={
  inconcluso:'La generación quedó interrumpida. Puedes volver a exportar con los recursos guardados.'
 }
 
-export function iniciar(lab='estudio',puerto=4173){
+export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?verificarFal:null){
+ let consultaFal
  const motor=new Motor(lab)
  const db=abrir(lab,'motor.sqlite')
  const prov=new ProveedorLocal(lab)
@@ -187,6 +189,14 @@ export function iniciar(lab='estudio',puerto=4173){
     if(cuerpo.length>100000)return res.writeHead(413).end()
    }
    const d=JSON.parse(cuerpo)
+   if(ruta==='/api/verificar-fal'){
+    ses.panel({accion:'ver'})
+    exigir(verificar && d?.confirmar===true && Object.keys(d).length===1,'Verificación de fal.ai no habilitada.')
+    consultaFal??=verificar().finally(()=>{consultaFal=null})
+    const estado=await consultaFal
+    res.setHeader('Content-Type','application/json; charset=utf-8')
+    return res.end(JSON.stringify(estado))
+   }
    if(ruta==='/api/escuchar'){
     const p=comprobar(d),s=p.escenas.find(x=>x.id===d.escena)
     exigir(s,'Escena inexistente')

@@ -27,6 +27,8 @@ Se compararon [fal, OpenRouter y Replicate](decisions/005-agregadores.md) con ta
 
 Como ampliación autorizada del paso 3, el [panel de administración de IA](PANEL_IA.md) ya permite operar con dos proveedores iniciales y diez opciones simuladas. Tarifas, créditos, límites y margen se guardan por organización. Pruebas económicas y exportaciones comparten los topes del día y del mes. Se comprobaron 20 pruebas del motor y el panel, dos flujos web y la conservación del proyecto original. Ver [ADR 006](decisions/006-panel-simulado.md). No hay credenciales reales, pagos ni conexiones con modelos externos.
 
-El paso 4 del [plan](PLAN_IMPLEMENTACION.md) requiere autorización, presupuesto, derechos y condiciones aprobadas antes de probar proveedores. Mantener bloqueadas la implementación integral, los gastos, la nube, las comunicaciones externas y el lanzamiento hasta autorización expresa.
+El 18/12/2026 se autorizó [conectar fal.ai únicamente para consultas sin gasto](decisions/007-fal-consulta.md). La clave se autenticó en el servicio de estimación. FLUX Dev devolvió una tarifa incompleta. El resto del panel y la generación se mantienen simulados.
+
+El paso 4 del [plan](PLAN_IMPLEMENTACION.md) requiere autorización, presupuesto, derechos y condiciones aprobadas antes de ejecutar inferencias. Mantener bloqueadas la implementación integral, los gastos, la nube, otros envíos y el lanzamiento hasta autorización expresa.
 
 Los riesgos principales siguen siendo deriva de identidad y voz, costo de reintentos, límites de proveedores, términos por modelo y licencias multimedia. El laboratorio no demuestra calidad de video ni rentabilidad.

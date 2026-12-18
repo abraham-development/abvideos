@@ -98,7 +98,32 @@ function proveedores(){
   ${boton('proveedor','Configurar','ajustes',p.id,'secondary')}</div></div>`
  }).join('')
  $('contenido').innerHTML=`<div class="line intro"><h2>Proveedores</h2>${boton('proveedor','Añadir proveedor','mas')}</div>
- <p>La credencial de prueba es un indicador local. Nunca ingreses claves reales.</p><br><div class="providers">${prov}</div>`
+ <p>Los interruptores controlan la simulación. Nunca ingreses claves reales en el panel.</p><br>
+ <div class="box toolsRow"><div><b>Conexión real con fal.ai</b>
+ <p>Consulta la tarifa de FLUX Dev desde el servidor. Sin enviar historias ni generar imágenes.</p>
+ <p id="estadoFal" role="status"></p></div>${boton('verificarFal','Verificar conexión','llave')}</div><br>
+ <div class="providers">${prov}</div>`
+}
+async function comprobarFal(b){
+ const estado=$('estadoFal')
+ b.disabled=true
+ estado.textContent='Consultando fal.ai…'
+ try{
+  const r=await fetch('/api/verificar-fal',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"confirmar":true}'})
+  if(!r.ok)throw Error()
+  const d=await r.json()
+  const mensajes={
+   configuracion:'Revisa FAL_KEY en el archivo .env del servidor.',
+   autenticada:'Clave aceptada. Falta una cotización completa para FLUX Dev.',
+   verificada:'Clave aceptada. Estimación para 1024 × 1024 px sin generar la imagen: US$ '+d.usd,
+   rechazo:'fal.ai rechazó la consulta (HTTP '+d.codigo+'). Revisa la clave y los permisos para consultar precios.',
+   sin_confirmar:'No se pudo confirmar la tarifa de la cuenta.',
+   red:'No se pudo conectar con fal.ai. Revisa la conexión del servidor.'
+  }
+  estado.textContent=mensajes[d.estado]||'Estado desconocido.'
+  estado.className=['autenticada','verificada'].includes(d.estado)?'good':'bad'
+ }catch{estado.textContent='No se pudo verificar la conexión. Revisa el servidor local.'}
+ finally{b.disabled=false}
 }
 function consumo(){
  const filas=uso.historial.map(a=>[
@@ -188,6 +213,7 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('[data-accion]')
  if(!b||enCurso||!config)return
  const {accion,id}=b.dataset
+ if(accion==='verificarFal')return comprobarFal(b)
  if(accion==='cerrar')return modal.close()
  if(accion==='ir'){
   seccion=id

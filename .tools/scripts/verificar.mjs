@@ -9,8 +9,9 @@ const get=async path=>{
 }
 const {keys}=await (await get('-/npm/v1/keys')).json()
 const repos={'rea-agents':'morluto/rea','@playwright/mcp':'microsoft/playwright-mcp','chrome-devtools-mcp':'ChromeDevTools/chrome-devtools-mcp',playwright:'microsoft/playwright','playwright-core':'microsoft/playwright'}
+Object.assign(repos,{'@fal-ai/client':'fal-ai/fal-js','@msgpack/msgpack':'msgpack/msgpack-javascript','eventsource-parser':'rexxars/eventsource-parser',robot3:'matthewp/robot'})
 const entries=Object.entries(JSON.parse(readFileSync('package-lock.json')).packages).slice(1).filter(([,v])=>!v.inBundle&&!v.optional)
-assert.equal(entries.length,5)
+assert.equal(entries.length,Object.keys(repos).length)
 const data=await Promise.all(entries.map(async ([k,v])=>{
  const name=k.slice(13),ver=v.version
  assert.ok(Object.hasOwn(repos,name))

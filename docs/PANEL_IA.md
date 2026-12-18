@@ -4,6 +4,8 @@ Versión local del 18/12/2026. Con el estudio iniciado desde la raíz mediante `
 
 ## Recorrido sugerido
 
+En **Proveedores → Verificar conexión** puedes hacer una [consulta real sin generación](decisions/007-fal-consulta.md). Los interruptores de las tarjetas siguen siendo ficticios y no alteran la clave. La consulta no modifica las tarifas del simulador.
+
 1. En **Comparar** selecciona **Video** y escribe 30 segundos. Veo 3.1 Fast a 720p sin audio da US$ 2,40 para OpenRouter y US$ 3,00 para fal.ai con los valores iniciales. El cálculo excluye recargas y otros costos. Es una proyección de precio, sin generación ni medición de calidad.
 2. Elige **Probar costo**. Primero se muestran el costo y los créditos equivalentes. Solo **Registrar prueba** añade la operación al historial y al gasto de prueba del día y del mes. El saldo de créditos de los proyectos se conserva. Cada confirmación por separado cuenta, incluso si eliges el mismo modelo y cantidad otra vez.
 3. En **Proveedores** puedes agregar un proveedor ficticio o pausar uno existente. La credencial de prueba es un interruptor. No se solicitan ni verifican secretos. Nunca introduzcas claves en los nombres. Pausar un proveedor deshabilita el uso de todos sus modelos para consumos nuevos.

@@ -9,7 +9,7 @@ import {navegador} from '../prototypes/estudio/laminas.mjs'
 const lab='panel-'+randomUUID(),out=resolve('.tools/estudio',lab)
 mkdirSync(out,{recursive:true})
 console.log(out)
-const server=iniciar(lab,0)
+const server=iniciar(lab,0,async()=>({estado:'autenticada'}))
 await once(server,'listening')
 const url='http://127.0.0.1:'+server.address().port
 let browser,page
@@ -51,6 +51,9 @@ try{
  await espera('[data-id="imagen-router"][aria-checked=true]')
  await click('ir','proveedores')
  await espera('.provider')
+ await click('verificarFal')
+ await page.getByText(/Clave aceptada/).waitFor()
+ await captura('conexion')
  await click('proveedor','fal')
  await page.uncheck('#credencial')
  await guardar()
