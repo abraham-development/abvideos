@@ -2,6 +2,29 @@ import {randomUUID} from 'node:crypto'
 import {exigir} from './base.mjs'
 import {disponible,calcular,tipos} from '../estudio/public/tarifas.js'
 
+// Tarifas públicas del 18/12/2026 (ADR 012). Solo simulación: sin claves ni envíos.
+const catalogo=[
+ {id:'elevenlabs',nombre:'ElevenLabs',modelos:[
+  ['voz-elevenlabs','voz','Eleven Multilingual v2',80000,1],
+  ['voz-elevenlabs-flash','voz','Eleven Flash v2.5',40000,1]]},
+ {id:'apimart',nombre:'APIMART',modelos:[
+  ['imagen-apimart','imagen','FLUX.3 Image Klein',8000,2],
+  ['video-apimart','video','MiniMax H3 Max',37700,8]]}
+]
+export const protegidos=['fal','router',...catalogo.map(p=>p.id)]
+// Agrega lo que falte del catálogo sin tocar lo existente ni los modelos principales.
+function completar(c){
+ let cambio=false
+ for(const p of catalogo){
+  if(c.proveedores.some(x=>x.id===p.id||x.nombre.toLowerCase()===p.nombre.toLowerCase()))continue
+  if(c.proveedores.length>=20||c.modelos.length+p.modelos.length>100)continue
+  c.proveedores.push({id:p.id,nombre:p.nombre,activo:true,credencial:true})
+  for(const [id,tipo,nombre,precio,creditos] of p.modelos)
+   c.modelos.push({id,proveedor:p.id,tipo,nombre,activo:true,precio,creditos})
+  cambio=true
+ }
+ return cambio
+}
 function inicial(){
  const proveedores=['fal.ai','OpenRouter'].map((nombre,i)=>({
    id:i?'router':'fal',nombre,activo:true,credencial:true
@@ -19,12 +42,17 @@ function inicial(){
  par('guion','Guion de prueba',1000,1000,1)
  for(const p of proveedores)modelos.push({id:'kokoro-'+p.id,proveedor:p.id,tipo:'voz',
   nombre:p.id==='fal'?'Kokoro español':'Kokoro 82M',activo:true,precio:p.id==='fal'?20000:990,creditos:1})
- return {proveedores,modelos,preferidos:Object.fromEntries(Object.keys(tipos).map(t=>[t,t+'-fal'])),
+ const c={proveedores,modelos,preferidos:Object.fromEntries(Object.keys(tipos).map(t=>[t,t+'-fal'])),
   diario:5000000,mensual:50000000,valor:10000,meta:50}
+ completar(c)
+ return c
 }
 
 export function abrirPanel(db,org){
  db.prepare('INSERT OR IGNORE INTO panel VALUES(?,1,?)').run(org,JSON.stringify(inicial()))
+ const {version,...c}=leerPanel(db,org)
+ if(completar(c))db.prepare('UPDATE panel SET version=version+1,datos=? WHERE org=? AND version=?')
+  .run(JSON.stringify(c),org,version)
 }
 export function leerPanel(db,org){
  const r=db.prepare('SELECT * FROM panel WHERE org=?').get(org)
@@ -55,7 +83,7 @@ function cambiar(c,d){
   exigir(p && (d.id||c.proveedores.length<20),'Proveedor inexistente o límite alcanzado.')
   const n=nombre(d.nombre)
   exigir(!c.proveedores.some(x=>x!==p&&x.nombre.toLowerCase()===n.toLowerCase()),'Ya existe ese proveedor.')
-  if(['fal','router'].includes(p.id))exigir(n===p.nombre,'Nombre de catálogo protegido.')
+  if(protegidos.includes(p.id))exigir(n===p.nombre,'Nombre de catálogo protegido.')
   Object.assign(p,{nombre:n,activo:bandera(d.activo),credencial:bandera(d.credencial)})
   if(!d.id)c.proveedores.push(p)
  }else if(d.accion==='modelo'){

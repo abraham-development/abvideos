@@ -26,8 +26,8 @@ Inferencia propia: para 4250 caracteres de voz, ElevenLabs directo cuesta 0,34 f
 - Perú no figura en ninguna de las listas consultadas. Falta verificar facturación y tarjetas peruanas para ambos.
 - Ambos se suman a la política vigente: solo material ficticio autorizado, recarga automática desactivada, límite local y conciliación por solicitud.
 
-## Propuesta, sin autorización
+## Propuesta
 
-1. Agregar ambos proveedores al panel simulado con estas tarifas fechadas. El panel ya permite añadirlos desde **Admin. IA** sin cambiar el código. Cambiar el catálogo inicial exige adaptar las pruebas de `tests/panel.mjs` y `tests/panel-web.mjs`.
+1. **Hecho el 18/12/2026, con autorización.** Ambos proveedores se agregaron al catálogo del panel simulado con estas tarifas fechadas: ElevenLabs con Eleven Multilingual v2 y Eleven Flash v2.5, y APIMART con FLUX.3 Image Klein y MiniMax H3 Max. Los paneles existentes los reciben una sola vez y sin cambiar los modelos principales. Pruebas en `tests/panel.mjs` y `tests/panel-web.mjs`. Ver la [guía del panel](../PANEL_IA.md). Las autorizaciones de los puntos 2 y 3 siguen pendientes.
 2. Para voz, comparar ElevenLabs directo contra fal y OpenRouter con un guion ficticio y el mismo texto, valorando acento y costo por escena aprobada.
 3. Para video, considerar APIMART solo si una prueba autorizada confirma identidad del modelo, calidad y precio facturado. Mantener una sola integración hasta que una segunda demuestre ahorro neto.

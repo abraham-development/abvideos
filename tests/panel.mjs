@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {Motor} from '../prototypes/motor/motor.mjs'
 import {ProveedorLocal} from '../prototypes/motor/proveedor.mjs'
 import {Trabajador} from '../prototypes/motor/trabajador.mjs'
+import {abrir} from '../prototypes/motor/base.mjs'
 
 function preparar(t){
  const lab='admin-'+randomUUID()
@@ -104,4 +105,29 @@ test('Credencial simulada, pausa y cambio explícito de proveedor',t=>{
   guardar({...m,accion:'modelo',preferido:true})
  }
  assert.equal(s.cotizar(p).detalle[0].entrada.cuenta.proveedor,'OpenRouter')
+})
+test('ElevenLabs y APIMART se agregan una sola vez sin cambiar principales ni lo existente',t=>{
+ const {s,cfg,guardar,lab,org}=preparar(t)
+ const c=cfg()
+ assert.deepEqual(c.proveedores.map(p=>p.nombre),['fal.ai','OpenRouter','ElevenLabs','APIMART'])
+ assert.equal(c.modelos.length,14)
+ assert.ok(Object.values(c.preferidos).every(id=>id.endsWith('-fal')))
+ const precio=id=>c.modelos.find(m=>m.id===id).precio
+ assert.deepEqual(['voz-elevenlabs','voz-elevenlabs-flash','imagen-apimart','video-apimart'].map(precio),[80000,40000,8000,37700])
+ assert.throws(()=>guardar({...c.proveedores[2],accion:'proveedor',nombre:'Eleven'}),/protegido/)
+
+ const db=abrir(lab,'motor.sqlite')
+ try{
+  const {version,...anterior}=c
+  anterior.proveedores=anterior.proveedores.slice(0,2)
+  anterior.modelos=anterior.modelos.filter(m=>['fal','router'].includes(m.proveedor))
+  anterior.proveedores.push({id:'propio',nombre:'elevenlabs',activo:false,credencial:false})
+  db.prepare('UPDATE panel SET datos=? WHERE org=?').run(JSON.stringify(anterior),org)
+ }finally{db.close()}
+ const migrado=cfg()
+ assert.equal(migrado.version,c.version+1)
+ assert.deepEqual(migrado.proveedores.map(p=>p.id),['fal','router','propio','apimart'])
+ assert.equal(migrado.modelos.length,12)
+ assert.equal(cfg().version,migrado.version)
+ assert.equal(s.panel().config.version,migrado.version)
 })

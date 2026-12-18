@@ -10,6 +10,7 @@ const fecha=t=>new Date(t).toLocaleString('es-PE',{timeZone:'America/Lima',dateS
 const proveedor=id=>config.proveedores.find(p=>p.id===id)
 const modelo=id=>config.modelos.find(m=>m.id===id)
 const principal=m=>config.preferidos[m.tipo]===m.id
+const etiquetas={fal:'Proveedor inicial',router:'Alternativa',elevenlabs:'Candidato · voz directa',apimart:'Candidato · revendedor'}
 const secciones={modelos:['Modelos','capas'],proveedores:['Proveedores','llave'],comparar:['Comparar','comparar'],consumo:['Consumo','historial']}
 const modal=document.querySelector('dialog')
 const boton=(accion,label,ico,id='',clase='primary')=>`<button type="button" data-accion="${accion}" data-id="${id}" class="${clase}">${ico?icon(ico,17):''}${label}</button>`
@@ -91,7 +92,7 @@ function proveedores(){
  const prov=config.proveedores.map(p=>{
   const ms=config.modelos.filter(m=>m.proveedor===p.id)
   return `<div class="provider box"><div class="line"><div class="identity"><span class="badge ${p.id}">${esc(p.nombre.slice(0,2).toUpperCase())}</span>
-  <div><h2>${esc(p.nombre)}</h2><small>${p.id==='fal'?'Proveedor inicial':p.id==='router'?'Alternativa':'Proveedor local'}</small></div></div>
+  <div><h2>${esc(p.nombre)}</h2><small>${etiquetas[p.id]||'Proveedor local'}</small></div></div>
   ${switchBtn(p,'activarProveedor',p.nombre)}</div>
   <div class="group">${icon('llave',18)} ${p.credencial?'Credencial simulada asignada':'Sin credencial de prueba'}</div>
   <div class="line"><small>${ms.filter(m=>disponible(config,m)).length} de ${ms.length} modelos disponibles</small>
@@ -174,7 +175,7 @@ function limites(){
 function editarProveedor(id){
  const p=proveedor(id)
  abrir(p?'Configurar proveedor':'Añadir proveedor',
- (['fal','router'].includes(id)?`<b>${esc(p.nombre)}</b>`:nombre('Nombre del proveedor',p?.nombre))+
+ (Object.hasOwn(etiquetas,id)?`<b>${esc(p.nombre)}</b>`:nombre('Nombre del proveedor',p?.nombre))+
  check('activo','Proveedor habilitado',p?.activo??true)+check('credencial','Asignar credencial ficticia',p?.credencial??true)+
  `<p>Al retirar la credencial o pausar el proveedor, se deshabilitan sus modelos para nuevos consumos. Elige otro principal si es necesario.</p>`,
  ()=>enviar({accion:'proveedor',id,nombre:$('nombre')?.value??p.nombre,activo:$('activo').checked,credencial:$('credencial').checked},'Proveedor guardado'))

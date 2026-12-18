@@ -37,9 +37,9 @@ Se realizó el [piloto gratuito en fal Agent](decisions/008-piloto-fal.md) con p
 
 Después se añadió la [cotización por escena sin red](decisions/010-cotizacion-escenas.md) y la [estimación de precios de fal.ai para el plan](decisions/011-estimacion-fal-escenas.md). El plan separa el costo del proveedor en USD de los créditos internos, permite alternar entre tarifas simuladas y estimación real de cuenta sin enviar el guion, y bloquea el envío ante cualquier tarifa pendiente. MiniMax H3 Max devolvió US$ 0,40 por clip de 5 s a 768P y FLUX.2 Klein 4B devolvió `not_supported`, por lo que permanece pendiente.
 
-Se incorporaron [ElevenLabs y APIMART](decisions/012-elevenlabs-apimart.md) como candidatos, solo en documentación. Sin cuentas, claves ni cambios en el panel.
+Se incorporaron [ElevenLabs y APIMART](decisions/012-elevenlabs-apimart.md) como candidatos. Con autorización, se agregaron al panel simulado con tarifas públicas fechadas: 4 proveedores y 14 modelos. Sin cuentas, claves ni envíos.
 
-Se añadió el [panel de usuario «Mi cuenta»](decisions/013-panel-usuario.md) en `/cuenta`. Incluye proyectos con archivo no destructivo, videos, créditos por exportación, preferencias para proyectos nuevos, descarga de datos y ayuda. Es un perfil local sin inicio de sesión. PowerShell 7 ya no está instalado en este equipo, así que la voz de Windows solo funciona con frases que ya están en caché.
+Se añadió el [panel de usuario «Mi cuenta»](decisions/013-panel-usuario.md) en `/cuenta`. Incluye proyectos con archivo no destructivo, videos, créditos por exportación, preferencias para proyectos nuevos, descarga de datos y ayuda. Es un perfil local sin inicio de sesión. PowerShell 7.6.9 nunca estuvo instalado en Windows. Venía dentro del paquete de Codex (`OpenAI.CodexPrimaryRuntime`) y solo estaba en el PATH de sus terminales. En otras terminales falta `pwsh.exe`, así que la voz de Windows solo funciona con frases que ya están en caché.
 
 El resto del paso 4 del [plan](PLAN_IMPLEMENTACION.md) requiere autorización, presupuesto, derechos y condiciones aprobadas. Mantener bloqueadas la implementación integral, los gastos, la nube, otros envíos y el lanzamiento hasta autorización expresa.
 

@@ -21,9 +21,15 @@ El laboratorio local llega hasta el paso 3a del [plan](docs/PLAN_IMPLEMENTACION.
 |`290b2fa` · [Estimación en fal.ai](docs/decisions/011-estimacion-fal-escenas.md)|`/api/cotizar-fal` consulta precios de cuenta con entradas sintéticas fijas (sin enviar el guion) y convierte USD a millonésimas con `BigInt`. MiniMax H3 Max devolvió US$ 0,40 por clip de 5 s (80 créditos).|FLUX.2 Klein 4B devolvió `not_supported` en el estimador de fal, por lo que queda pendiente y bloquea cualquier envío real.|
 |`91caf9d` · [Mi cuenta](docs/decisions/013-panel-usuario.md)|Página `/cuenta` con proyectos (abrir, renombrar, duplicar, archivar y restaurar), videos, créditos por exportación, preferencias para proyectos nuevos, descarga de datos y ayuda.|Perfil local sin inicio de sesión. El borrado definitivo, las cuentas reales y la facturación quedan fuera.|
 
-Después se registraron [ElevenLabs y APIMART](docs/decisions/012-elevenlabs-apimart.md) como proveedores candidatos. Es solo investigación documental fechada. No se tocó el código ni el panel y no hay claves ni gasto. Pendiente de decisión: agregarlos al panel simulado y qué pruebas autorizar.
+Después se registraron [ElevenLabs y APIMART](docs/decisions/012-elevenlabs-apimart.md) como proveedores candidatos y, con autorización, se agregaron al panel simulado con tarifas públicas fechadas. No hay claves ni gasto. Falta decidir qué pilotos reales autorizar.
 
 ## Cambios de esta sesión
+
+**ElevenLabs y APIMART en el panel simulado (autorizado)**
+
+- `prototypes/motor/administracion.mjs`: catálogo con ElevenLabs (Eleven Multilingual v2 a 80 000 y Eleven Flash v2.5 a 40 000 millonésimas por 1000 caracteres) y APIMART (FLUX.3 Image Klein a 8000 por imagen y MiniMax H3 Max a 37 700 por segundo). `completar()` agrega a los paneles existentes, una sola vez, los proveedores que falten. Si ya hay uno con el mismo nombre, lo omite. No toca los modelos principales y sube la versión del panel. Los nombres del catálogo quedan protegidos.
+- `prototypes/estudio/public/admin.js`: etiquetas «Candidato · voz directa» y «Candidato · revendedor».
+- Pruebas: `tests/panel.mjs` cubre el catálogo y la migración única. `tests/panel-web.mjs` pasa a 14 modelos y 5 proveedores. Documentación en la [guía del panel](docs/PANEL_IA.md) y el [ADR 012](docs/decisions/012-elevenlabs-apimart.md).
 
 **Panel de usuario (`91caf9d`)**
 
@@ -45,7 +51,7 @@ Después se registraron [ElevenLabs y APIMART](docs/decisions/012-elevenlabs-api
 
 |Comando desde la raíz|Resultado|
 |---|---|
-|`node --test tests/cuenta.mjs tests/motor.mjs tests/panel.mjs tests/secuencia.mjs tests/fal.mjs`|40 de 40 sin red. Incluye archivo idempotente, último proyecto activo, aislamiento entre organizaciones, permisos del lector, preferencias por persona y exportación sin datos ajenos.|
+|`node --test tests/cuenta.mjs tests/motor.mjs tests/panel.mjs tests/secuencia.mjs tests/fal.mjs`|41 de 41 sin red, incluido el catálogo de ElevenLabs y APIMART. Incluye archivo idempotente, último proyecto activo, aislamiento entre organizaciones, permisos del lector, preferencias por persona y exportación sin datos ajenos.|
 |`node tests/cuenta-web.mjs`|Pasó sin conexiones externas en un laboratorio temporal. Prueba preferencias, creación con valores predeterminados, renombrado, duplicado, archivo y restauración, video de ensayo (ver y descargar), créditos agrupados (56 reservados, 44 consumidos y 12 liberados), descarga de datos, teclado y anchos de 1366, 390 y 320 px. Capturas en `.tools/estudio/cuenta-*`.|
 |`node tests/estudio.mjs --ensayo`|Pasó sin conexiones externas tras el cambio. Ensayo de 35,07 s, costo por escena, bloqueo de `/api/cotizar-fal` sin confirmación y respuesta simulada tras reinicio.|
 |`node tests/panel-web.mjs`|Pasó sin conexiones externas tras el cambio.|
@@ -55,7 +61,7 @@ Después se registraron [ElevenLabs y APIMART](docs/decisions/012-elevenlabs-api
 
 Omitidas: `node tests/codex.mjs` no encontró `codex.exe` en el PATH de esta sesión; `node tests/mcp.mjs` no se ejecutó porque no se modificó MCP.
 
-**Bloqueo del entorno: PowerShell 7 (`pwsh.exe`) ya no está instalado en este equipo.** Solo existe Windows PowerShell 5.1. `prototypes/faro/voz.ps1` usa funciones exclusivas de PowerShell 7 (`Convert.ToHexString`, `SHA256.HashData` y `utf8NoBOM`). Por eso la voz de Windows solo funciona con frases ya guardadas en caché. Un proyecto nuevo no puede escucharse ni exportarse, y el montaje termina en **No se completó**. `tests/estudio.mjs` pasa porque reutiliza voces en caché. `tests/cuenta-web.mjs` usa el ensayo de *El faro de arena* por la misma razón. Hay dos salidas y ambas requieren tu decisión: reinstalar PowerShell 7, que exige autorización y revisión de procedencia, o adaptar `voz.ps1` a 5.1 conservando las claves de caché.
+**Bloqueo del entorno: `pwsh.exe` no está en el PATH fuera de Codex.** PowerShell 7 nunca se instaló en Windows: no hay registro de desinstalación, carpeta en Program Files, paquete de la Store ni evento MSI. La versión 7.6.9 que se usaba viene dentro del paquete de Codex, en `C:\Program Files\WindowsApps\OpenAI.CodexPrimaryRuntime.v26-1130-87-0_…\dependencies\native\powershell\pwsh.exe`. Está firmada por Microsoft y se ejecuta bien desde esa ruta. Codex la añadía al PATH solo en sus terminales, y la última voz se generó así hoy a las 10:17. En otras terminales, como la de esta sesión, `medios.mjs` no encuentra `pwsh.exe`. Por eso un proyecto nuevo no puede escucharse ni exportarse, y el montaje termina en **No se completó**. `tests/estudio.mjs` pasa porque reutiliza voces en caché. `tests/cuenta-web.mjs` usa el ensayo de *El faro de arena* por la misma razón. Hay varias salidas y todas esperan decisión del usuario: indicar la ruta con una variable de proceso, instalar PowerShell 7 con autorización y revisión de procedencia, o adaptar `voz.ps1` a 5.1 conservando las claves de caché. La ruta del paquete cambia con cada actualización de Codex.
 
 ## Retomar en este equipo
 
@@ -74,7 +80,7 @@ Omitidas: `node tests/codex.mjs` no encontró `codex.exe` en el PATH de esta ses
 
 ## Próxima tarea propuesta
 
-Antes de cualquier otra cosa: **decidir cómo restablecer la voz local** (PowerShell 7 o `voz.ps1` compatible con 5.1). Sin esa decisión, ningún proyecto nuevo puede exportarse en este equipo. También siguen pendientes las decisiones sobre ElevenLabs y APIMART: agregarlos al panel simulado y qué pilotos autorizar.
+Antes de cualquier otra cosa: **decidir cómo restablecer la voz local**: ruta configurable a `pwsh.exe`, instalar PowerShell 7 o adaptar `voz.ps1` a 5.1. Sin esa decisión, ningún proyecto nuevo puede exportarse fuera de Codex. Sigue pendiente qué pilotos autorizar con ElevenLabs y APIMART.
 
 Después, **evaluar cómo cubrir la tarifa pendiente de imagen en fal.ai y preparar el registro persistente de solicitudes antes de cualquier piloto pagado.**
 
