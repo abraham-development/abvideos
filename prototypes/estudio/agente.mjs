@@ -1,6 +1,6 @@
 import {exigir} from '../motor/base.mjs'
-import {plantillas,estilos} from './public/plantillas.js'
-import {fases,revisarRonda,armarFicha,esqueleto,presupuesto,validar,desdeProyecto,aplicarEsqueleto,
+import {plantillas,estilos,duraciones} from './public/plantillas.js'
+import {fases,limpiar,revisarRonda,armarFicha,esqueleto,presupuesto,validar,desdeProyecto,aplicarEsqueleto,
  bibliaVacia,etiqueta,reloj} from './public/produccion.js'
 import {escenografia,fondos} from './public/modelo.js'
 import {preparar} from './modelo.mjs'
@@ -10,8 +10,12 @@ import {preparar} from './modelo.mjs'
 // mismo contrato, responder(estado, entrada, proyecto) → {estado, cambios}, y respetar las aprobaciones.
 const orden=f=>fases.indexOf(f)
 const clips=n=>n===1?'1 clip':n+' clips'
-export const estadoInicial=()=>({plantilla:null,fase:'inicio',ronda:0,respuestas:{},ficha:null,mensajes:[
- {rol:'agente',texto:'Hola. Soy tu director de producción. Puedo guiarte paso a paso o puedes trabajar a mano en Escenas, Guion y Personajes. Todo queda en este proyecto. Elige una plantilla para empezar.'}]})
+// Agentes que la persona puede elegir al empezar. Solo el simulado funciona sin red ni gasto.
+export const agentes=[
+ {id:'simulado',nombre:'Agente simulado',detalle:'Local, sin red ni costo',disponible:true},
+ {id:'modelo',nombre:'Modelo de lenguaje',detalle:'próximamente',disponible:false}]
+export const estadoInicial=()=>({plantilla:null,agente:'simulado',fase:'inicio',ronda:0,respuestas:{},ficha:null,mensajes:[
+ {rol:'agente',texto:'Hola. Soy tu director de producción. Puedo guiarte paso a paso o puedes trabajar a mano en Escenas, Guion y Personajes. Todo queda en este proyecto.'}]})
 
 function decir(e,rol,texto){
  e.mensajes.push({rol,texto})
@@ -48,13 +52,29 @@ export const agenteSimulado={
    exigir(fases.includes(entrada.fase)&&orden(entrada.fase)<orden(e.fase)&&(entrada.fase!=='concepto'||e.respuestas.concepto),'No se puede volver a esa fase.')
    e.fase=entrada.fase
    if(e.fase==='inicio')Object.assign(e,{plantilla:null,ronda:0,respuestas:{},ficha:null})
-   if(e.fase==='inicio')decir(e,'agente','Empecemos de nuevo. Elige una plantilla.')
+   if(e.fase==='inicio')decir(e,'agente','Empecemos de nuevo.')
    else if(e.fase==='entrevista'){e.ronda=0;preguntarRonda(e)}
    else decir(e,'agente','Volvimos a esta fase. Cuando termines, confírmala otra vez.')
    return {estado:e,cambios}
   }
   switch(e.fase){
    case 'inicio':{
+    if(tipo==='iniciar'){
+     const id=entrada.plantilla,minutos=Number(entrada.duracion)
+     exigir(Object.hasOwn(plantillas,id),'Elige el tipo de video.')
+     exigir(duraciones.includes(minutos),'Elige una duración de la lista.')
+     exigir(agentes.some(a=>a.id===entrada.agente&&a.disponible),'Ese agente aún no está disponible.')
+     const biblica=id==='biblica'
+     const idea=limpiar(entrada.idea,biblica?160:2800,biblica?'La historia':'Tu idea')
+     const respuestas={duracion:biblica?String(minutos):minutos}
+     if(idea&&biblica)respuestas.historia={otro:idea}
+     else if(idea)Object.assign(respuestas,{fuente:'idea',historia:idea})
+     Object.assign(e,{plantilla:id,agente:entrada.agente,fase:'entrevista',ronda:0,respuestas,ficha:null})
+     decir(e,'usuario',idea||`Quiero un video de ${minutos} minutos.`)
+     decir(e,'agente',`${plantillas[id].saludo} Ya anoté ${minutos} minutos${idea?' y tu idea':''}. Revisa la primera ronda.`)
+     preguntarRonda(e)
+     break
+    }
     exigir(tipo==='plantilla'&&Object.hasOwn(plantillas,entrada.id),'Elige una plantilla.')
     Object.assign(e,{plantilla:entrada.id,fase:'entrevista',ronda:0,respuestas:{},ficha:null})
     decir(e,'usuario',plantillas[entrada.id].nombre)
@@ -141,7 +161,7 @@ export const agenteSimulado={
 export function operacionesAgente(ses,config,agente=agenteSimulado){
  function respuesta(r,proyecto){
   const ficha=r.datos.ficha??proyecto.contexto.ficha
-  return {version:r.version,estado:r.datos,agente:agente.nombre,presupuesto:presupuesto(ficha,config())}
+  return {version:r.version,estado:r.datos,agente:agente.nombre,agentes,presupuesto:presupuesto(ficha,config())}
  }
  return {
   agente:d=>{

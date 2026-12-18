@@ -138,6 +138,32 @@ test('la plantilla bíblica respeta fuente, duraciones, diálogos y la regla de 
   assert.throws(()=>avanzar({tipo:'confirmar'}),/Corrige los errores de la biblia/)
 })
 
+test('la portada inicia el agente con duración, idea y agente elegidos',t=>{
+  const {avanzar,actual} = laboratorio(t)
+  const base = {tipo:'iniciar',plantilla:'general',duracion:30,agente:'simulado',idea:'  Un faro en el desierto  '}
+  assert.deepEqual(actual().agentes.map(a=>[a.id,a.disponible]),[['simulado',true],['modelo',false]])
+  assert.throws(()=>avanzar({...base,duracion:7}),/duración de la lista/)
+  assert.throws(()=>avanzar({...base,agente:'modelo'}),/aún no está disponible/)
+  assert.throws(()=>avanzar({...base,agente:'x'}),/aún no está disponible/)
+  assert.throws(()=>avanzar({...base,plantilla:'otra'}),/tipo de video/)
+  assert.throws(()=>avanzar({...base,plantilla:'biblica',idea:'x'.repeat(161)}),/hasta 160/)
+  assert.equal(actual().estado.fase,'inicio')
+  const e = avanzar(base).estado
+  assert.deepEqual([e.fase,e.plantilla,e.agente,e.ronda],['entrevista','general','simulado',0])
+  assert.deepEqual(e.respuestas,{duracion:30,fuente:'idea',historia:'Un faro en el desierto'})
+  // La entrevista parte de lo anotado y exige solo lo que falta.
+  const f = avanzar({tipo:'respuestas',datos:{...e.respuestas}})
+  assert.equal(f.estado.respuestas.duracion,30)
+  avanzar({tipo:'volver',fase:'inicio'})
+  const b = avanzar({tipo:'iniciar',plantilla:'biblica',duracion:50,agente:'simulado',idea:''}).estado
+  assert.deepEqual(b.respuestas,{duracion:'50'})
+  const g = avanzar({tipo:'respuestas',datos:{historia:'jonas',duracion:'50'}})
+  avanzar({tipo:'respuestas',datos:{}})
+  assert.equal(g.estado.respuestas.duracion,'50')
+  assert.equal(actual().estado.ficha.minutos,50)
+  assert.equal(actual().estado.ficha.clips,300)
+})
+
 test('el agente aísla organizaciones, respeta roles y detecta cambios concurrentes',t=>{
   const {motor,org,s,ops,proyecto,avanzar,actual} = laboratorio(t)
   avanzar({tipo:'plantilla',id:'general'})

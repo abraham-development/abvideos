@@ -35,6 +35,9 @@ const etapas=[
  ['consecuencias','Consecuencias',8,2],['cierre','Cierre',6,1]
 ].map(([id,nombre,peso,intensidad])=>({id,nombre,peso,intensidad}))
 
+// Duraciones que se ofrecen al empezar con el agente. La entrevista permite ajustarlas.
+export const duraciones=[5,10,20,30,40,50]
+
 export const plantillas={
  general:{
   nombre:'Cinematográfica general',
@@ -92,7 +95,7 @@ export const plantillas={
      opcion('jonas','Jonás y la gran tormenta','[CANÓNICA — Jonás 1–4]'),
      opcion('judit','Judit y Holofernes','[DEUTEROCANÓNICA — Judit 8–13]'),
      opcion('vigilantes','La caída de los Vigilantes','[APÓCRIFA — 1 Enoc 6–11]')]},
-    {id:'duracion',texto:'Duración',tipo:'opcion',defecto:'5',opciones:['1','3','5','10','20'].map(n=>opcion(n,n+(n==='1'?' minuto':' minutos')))},
+    {id:'duracion',texto:'Duración',tipo:'opcion',defecto:'5',opciones:['1','3','5','10','20','30','40','50'].map(n=>opcion(n,n+(n==='1'?' minuto':' minutos')))},
     {id:'formato',texto:'Formato',tipo:'opcion',defecto:'16:9',opciones:[
      opcion('9:16','9:16 vertical'),opcion('16:9','16:9 cinematográfico'),opcion('1:1','1:1 cuadrado')]}
    ],[

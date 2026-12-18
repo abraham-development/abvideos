@@ -1,4 +1,4 @@
-import {plantillas,encuadres,cortes,estilos} from './plantillas.js'
+import {plantillas,encuadres,cortes,estilos,duraciones} from './plantillas.js'
 import {separar} from './modelo.js'
 import {desdeProyecto,validar,lineaTiempo,componerClip,componerHoja,textoPrompts,textoNarracion,
  textoHojas,reloj,codigo,palabras,tomasPermitidas,nombreVoz} from './produccion.js'
@@ -54,6 +54,10 @@ export function iniciarAgente(d){
  function pintar(){
   if(!r)return
   const e=r.estado
+  if(e.fase==='inicio'){
+   raiz.innerHTML=portada()
+   return
+  }
   pestana??=pestanaPorFase()
   const actual=Object.keys(pasos).indexOf(paso(e.fase))
   raiz.innerHTML=`<div class="agente">
@@ -72,11 +76,30 @@ export function iniciarAgente(d){
   lista.scrollTop=lista.scrollHeight
   condicionar()
  }
+ // Pantalla de inicio: una sola caja donde se cuenta la idea y se eligen tipo, duración y agente.
+ const pistas={general:'Cuéntale tu idea al agente o pega tu guion. También puedes dejarlo vacío y pedirle sugerencias.',
+  biblica:'¿Qué historia bíblica quieres contar? (opcional)'}
+ function portada(){
+  const agentes=r.agentes??[]
+  return `<div class="portada">
+   <h2>¿Qué video vamos a crear?</h2>
+   <form id="form-inicio" class="compositor" novalidate>
+    <label class="visually-hidden" for="i-idea">Tu idea</label>
+    <textarea id="i-idea" rows="3" maxlength="2800" placeholder="${esc(pistas.general)}"></textarea>
+    <div class="barra">
+     <select id="i-tipo" aria-label="Tipo de video">${Object.entries(plantillas).map(([id,p])=>`<option value="${id}">${esc(p.nombre)}</option>`).join('')}</select>
+     <select id="i-duracion" aria-label="Duración del video">${duraciones.map(n=>`<option value="${n}" ${n===10?'selected':''}>${n} minutos</option>`).join('')}</select>
+     <select id="i-agente" aria-label="Agente de IA">${agentes.map(a=>`<option value="${a.id}" ${a.disponible?'':'disabled'}>${esc(a.nombre)}${a.disponible?'':' · '+esc(a.detalle)}</option>`).join('')}</select>
+     <button class="enviar" type="submit" aria-label="Empezar con el agente">${icon('exportar',20)}</button>
+    </div>
+   </form>
+   <div class="error" id="error-agente" role="alert" hidden></div>
+   <p class="nota">¿Prefieres hacerlo a mano? Usa Escenas, Guion y Personajes. Puedes volver al agente cuando quieras.</p>
+  </div>`
+ }
  function interaccion(e){
   const volver=(fase,texto)=>`<button type="button" class="secondary" data-agente="volver" data-fase="${fase}">${texto}</button>`
   const reiniciar=e.fase==='inicio'?'':`<button type="button" class="link" data-agente="volver" data-fase="inicio">Empezar con otra plantilla</button>`
-  if(e.fase==='inicio')return `<div class="plantillas">${Object.entries(plantillas).map(([id,p])=>`<button type="button" class="eleccion" data-agente="plantilla" data-id="${id}"><strong>${esc(p.nombre)}</strong><small>${esc(p.descripcion)}</small></button>`).join('')}</div>
-   <p class="nota">¿Prefieres hacerlo a mano? Usa Escenas, Guion y Personajes. Puedes volver al agente cuando quieras.</p>`
   if(e.fase==='entrevista')return plantillas[e.plantilla].rondas[e.ronda].map(q=>campo(q,e.respuestas[q.id])).join('')+
    `<div class="acciones">${e.ronda?volver('entrevista','Volver a la ronda 1'):reiniciar}<button class="primary" type="submit">${icon('check',17)}Continuar</button></div>`
   if(e.fase==='concepto')return `<fieldset><legend>Conceptos sugeridos</legend>${plantillas.general.conceptos.map((c,i)=>`<label class="opcion amplia"><input type="radio" name="concepto" value="${c.id}" ${i?'':'checked'}><span><strong>${esc(c.nombre)}</strong><small>${esc(c.detalle)}</small></span></label>`).join('')}</fieldset>
@@ -124,10 +147,25 @@ export function iniciarAgente(d){
   }
   for(const o of form.querySelectorAll('input.otro'))o.hidden=form.querySelector(`[name="${o.name.slice(0,-5)}"]:checked`)?.value!=='otro'
  }
- raiz.addEventListener('change',e=>{if(e.target.closest('#interaccion'))condicionar()})
+ raiz.addEventListener('change',e=>{
+  if(e.target.closest('#interaccion'))condicionar()
+  if(e.target.id==='i-tipo'){
+   const idea=el('i-idea')
+   idea.placeholder=pistas[e.target.value]
+   idea.maxLength=e.target.value==='biblica'?160:2800
+  }
+ })
+ raiz.addEventListener('keydown',e=>{
+  if(e.target.id==='i-idea'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){
+   e.preventDefault()
+   el('form-inicio').requestSubmit()
+  }
+ })
  raiz.addEventListener('submit',e=>{
   e.preventDefault()
   const form=e.target,b=form.querySelector('[type=submit]')
+  if(form.id==='form-inicio')return avanzar({tipo:'iniciar',plantilla:el('i-tipo').value,duracion:+el('i-duracion').value,
+   agente:el('i-agente').value,idea:el('i-idea').value},b)
   if(form.id==='interaccion'){
    if(r.estado.fase==='concepto')return avanzar({tipo:'concepto',id:form.querySelector('[name=concepto]:checked')?.value},b)
    return avanzar({tipo:'respuestas',datos:respuestas(form)},b)
