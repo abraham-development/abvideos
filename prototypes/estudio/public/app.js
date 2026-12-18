@@ -268,7 +268,7 @@ function nuevo(){
  <label>¿Cómo quieres empezar?<select id="tipo"><option value="guion">Usar mi guion</option><option value="idea">Partir de una idea</option></select></label>
  <label><span id="etiqueta">Guion</span><textarea id="guion" rows="6" maxlength="2800" placeholder="Escribe o pega tu historia en español"></textarea></label>
  <p id="pista">Separa las escenas con una línea en blanco. Hasta 18 escenas y 2800 caracteres.</p>
- <div class="acciones">${boton('proyectos','Volver')}${boton('crear','Crear proyecto','primary','mas')}</div>`)
+ <div class="acciones">${boton('proyectos','Volver')}${boton('crearIA','Crear y revisar plan de IA')}${boton('crear','Crear proyecto','primary','mas')}</div>`)
  el('tipo').onchange=()=>{
   const idea=el('tipo').value==='idea'
   el('etiqueta').textContent=idea?'Idea':'Guion'
@@ -362,9 +362,42 @@ function historial(){
  <p>Restaurar crea una copia nueva y conserva el historial.</p>
  ${Array.from({length:proyecto.revision},(_,i)=>`<div class="row"><span>Versión ${proyecto.revision-i}</span>${i?boton('restaurar','Restaurar','secondary','historial',proyecto.revision-i):'<small>Actual</small>'}</div>`).join('')}`)
 }
-async function exportar(){
+async function revisarIA(){
+ const plan=await api('plan-ia',version())
+ const resumen=()=>{
+  const n=plan.tomas.length,clips=plan.tomas.filter(t=>t.animar).length
+  return n+(n===1?' imagen':' imágenes')+' · '+clips+(clips===1?' clip':' clips')+' de 5 s'
+ }
+ abrir('plan-ia','Plan de generación con IA',`
+ <div class="budget"><strong id="total-ia" aria-live="polite">${resumen()}</strong>
+ <p>FLUX.2 Klein 4B para las imágenes y MiniMax H3 Max para animarlas. Abre cada escena para revisar su descripción.${plan.disponible?'':' Elige los clips y guarda el plan antes de cerrar.'}</p></div>
+ ${plan.tomas.map((t,i)=>`<details><summary>Escena ${pad(i+1)} · <span>${t.animar?'Imagen y clip':'Imagen'}</span></summary><p>${esc(t.prompt)}</p>
+ ${plan.disponible?'':`<label>Recursos de la escena ${pad(i+1)}<select data-toma="${i}"><option value="imagen">Solo imagen</option><option value="clip">Imagen y clip de 5 s</option></select></label>`}</details>`).join('')}
+ <p>La generación nueva en fal.ai está desactivada. Ningún texto sale de tu equipo.</p>
+ ${plan.disponible?'<p>El ensayo usa las imágenes y los clips guardados de El faro de arena. Los cambios de guion afectan la narración y los subtítulos. Las imágenes se mantienen.</p>':'Puedes exportar con ilustraciones locales. El ensayo con archivos de IA está disponible en el proyecto original El faro de arena si conserva sus recursos.'}
+ <div class="acciones">${boton('exportar','Volver')}${boton('descargarPlan','Guardar plan JSON','secondary','descarga')}${plan.disponible?boton('exportar','Ensayar con archivos guardados','primary','video','ensayo'):''}</div>`,true)
+ for(const campo of modal.querySelectorAll('[data-toma]')){
+  const toma=plan.tomas[campo.dataset.toma]
+  campo.value=toma.animar?'clip':'imagen'
+  campo.onchange=()=>{
+   toma.animar=campo.value==='clip'
+   campo.closest('details').querySelector('summary span').textContent=toma.animar?'Imagen y clip':'Imagen'
+   el('total-ia').textContent=resumen()
+  }
+ }
+ modal.querySelector('[data-do="descargarPlan"]').onclick=e=>{
+  e.stopPropagation()
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(plan,null,2)],{type:'application/json'}))
+  a.download='plan-ia.json'
+  a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+ }
+}
+async function exportar(modo){
  if(actual())return progreso(actual().trabajo)
- const q=cotizacion=await api('cotizar',version())
+ const ensayo=modo==='ensayo'
+ const q=cotizacion=await api('cotizar',{...version(),modo:ensayo?'ensayo':undefined})
  const estimado=q.detalle.reduce((n,x)=>n+x.estimado,0)
  const resumen=proyecto.escenas.map((s,i)=>{
   const lineas=q.detalle.filter(d=>d.escena===s.id)
@@ -372,13 +405,14 @@ async function exportar(){
  })
  abrir('exportar','Exportar video',`
  <div class="row"><strong class="cut">${esc(proyecto.titulo)}</strong><small>MP4 · 720p · 30 fps</small></div>
+ ${ensayo?'<strong>Ensayo local · Archivos guardados de El faro de arena</strong>':boton('revisarIA','Revisar plan de IA','secondary','video')}
  ${resumen.join('')}
  <div class="budget"><div class="row"><strong>Costo estimado</strong><strong>${estimado} créditos</strong></div>
  <div class="row"><span>Reserva máxima</span><span>${q.maximo}</span></div>
  <div class="row"><span>Saldo disponible</span><span>${q.saldo.disponible}</span></div></div>
  <label>Presupuesto máximo en créditos<input id="tope" type="number" min="0" step="1" value="${q.maximo}"></label>
  <p>Créditos simulados, sin cargos reales. El saldo reservado que no se use vuelve a tu cuenta. Presupuesto válido por 5 minutos.</p>
- <div class="acciones">${listo()?boton('progreso','Ver último MP4','secondary','video',listo().trabajo):''}${boton('confirmar','Generar video','primary','exportar')}</div>`)
+ <div class="acciones">${listo()?boton('progreso','Ver último MP4','secondary','video',listo().trabajo):''}${boton('confirmar',ensayo?'Montar ensayo':'Generar video','primary','exportar')}</div>`)
 }
 let siguiendo
 function progreso(id){
@@ -391,7 +425,7 @@ function progreso(id){
  const html=terminado?`
  <video controls playsinline preload="metadata" src="${url}.mp4"></video>
  <div class="row"><strong>${base}</strong><small>v${r.revision} · ${reloj(r.duracion)} · MP4 720p</small></div>
- <p>${r.costo} créditos simulados consumidos. Se reutilizaron ${r.reusados} recursos.</p>
+ <p>${r.ensayo?'Ensayo con archivos guardados de El faro de arena. ':''}${r.costo} créditos simulados consumidos. Se reutilizaron ${r.reusados} recursos.</p>
  <div class="acciones"><a class="secondary btn" href="${url}.srt" download="${base}.srt">Subtítulos SRT</a>
  <a class="primary btn" href="${url}.mp4" download="${base}.mp4">${icon('descarga',18)}Descargar MP4</a></div>`:
  ['fallido','cancelado'].includes(r.estado)?`<p>${esc(r.fase)} · ${r.costo} créditos simulados consumidos.</p>${boton('historial','Ver historial')}`:
@@ -421,6 +455,8 @@ async function refrescar(){
 }
 
 const acciones={
+ revisarIA,
+ crearIA:()=>acciones.crear('ia'),
  async descartar(){
   const p=await api('abrir',{proyecto:proyecto.proyecto})
   montar(p,Math.min(indice,p.escenas.length-1))
@@ -437,9 +473,10 @@ const acciones={
  },
  full(){return document.fullscreenElement?document.exitFullscreen():el('viewer').requestFullscreen()},
  async abrir(id){const p=await api('abrir',{proyecto:id});cerrar();montar(p)},
- async crear(){
+ async crear(modo){
   const p=await api('crear',{titulo:el('titulo').value,guion:el('guion').value,tipo:el('tipo').value})
   cerrar();montar(p);await refrescar()
+  if(modo==='ia')await revisarIA()
  },
  aplicarGuion:()=>guardarEdicion(p=>p.escenas.forEach((s,i)=>{
   const nuevo=el('s'+i).value.trim()

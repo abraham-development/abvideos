@@ -7,6 +7,7 @@ import {dir,ff} from '../faro/pintar.mjs'
 import {hash,pcm,inspect,put,path,json,read,samples} from '../faro/escenas.mjs'
 import {assemble} from '../faro/montaje.mjs'
 import {crearLaminas} from './laminas.mjs'
+import {ensayar} from './secuencia.mjs'
 import {aspecto} from './public/modelo.js'
 
 const ejecutar=promisify(execFile)
@@ -69,21 +70,22 @@ function subtitulos(cues){
 
 export async function exportar(p,version,informar){
  const {contexto:c,escenas}=p
- const imagenes=escenas.map(s=>{
+ const imagenes=p.planIA?await ensayar(p.planIA):escenas.map(s=>{
    const visual=aspecto(s,c)
    const ruta=path('cache/'+hash(JSON.stringify([estilo,visual]))+'.jpg')
    return {visual,ruta}
  })
  informar('Preparando ilustraciones',0)
- await crearLaminas(imagenes.filter(x=>!existsSync(x.ruta)))
+ if(!p.planIA)await crearLaminas(imagenes.filter(x=>!existsSync(x.ruta)))
  const timeline=[]
  let position=0,voice
  for(const [i,s] of escenas.entries()){
   informar('Narrando escena '+(i+1)+' de '+escenas.length,i)
   const {frames,cues,audioFile,audioHash,nombre}=await locucion(s.frases,c.ritmo)
   voice=nombre
-  const {ruta}=imagenes[i]
-  const clave=hash(JSON.stringify(['zoom-1',ruta,frames,c.subtitulos&&cues]))
+  const {ruta,video,corte}=imagenes[i]
+  const origen=p.planIA?hash(readFileSync(ruta)):null
+  const clave=hash(JSON.stringify([origen?['piloto-1',origen,corte]: 'zoom-1',ruta,frames,c.subtitulos&&cues]))
   const file='cache/'+clave+'.mp4'
   const reused=existsSync(path(file)) && existsSync(path(file+'.sha256')) && hash(read(file))===String(read(file+'.sha256'))
   if(!reused){
@@ -91,14 +93,18 @@ export async function exportar(p,version,informar){
    const temporal='cache/'+randomUUID()+'.mp4'
    const sub='cache/'+clave+'.srt'
    writeFileSync(path(sub),subtitulos(cues))
-   const filtro="scale=3840:2160,zoompan=z='1+0.08*on/"+frames+"':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d="+frames+":s=1280x720:fps=30"+
+   const movimiento=video?
+    'trim=start_frame='+corte+',settb=AVTB,setpts=(PTS-STARTPTS)*'+(frames*24/((124-corte)*30))+
+     ',fps=30,tpad=stop_mode=clone:stop_duration=2,scale=1280:-2,crop=1280:720,setsar=1':
+    "scale=3840:2160,zoompan=z='1+0.08*on/"+frames+"':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d="+frames+":s=1280x720:fps=30"
+   const filtro=movimiento+
     (c.subtitulos?",subtitles="+sub+":force_style='FontName=Segoe UI,Fontsize=13,Bold=1,BorderStyle=3,OutlineColour=&H55081720,Outline=2,Shadow=0,MarginV=21'":"")
-   await ejecutar(ff,['-v','error','-i',ruta,'-vf',filtro,'-frames:v',String(frames),'-c:v','libx264','-threads','6','-preset','veryfast','-pix_fmt','yuv420p','-crf','17','-video_track_timescale','30000',temporal],{cwd:dir,windowsHide:true,timeout:240000})
+   await ejecutar(ff,['-v','error','-i',ruta,'-an','-vf',filtro,'-frames:v',String(frames),'-c:v','libx264','-threads','6','-preset','veryfast','-pix_fmt','yuv420p','-crf','17','-video_track_timescale','30000',temporal],{cwd:dir,windowsHide:true,timeout:240000})
    if(+inspect(temporal).streams[0].nb_frames!==frames)throw Error('Duración de video inesperada')
    renameSync(path(temporal),path(file))
    put(file+'.sha256',hash(read(file)))
   }
-  timeline.push({id:s.id,position,frames,cues,audioFile,audioHash,file,reused,videoHash:hash(read(file))})
+  timeline.push({id:s.id,position,frames,cues,audioFile,audioHash,file,reused,videoHash:hash(read(file)),origen,video})
   position+=frames
  }
  informar('Mezclando audio y verificando MP4',escenas.length)

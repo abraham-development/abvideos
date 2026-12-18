@@ -3,6 +3,11 @@
 Paso 3 del laboratorio, 18 de diciembre de 2026. Permite probar el recorrido desde un texto hasta un MP4 en una computadora de confianza. La historia, las ilustraciones y el sonido se procesan en el equipo. Los créditos son ficticios.
 
 ## Abrir y probar
+
+En **Proyectos → Nuevo proyecto → Crear y revisar plan de IA**, abre cada escena para elegir entre una imagen o una imagen con clip. Guarda el JSON antes de cerrar. Incluye tu texto. Para proyectos existentes entra por **Exportar → Revisar plan de IA**.
+
+En **El faro de arena**, elige **Ensayar con archivos guardados → Montar ensayo**. Se reutilizan imágenes y clips del piloto en este equipo. La voz y los subtítulos siguen el guion actual. El [ensayo](decisions/009-ensayo-estudio.md) funciona sin consumir saldo de fal.
+
 Desde la raíz del proyecto ya preparado en Windows, ejecutar `npm.cmd start` o `node prototypes/estudio/servidor.mjs` y abrir [el estudio](http://127.0.0.1:4173/). Si el servicio ya está activo basta con abrir el enlace. Mantener una sola instancia. Para detener una instancia iniciada en la terminal, esperar a que termine el montaje y usar Ctrl+C.
 
 Se usaron Node 26.13.1, PowerShell 7, SAPI de Windows en español, Chrome for Testing, Playwright y FFmpeg con FFprobe del [entorno local](ENTORNO.md). El inicio no instala ni descarga herramientas. Los [binarios del ensayo](ENSAYO_AUDIOVISUAL.md) y los datos locales se excluyen de Git.

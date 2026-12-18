@@ -10,6 +10,7 @@ import {Trabajador} from '../motor/trabajador.mjs'
 import {ejemplo,nuevo,preparar} from './modelo.mjs'
 import {escuchar} from './medios.mjs'
 import {verificarFal} from './fal.mjs'
+import {planIA} from './secuencia.mjs'
 import {path,put,json} from '../faro/escenas.mjs'
 
 const publicDir=resolve(import.meta.dirname,'public')
@@ -41,7 +42,13 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
    org TEXT NOT NULL, trabajo TEXT NOT NULL, estado TEXT NOT NULL, fase TEXT NOT NULL,
    avance INTEGER NOT NULL, PRIMARY KEY(org,trabajo), FOREIGN KEY(org,trabajo) REFERENCES trabajos
  ) STRICT`)
- const consulta=db.prepare(`SELECT r.*,c.proyecto,c.revision,t.creado FROM renders r JOIN trabajos t USING(org,trabajo)
+ db.exec(`CREATE TABLE IF NOT EXISTS ensayos_render(
+   org TEXT NOT NULL, cotizacion TEXT NOT NULL, PRIMARY KEY(org,cotizacion),
+   FOREIGN KEY(org,cotizacion) REFERENCES cotizaciones
+ ) STRICT`)
+ const consulta=db.prepare(`SELECT r.*,c.proyecto,c.revision,t.creado,
+   EXISTS(SELECT 1 FROM ensayos_render e WHERE e.org=t.org AND e.cotizacion=t.cotizacion) AS ensayo
+   FROM renders r JOIN trabajos t USING(org,trabajo)
    JOIN cotizaciones c USING(org,cotizacion) WHERE r.org=? ORDER BY t.rowid DESC`)
  const actualizar=db.prepare('UPDATE renders SET estado=?,fase=?,avance=? WHERE org=? AND trabajo=?')
  function progreso(id,estado,fase,n){actualizar.run(estado,fase,n,org,id)}
@@ -76,6 +83,7 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
   }
   if(job.estado!=='listo')return progreso(id,job.estado,'Proceso detenido',0)
   const p=ses.abrir(r.proyecto,r.revision)
+  if(r.ensayo)p.planIA=planIA(p)
   const key='web-'+id
   put(key+'.pedido.json',JSON.stringify(p))
   progreso(id,'montaje','Preparando el montaje',20)
@@ -119,9 +127,13 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
     const p=preparar(d)
     return ses.guardar(d.proyecto,d.revision,p.escenas,p.contexto)
    }
+   case 'plan-ia':return planIA(comprobar(d))
    case 'cotizar':{
-    comprobar(d)
+    const p=comprobar(d)
+    exigir(d.modo===undefined||d.modo==='ensayo','La generación externa está desactivada.')
+    if(d.modo==='ensayo')exigir(planIA(p).disponible,'Faltan recursos de El faro de arena.')
     const q=ses.cotizar(d.proyecto)
+    if(d.modo==='ensayo')db.prepare('INSERT INTO ensayos_render VALUES(?,?)').run(org,q.cotizacion)
     return {...q,saldo:ses.saldo()}
    }
    case 'confirmar':{
