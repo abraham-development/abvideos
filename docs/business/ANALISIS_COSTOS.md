@@ -1,5 +1,5 @@
 # Costo por proyecto · escenario del 18/12/2026
-Proyección reproducible en USD. No se compró inferencia. La única medición es de herramientas locales, insuficiente para estimar el costo real de un video. Ejecutar `node tests/costos.mjs --detalle` para el desglose, con pruebas de monotonía, diferencia por clip y cobertura de la comisión.
+Proyección reproducible en USD. No se compró inferencia. El [ensayo audiovisual](../ENSAYO_AUDIOVISUAL.md) no utilizó API de pago y no permite estimar el costo real de un video con IA. Ejecutar `node tests/costos.mjs --detalle` para el desglose, con pruebas de monotonía, diferencia por clip y cobertura de la comisión.
 
 ## Entradas
 |Rubro|Supuesto por proyecto de m minutos|Tarifa o hipótesis|

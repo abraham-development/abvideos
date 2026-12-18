@@ -1,0 +1,13 @@
+{
+  "titulo": "El faro de arena",
+  "idioma": "es-419",
+  "borrador": {"escena":"camino","indice":1,"texto":"Elena corrió."},
+  "escenas": [
+    {"id":"dunas","frases":["En las dunas de Ica, cada atardecer,","Elena encendía un faro que nadie veía."]},
+    {"id":"farol","frases":["Una noche, el viento apagó la llama.","Y en el silencio, oyó una campana."]},
+    {"id":"camino","frases":["El sonido venía de detrás de las dunas.","Elena corrió hasta la torre."]},
+    {"id":"lente","frases":["Con el último fósforo, encendió su farol.","Luego lo puso en el centro de la lente."]},
+    {"id":"barca","frases":["El haz de luz atravesó la neblina.","Una pequeña barca respondió con tres destellos."]},
+    {"id":"alba","frases":["Al amanecer, Elena entendió por fin","para quién había cuidado aquella luz."]}
+  ]
+}

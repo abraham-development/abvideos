@@ -1,5 +1,5 @@
 # Motor audiovisual · diseño, 18/12/2026
-Hipótesis independiente. La unidad editorial es la escena. La unidad de costo es cada operación sobre un recurso. Ambas tienen revisiones. [FFmpeg](https://ffmpeg.org/ffmpeg-filters.html) documenta zoompan, scale, crop, subtitles, amix, loudnorm, xfade y concat. Comprobar filtros del binario antes del ensayo. No se procesaron videos.
+Hipótesis independiente. La unidad editorial es la escena. La unidad de costo es cada operación sobre un recurso. Ambas tienen revisiones. [FFmpeg](https://ffmpeg.org/ffmpeg-filters.html) documenta zoompan, scale, crop, subtitles, amix, loudnorm, xfade y concat. El [ensayo de 38,33 s](../ENSAYO_AUDIOVISUAL.md) valida un subconjunto local con subtítulos dibujados en el lienzo y cortes directos.
 
 ```mermaid
 flowchart TD

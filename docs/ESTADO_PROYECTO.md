@@ -16,6 +16,6 @@
 |11|PRD, alcance MVP y secuencia de validación listos para decisión. Sin producción autorizada.|
 
 ## Continuación
-Abrir la raíz como proyecto de confianza en una sesión nueva de Codex. Revisar [pruebas](HERRAMIENTAS.md), [suministro](security/SEGURIDAD_DEPENDENCIAS.md) y [plan](PLAN_IMPLEMENTACION.md). Próxima decisión del titular: autorizar el primer ensayo local sin gasto. Mantener bloqueadas la implementación integral, los proveedores de pago, la nube, las comunicaciones externas y el lanzamiento hasta autorización expresa.
+El 18/12/2026 se autorizó y ejecutó el [primer ensayo local](ENSAYO_AUDIOVISUAL.md) sin gasto. Seis escenas, 38,33 s y una corrección selectiva comprobada. El siguiente hito propuesto es el paso 2 del [plan](PLAN_IMPLEMENTACION.md), con simulación de fallos y saldo. Mantener bloqueadas la implementación integral, los proveedores de pago, la nube, las comunicaciones externas y el lanzamiento hasta autorización expresa.
 
 Los riesgos principales siguen siendo deriva de identidad y voz, costo de reintentos, límites de proveedores, términos por modelo y licencias multimedia. El laboratorio no demuestra calidad de video ni rentabilidad.

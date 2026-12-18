@@ -1,5 +1,5 @@
 # ABVideos · laboratorio de video narrado
-Primera etapa de investigación y diseño para un SaaS propio en español latinoamericano. Corte 18 de diciembre de 2026. La única interfaz ejecutable es una prueba de escenas. No genera medios, llama a proveedores ni procesa pagos.
+Investigación y laboratorio para un SaaS propio en español latinoamericano. Corte 18 de diciembre de 2026. Incluye una prueba de interfaz y un [ensayo audiovisual reproducible](docs/ENSAYO_AUDIOVISUAL.md) sin servicios facturables. El cortometraje de prueba se encuentra en `entregas/el-faro-de-arena.mp4` en la copia local.
 
 ## Empezar
 1. Consultar [estado del proyecto](docs/ESTADO_PROYECTO.md), [reglas de trabajo](AGENTS.md) y [entorno](docs/ENTORNO.md).

@@ -3,8 +3,8 @@ Sin fechas comerciales comprometidas. Avanzar por evidencia.
 
 |Hito|Duración|Salida requerida|
 |---|---|---|
-|Laboratorio actual|Sin video|Herramientas, corpus propio mínimo y plan de medición.|
-|Prueba técnica por aprobar|30–60 s|Composición local con material autorizado y proveedor simulado, edición de una frase y recuperación.|
+|Laboratorio inicial|Sin video|Herramientas, corpus propio mínimo y plan de medición.|
+|Prueba técnica realizada|38,33 s|Composición local y edición de una frase. Reutilización verificada, recuperación ante caída forzada pendiente.|
 |Piloto económico|3 min|Flujo completo con proveedores autorizados, voz revisada y costo conciliado.|
 |MVP|5 min|Repetibilidad, experiencia de usuario y controles privados.|
 |Extensión|10 y 20 min, por separado|Sin deriva audiovisual, continuidad entre capítulos y costo por minuto controlado.|
