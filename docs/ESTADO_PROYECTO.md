@@ -23,6 +23,8 @@ El 18/12/2026 se ejecutaron tres etapas locales autorizadas sin gasto.
 
 - [Estudio web local](ESTUDIO_WEB.md). Proyectos, creación por plantilla o guion, edición de escenas, personajes, audio, presupuesto simulado, seguimiento, vista previa y descarga MP4 y SRT. Se exportaron seis escenas de 35,07 s en total. Se verificaron la edición selectiva, la cancelación y la recuperación tras reiniciar. [ADR 004](decisions/004-estudio-local.md).
 
+Se compararon [fal, OpenRouter y Replicate](decisions/005-agregadores.md) con tarifas públicas. Se propone fal para el primer ensayo ilustrado con usuarios adultos. OpenRouter directo puede convenir con más animación. No hubo integración ni consumo.
+
 El paso 4 del [plan](PLAN_IMPLEMENTACION.md) requiere autorización, presupuesto, derechos y condiciones aprobadas antes de probar proveedores. Mantener bloqueadas la implementación integral, los gastos, la nube, las comunicaciones externas y el lanzamiento hasta autorización expresa.
 
 Los riesgos principales siguen siendo deriva de identidad y voz, costo de reintentos, límites de proveedores, términos por modelo y licencias multimedia. El laboratorio no demuestra calidad de video ni rentabilidad.
