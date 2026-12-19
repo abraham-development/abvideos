@@ -104,6 +104,8 @@ Usar la misma descripción del montaje para la vista previa por intervalos y el 
 
 **Prueba.** Ejecutar el ejemplo del segundo 14 con material suficiente para la disolución y repetirlo sin fotogramas adicionales. Verificar los puntos de corte, la duración total, el audio y los tiempos del SRT. Comparar fotogramas antes, durante y después de la transición. Medir la respuesta al navegar y exportar un video de una hora.
 
+**Estado: hecha el 19/12/2026.** Decisiones, API, mediciones y límites en la [ADR 019](../decisions/019-salida-montaje.md). Pruebas en `tests/editor-salida.mjs` y medición en `tests/editor-hora.mjs`. Sin material sobrante, la disolución repite el último o el primer cuadro disponible y avisa antes de componer, sin alterar la duración.
+
 ### 3. Editor y recuperación
 
 Reemplazar Historial por Editor en la navegación. Integrar «Versiones y exportaciones» en la cabecera del Editor. Permitir seleccionar el intervalo arrastrando sus extremos o ingresando tiempos con el teclado. Conservar el texto y la selección al desplegar pistas. Añadir deshacer, rehacer y restauración parcial.

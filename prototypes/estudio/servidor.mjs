@@ -148,9 +148,9 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
   db.prepare("INSERT INTO renders VALUES(?,?,'espera','En cola',0)").run(org,id)
  }
  const produccion=operaciones({db,org,ses,agente:autor,salidas,encolar,cancelar:trabajo=>ejecutar('cancelar',{trabajo})})
- const editor=operacionesEditor({ses,salidas})
+ const editor=operacionesEditor({db,org,ses,salidas})
  function ejecutar(op,d){
-  if(op!=='importar'&&Object.hasOwn(editor,op))return editor[op](d)
+  if(Object.hasOwn(editor.ops,op))return editor.ops[op](d)
   if(Object.hasOwn(agente,op)){
    const r=agente[op](d)
    if(r.presupuesto){
@@ -275,6 +275,17 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
     res.setHeader('Content-Type',mime[extname(ruta)]+'; charset=utf-8')
     return res.end(readFileSync(resolve(publicDir,ruta.slice(1))))
    }
+   const montaje=ruta.match(/^\/montajes\/([a-f0-9-]{36})\.(mp4|srt)$/)
+   if(montaje&&['GET','HEAD'].includes(req.method)){
+    const file=editor.archivoMontaje(montaje[1],montaje[2])
+    return file?servirMedio(req,res,file,montaje[2]):res.writeHead(404).end()
+   }
+   const mini=ruta.match(/^\/miniaturas\/([a-f0-9-]{36})\/([a-f0-9-]{36})\/(\d{1,5})\.jpg$/)
+   if(mini&&['GET','HEAD'].includes(req.method)){
+    let file=null
+    try{file=editor.miniatura(mini[1],mini[2],+mini[3])}catch{}
+    return file?servirMedio(req,res,file,'jpg'):res.writeHead(404).end()
+   }
    const match=ruta.match(/^\/medios\/([a-f0-9-]{36})\.(mp4|srt)$/)
    if(match&&['GET','HEAD'].includes(req.method))return archivo(req,res,match)
    if(req.method!=='POST'||!ruta.startsWith('/api/'))return res.writeHead(404).end()
@@ -355,7 +366,10 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
   // Reanudar los trabajos confirmados incluso si hubo un corte antes de registrar la salida.
   db.prepare(`INSERT OR IGNORE INTO renders SELECT org,trabajo,'espera','Reanudando',0
     FROM trabajos WHERE org=?`).run(org)
-  reloj=setInterval(()=>{try{procesar()}catch{console.error('Error al consultar la cola local.')}},250)
+  reloj=setInterval(()=>{
+   try{procesar()}catch{console.error('Error al consultar la cola local.')}
+   try{editor.procesar()}catch{console.error('Error al consultar la cola de montajes.')}
+  },250)
   console.log('ABVideos en http://'+host+':'+server.address().port)
  })
  const cerrar=server.close.bind(server)
@@ -363,6 +377,7 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
  server.on('close',()=>{
   clearInterval(reloj)
   if(hijo){ocupado=null;hijo.kill()}
+  editor.cerrar()
   cola.cerrar();prov.cerrar();motor.cerrar()
  })
  return server.listen(puerto,host)

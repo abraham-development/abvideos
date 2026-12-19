@@ -289,6 +289,102 @@ const operaciones={
 }
 export const tiposOperacion=Object.keys(operaciones)
 
+// ── Salida ───────────────────────────────────────────
+// Traduce el montaje en piezas contiguas de video, clips de audio y subtítulos para el
+// intervalo [inicio, fin). La misma descripción sirve para la vista previa y la exportación.
+// En video, una pista posterior cubre a las anteriores. Una disolución se centra en el corte y
+// no cambia la duración: usa material más allá de los extremos y, si no existe, congela un cuadro.
+export function planificarSalida(m,recursos,{inicio=0,fin:final=duracion(m)}={}){
+ exigir(entero(inicio)&&entero(final,1)&&final>inicio,'Intervalo inválido.')
+ const avisos=[],T=Math.max(duracion(m),final)
+ const total=id=>{const r=recursos.get(id);return r.tipo==='imagen'?Infinity:r.datos.duracion}
+ const capas=m.pistas.filter(p=>p.tipo==='video')
+ const cortes=[...new Set([0,T,...capas.flatMap(p=>p.clips.flatMap(c=>[c.posicion,fin(c)]))])].sort((a,b)=>a-b)
+ const punteros=capas.map(()=>0),tramos=[]
+ for(let k=0;k<cortes.length-1;k++){
+  const x=cortes[k],y=cortes[k+1]
+  let visible=null
+  for(let j=capas.length-1;j>=0&&!visible;j--){
+   const clips=capas[j].clips
+   while(punteros[j]<clips.length&&fin(clips[punteros[j]])<=x)punteros[j]++
+   const c=clips[punteros[j]]
+   if(c&&c.posicion<=x)visible=c
+  }
+  const ultimo=tramos.at(-1)
+  if(ultimo&&ultimo.clip===visible){ultimo.largo+=y-x;continue}
+  tramos.push({clip:visible,posicion:x,largo:y-x})
+ }
+ const piezas=tramos.map(t=>t.clip?{tipo:'clip',recurso:t.clip.recurso,desde:t.clip.entrada+t.posicion-t.clip.posicion,
+  posicion:t.posicion,largo:t.largo,clip:t.clip.id,entra:0,sale:0}:{tipo:'negro',posicion:t.posicion,largo:t.largo})
+ const donde=t=>{
+  const i=piezas.findIndex(p=>p.clip===t.a&&p.posicion+p.largo===fin(clipDe(t.a)))
+  const j=piezas.findIndex(p=>p.clip===t.b&&p.posicion===clipDe(t.b).posicion)
+  return [i,j]
+ }
+ const clipDe=id=>capas.flatMap(p=>p.clips).find(c=>c.id===id)
+ const transiciones=[...m.transiciones].sort((x,y)=>x.tipo===y.tipo?0:x.tipo==='disolucion'?-1:1)
+ for(const t of transiciones){
+  const corte=t.a?fin(clipDe(t.a)):clipDe(t.b).posicion
+  const [i,j]=donde(t)
+  if((t.a&&i<0)||(t.b&&j<0)||(t.a&&t.b&&j!==i+1)){
+   avisos.push(`La transición de ${reloj(corte)} queda cubierta por otra pista y no se aplica.`)
+   continue
+  }
+  const antes=Math.floor(t.duracion/2),despues=t.duracion-antes
+  if(t.tipo==='negro'){
+   if(t.a&&t.b){piezas[i].sale=Math.min(despues,piezas[i].largo);piezas[j].entra=Math.min(antes||1,piezas[j].largo)}
+   else if(t.a)piezas[i].sale=Math.min(t.duracion,piezas[i].largo)
+   else piezas[j].entra=Math.min(t.duracion,piezas[j].largo)
+   continue
+  }
+  const a=piezas[i],b=piezas[j]
+  if(a.largo<antes||b.largo<despues||a.tipo!=='clip'||b.tipo!=='clip'){
+   avisos.push(`La disolución de ${reloj(corte)} no cabe en clips tan cortos y no se aplica.`)
+   continue
+  }
+  const desdeA=a.desde+a.largo-antes,faltaA=Math.max(0,desdeA+t.duracion-total(a.recurso))
+  const desdeB=b.desde-antes,faltaB=Math.max(0,-desdeB)
+  if(faltaA||faltaB)avisos.push(`Falta material para la disolución de ${reloj(corte)}: `+
+   [faltaA&&`el último cuadro del clip anterior se repite ${faltaA} cuadros`,
+    faltaB&&`el primer cuadro del clip siguiente se repite ${faltaB} cuadros`].filter(Boolean).join(' y ')+'. La duración no cambia.')
+  a.largo-=antes
+  Object.assign(b,{desde:b.desde+despues,posicion:b.posicion+despues,largo:b.largo-despues})
+  piezas.splice(j,0,{tipo:'disolucion',posicion:corte-antes,largo:t.duracion,
+   a:{recurso:a.recurso,desde:desdeA,largo:t.duracion-faltaA,congelar:faltaA},
+   b:{recurso:b.recurso,desde:Math.max(0,desdeB),largo:t.duracion-faltaB,congelar:faltaB}})
+ }
+ // Recorte al intervalo. «omitir» y «completo» permiten aplicar fundidos exactos a una parte de la pieza.
+ const video=[]
+ for(const p of piezas.filter(p=>p.largo>0)){
+  const omitir=Math.max(0,inicio-p.posicion),hasta=Math.min(final,p.posicion+p.largo)-p.posicion
+  if(hasta<=omitir)continue
+  const x={...p,posicion:p.posicion+omitir-inicio,largo:hasta-omitir,omitir,completo:p.largo}
+  delete x.clip
+  if(x.tipo==='clip')x.desde+=omitir
+  video.push(x)
+ }
+ const audio=m.pistas.filter(p=>p.tipo==='audio').flatMap(p=>p.clips.filter(c=>c.posicion<final&&fin(c)>inicio).map(c=>{
+  const desde=Math.max(c.posicion,inicio)
+  return {pista:p.id,recurso:c.recurso,desde:c.entrada+desde-c.posicion,posicion:desde-inicio,
+   largo:Math.min(fin(c),final)-desde,volumen:c.volumen??1}
+ }))
+ const subtitulos=m.pistas.filter(p=>p.tipo==='subtitulos').flatMap(p=>p.clips.filter(c=>c.posicion<final&&fin(c)>inicio)
+  .map(c=>({texto:c.texto,inicio:Math.max(c.posicion,inicio)-inicio,fin:Math.min(fin(c),final)-inicio})))
+  .sort((a,b)=>a.inicio-b.inicio)
+ return {inicio,fin:final,duracion:final-inicio,video,audio,subtitulos,avisos}
+}
+// Posiciones del montaje con la imagen visible, para la tira de miniaturas.
+export function miniaturasEn(m,recursos,cada=2*fps,cuadrosPorMiniatura=2*fps){
+ const capas=m.pistas.filter(p=>p.tipo==='video'),T=duracion(m),r=[]
+ for(let x=0;x<T;x+=cada){
+  let c=null
+  for(let j=capas.length-1;j>=0&&!c;j--)c=capas[j].clips.find(k=>k.posicion<=x&&x<fin(k))??null
+  r.push(c?{posicion:x,recurso:c.recurso,indice:recursos.get(c.recurso)?.tipo==='imagen'?0:
+   Math.floor((c.entrada+x-c.posicion)/cuadrosPorMiniatura)}:{posicion:x,recurso:null,indice:0})
+ }
+ return r
+}
+
 // recursos: Map id → {tipo, datos}. id: generador de identificadores (para pruebas).
 export function operar(montaje,op,{recursos=null,id=nuevoId}={}){
  exigir(op&&Object.hasOwn(operaciones,op.tipo),'Operación de montaje desconocida.')
