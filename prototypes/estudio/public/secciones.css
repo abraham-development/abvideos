@@ -1,0 +1,86 @@
+/* Áreas de trabajo del proyecto. Comparten la navegación y el encabezado del estudio. */
+#espacio{max-width:1320px;margin:0 auto;min-width:0;width:100%;padding:12px 0 24px}
+#espacio h1,#espacio h2,.titulo-vista,.renglon,.lectura>span,.registro a{display:flex;align-items:center;gap:10px}
+#espacio h1{font-size:28px;letter-spacing:-.85px;font-weight:660}
+#espacio h1 svg,.pistas-audio h2 svg,.registro a,.lectura svg{color:var(--accent)}
+#espacio h2{font-size:16px;margin:0;letter-spacing:-.25px}
+#espacio p,#espacio small{color:#616479;overflow-wrap:anywhere}
+#espacio p{font-size:14px}
+#espacio small{display:block;font-size:13px}
+.titulo-vista,.renglon{justify-content:space-between;flex-wrap:wrap}
+.titulo-vista{padding-bottom:21px;border-bottom:1px solid var(--line);margin-bottom:24px}
+.titulo-vista p{margin-top:5px}
+.escritura,.reparto,.mezcla,.registro{display:grid;gap:clamp(18px,2.5vw,40px);align-items:start}
+.escritura{grid-template-columns:minmax(190px,24%) minmax(0,1fr)}
+#espacio aside{min-width:0}
+#espacio aside h2,.registro section>h2{margin-bottom:15px}
+.indice-guion,.versiones,.biblioteca{position:sticky;top:20px;max-height:calc(100dvh - 48px);overflow:auto}
+.indice-guion strong{display:block;margin:17px 8px 7px;font-size:13px;overflow-wrap:anywhere}
+.indice-guion button,.versiones button,.biblioteca button{width:100%;justify-content:flex-start;padding:12px;text-align:left;gap:12px;font-size:14px;min-height:44px}
+#espacio aside button:hover{background:#eeeff7}
+#espacio aside button[aria-current],#espacio aside button[aria-pressed=true]{color:#5437bb;background:#ebe6ff}
+#espacio aside button[aria-current] small{color:inherit}
+#espacio .manuscrito{background:white;border:1px solid var(--line);border-radius:12px;padding:12px clamp(20px,5vw,80px) 28px;min-width:0}
+#espacio .manuscrito h2{padding:24px 0 8px;color:var(--accent);overflow-wrap:anywhere}
+.pasaje{padding:26px 0 20px;border-bottom:1px solid var(--line);scroll-margin:80px}
+.pasaje:last-child{border:none}
+.pasaje label{font-weight:650;color:var(--accent);font-size:12px;letter-spacing:.7px;text-transform:uppercase}
+#espacio .pasaje input,#espacio .pasaje textarea{background:transparent;padding:4px 0;border:none;border-radius:2px}
+#espacio .pasaje input{font-size:21px;font-weight:650;letter-spacing:-.45px;margin:4px 0}
+#espacio .pasaje textarea{font-size:17px;line-height:1.75;resize:vertical;color:#34374d}
+#espacio .pasaje :focus{outline:0;box-shadow:0 2px 0 var(--violet)}
+#espacio label{display:grid;gap:7px}
+#espacio label :is(input,textarea,select){font-weight:400;background-color:white}
+.reparto{grid-template-columns:minmax(165px,20%) minmax(0,1fr) minmax(185px,24%)}
+.inicial{display:grid;place-items:center;flex:none;border-radius:50%;width:38px;height:38px;font-size:17px;color:var(--capa);background:color-mix(in srgb,var(--capa) 12%,white)}
+.biblioteca .cut{display:block}
+.datos-persona,.destino,.pistas-audio,.audicion{display:grid;gap:17px;min-width:0;grid-template-columns:minmax(0,1fr)}
+#espacio .destino h2{margin-bottom:0}
+.nombre-color{display:grid;grid-template-columns:minmax(0,1fr) 108px;gap:16px}
+#espacio #color{height:43px;padding:4px}
+.destino canvas,.salida video{width:100%;border-radius:10px;display:block;aspect-ratio:16/9;background:#141728}
+.destino select,.audicion select{max-width:100%;text-overflow:ellipsis}
+.destino label,.audicion label{grid-template-columns:minmax(0,1fr)}
+.mezcla{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,6vw,90px)}
+.voz-local{border-left:3px solid var(--violet);padding:5px 14px}
+.pistas-audio h2:nth-of-type(2){margin-top:14px!important}
+#espacio .interruptor{display:flex;justify-content:space-between;padding:15px 0;border-top:1px solid var(--line);cursor:pointer}
+#espacio .interruptor input{width:20px;height:20px;accent-color:var(--violet);flex:none;cursor:pointer}
+.lectura{background:linear-gradient(135deg,#eeeaff,#f6f5ff);border-radius:14px;padding:clamp(18px,3vw,40px)}
+#espacio .lectura p{margin:20px 0 26px;font-size:19px;line-height:1.65;color:var(--dark)}
+.lectura>.primary svg{color:white}
+.registro{grid-template-columns:minmax(165px,19%) minmax(0,1fr) minmax(230px,30%)}
+.versiones button small{margin-left:auto}
+#detalle-version{background:white;border-radius:12px;border:1px solid var(--line);padding:22px;overflow-wrap:anywhere}
+#detalle-version h3{margin:0 0 3px;font-size:22px}
+#detalle-version p{margin:10px 0 12px}
+.texto-version{margin-top:20px}
+.texto-version strong,.salida{display:block;border-top:1px solid var(--line);padding-top:16px}
+.salida{display:grid;gap:10px;margin-bottom:22px}
+.registro a{font-weight:600;text-decoration:none;font-size:14px}
+.registro a:hover{text-decoration:underline}
+@media(min-width:851px){
+ .layout:has(#espacio:not([hidden]))>nav{position:sticky;top:0;height:calc(100dvh - var(--top));overflow:auto}
+}
+@media(max-width:1050px){
+ .reparto,.registro{grid-template-columns:190px minmax(0,1fr)}
+ .destino,.exportaciones{grid-column:2}
+ .destino canvas{max-width:300px}
+}
+@media(max-width:850px){
+ #espacio{padding-top:0}
+ #espacio h1{font-size:24px}
+ .titulo-vista{margin-bottom:16px;padding-bottom:14px}
+ .escritura,.reparto,.mezcla,.registro{grid-template-columns:minmax(0,1fr)}
+ .destino,.exportaciones{grid-column:auto}
+ .indice-guion,.biblioteca,.versiones{position:static;max-height:180px}
+ .indice-guion>div,.versiones>div{display:flex;overflow:auto;gap:5px;align-items:center}
+ .indice-guion strong{margin:0 5px;min-width:120px}
+ .indice-guion button,.versiones button{width:auto;white-space:nowrap;max-width:240px;flex:none}
+ #espacio aside h2{margin-bottom:8px}
+ .registro .exportaciones{border-top:1px solid var(--line);padding-top:18px}
+ #espacio input,#espacio select,#espacio textarea{font-size:16px}
+ .nombre-color{grid-template-columns:minmax(0,1fr) 95px;gap:8px}
+ .datos-persona .acciones{margin:0}
+ .datos-persona button{padding:8px 10px}
+}

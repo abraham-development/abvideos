@@ -1,3 +1,4 @@
+@import url('/secciones.css');
 *{box-sizing:border-box}
 :root{--violet:#6845ec;--dark:#1c1d2b;--muted:#686b7e;--line:#e3e4ec;--pale:#f0ecff;--accent:#6040da;--side:92px;--top:72px;--gap:clamp(20px,2vw,34px);font:15px/1.45 "Segoe UI",system-ui,sans-serif;color:var(--dark);background:#f7f8fb}
 body,h1,h2,h3,p{margin:0}

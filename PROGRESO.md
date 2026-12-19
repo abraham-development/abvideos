@@ -1,5 +1,7 @@
 # ABVideos · Traspaso de desarrollo
 
+**18/12/2026 · Secciones del estudio.** [ADR 016](docs/decisions/016-secciones-estudio.md). Guion, Personajes, Audio e Historial tienen vista propia y enlaces por sección. Pasaron 48 pruebas unitarias y los recorridos de secciones y agente. El servidor del puerto 4173 se actualizó. Se conservan los documentos de preproducción anteriores sin confirmar. Sin llamadas a proveedores.
+
 **18 de diciembre de 2026 · Rama main · Portada con tarjetas y selección automática sobre c9db00d**
 
 Implementado el [plan de tarjetas](docs/product/PLANTILLAS_AGENTE.md) y documentado en la [ADR 015](docs/decisions/015-portada-plantillas.md). La plantilla manual prevalece y quitar la etiqueta activa las reglas locales. El agente pregunta si detecta una idea ambigua. La selección es heurística. La historia bíblica ya admite 2800 caracteres con un título abreviado. Las dos muestras están en .tools/estudio/muestras/ y se regeneran siguiendo la ADR.

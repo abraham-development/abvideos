@@ -22,6 +22,8 @@ for(const ruta of ['/admin.html','/admin.js','/admin.css','/tarifas.js','/cuenta
  '/agente.js','/agente.css','/plantillas.js','/produccion.js'])rutas.add(ruta)
 const paginas={'/':'/index.html','/admin':'/admin.html','/cuenta':'/cuenta.html'}
 rutas.add('/portada.js')
+rutas.add('/secciones.js')
+rutas.add('/secciones.css')
 const muestras=resolve(publicDir,'../../../.tools/estudio/muestras')
 const worker=fileURLToPath(new URL('./medios.mjs',import.meta.url))
 const host='127.0.0.1'

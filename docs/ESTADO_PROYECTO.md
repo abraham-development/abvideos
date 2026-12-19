@@ -1,5 +1,7 @@
 # Estado al 18 de diciembre de 2026
 
+[Guion, Personajes, Audio e Historial](decisions/016-secciones-estudio.md) ya ocupan el área principal del estudio y permiten volver a la vista desde su enlace. Se mantienen los diálogos de acciones puntuales.
+
 Para retomar el desarrollo, consulta el [traspaso de la última sesión](../PROGRESO.md) y el [mapa del repositorio](../AGENTS.md).
 
 La [portada del agente](decisions/015-portada-plantillas.md) ofrece dos muestras locales con reproducción manual, selección de plantilla y una pregunta de aclaración cuando las reglas locales detectan ambigüedad. Sin consumo de proveedores.

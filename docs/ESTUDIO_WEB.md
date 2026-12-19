@@ -1,5 +1,11 @@
 # Estudio web local de ABVideos
 
+## Secciones del proyecto
+
+Abre [Guion](http://127.0.0.1:4173/#guion) para escribir desde el índice de escenas. [Personajes](http://127.0.0.1:4173/#personajes) permite editar y asignar fichas sin salir de la página. En [Audio](http://127.0.0.1:4173/#audio) selecciona la escena para escuchar el ritmo. En [Historial](http://127.0.0.1:4173/#historial) elige la versión para revisar su texto antes de restaurarla. Las exportaciones listas se pueden ver y descargar en la página.
+
+Guion y Audio se guardan automáticamente. En Personajes guarda o descarta la ficha pendiente. Los enlaces abren el proyecto activo en este navegador. Ver [ADR 016](decisions/016-secciones-estudio.md).
+
 Paso 3 del laboratorio, 18 de diciembre de 2026. Permite probar el recorrido desde un texto hasta un MP4 en una computadora de confianza. La historia, las ilustraciones y el sonido se procesan en el equipo. Los créditos son ficticios.
 
 ## Elegir una plantilla

@@ -1,3 +1,4 @@
+import {crearSecciones} from './secciones.js'
 import {icon} from './iconos.js'
 import {fondos,descripciones,escenografia,aspecto,separar,estimar} from './modelo.js'
 import {cotizarPlan} from './tarifas.js'
@@ -171,29 +172,54 @@ function elegir(i){
 }
 function montar(p,i=0){
  parar()
- if(proyecto?.proyecto!==p.proyecto)agenteVista.olvidar()
+ const inicial=!proyecto
+ const distinto=proyecto?.proyecto!==p.proyecto
+ if(distinto)agenteVista.olvidar()
  proyecto=p;indice=i;tiempo=0;guardado=cambios=0
  document.title=proyecto.titulo+' · ABVideos'
  $('#title span').textContent=proyecto.titulo
  estadoGuardado('Guardado')
  sincronizar();tablero();elegir(i)
  localStorage.setItem('abvideos.proyecto',p.proyecto)
- if(!el('agente').hidden)ejecutar(agenteVista.mostrar)
+ if(distinto)ejecutar(()=>seccion(inicial?desdeURL():'escenas'))
+ else if(!el('agente').hidden)ejecutar(agenteVista.mostrar)
+ else if(!el('espacio').hidden)secciones.mostrar(pagina)
 }
-// El agente y el editor manual trabajan sobre el mismo proyecto. Solo cambia la vista.
-async function seccion(nombre){
+let pagina='escenas'
+const paginas=['agente','escenas','guion','personajes','audio','historial']
+const desdeURL=()=>paginas.includes(location.hash.slice(1))?location.hash.slice(1):'escenas'
+const secciones=crearSecciones({el,boton,esc,opcion,campo,pad,reloj,api,ejecutar,elegir,dibujar,modificar,
+ proyecto:()=>proyecto,indice:()=>indice,salidas:()=>inicio.salidas.filter(x=>x.proyecto===proyecto.proyecto)})
+async function seccion(nombre,id){
+ if(modal.open)cerrar()
+ parar()
+ pagina=nombre
+ if(desdeURL()!==nombre)history.pushState(null,'','#'+nombre)
  const agente=nombre==='agente'
  if(!agente)el('agente').querySelectorAll('video').forEach(v=>v.pause())
- if(agente)parar()
  el('agente').hidden=!agente
- $('.editor').hidden=agente
- el('board').hidden=agente
- for(const b of $$('nav [data-do=agente],nav [data-do=escenas]')){
+ $('.editor').hidden=nombre!=='escenas'
+ el('board').hidden=nombre!=='escenas'
+ secciones.mostrar(nombre,id)
+ if(nombre==='escenas'){tablero();panel()}
+ for(const b of $$('nav [data-do]')){
   if(b.dataset.do===nombre)b.setAttribute('aria-current','page')
   else b.removeAttribute('aria-current')
  }
+ window.scrollTo(0,0)
  if(agente)await agenteVista.mostrar()
 }
+window.addEventListener('hashchange',()=>ejecutar(async()=>{
+ if(!proyecto||desdeURL()===pagina)return
+ try{
+  if(secciones.pendiente())throw Error('Guarda o descarta los cambios de la ficha antes de continuar.')
+  await guardar()
+  await seccion(desdeURL())
+ }catch(e){
+  history.replaceState(null,'','#'+pagina)
+  throw e
+ }
+}))
 async function cambio(i=indice){
  modificar()
  await guardar()
@@ -202,7 +228,7 @@ async function cambio(i=indice){
 el('story').oninput=e=>{escena().frases=separar(e.target.value);modificar()}
 el('description').oninput=e=>{escena().descripcion=e.target.value;modificar()}
 el('actor').onchange=e=>ejecutar(async()=>{
- if(e.target.value==='nuevo'){e.target.value=plano(escena()).personaje;return ficha('')}
+ if(e.target.value==='nuevo'){e.target.value=plano(escena()).personaje;await guardar();return seccion('personajes','')}
  plano(escena()).personaje=e.target.value
  if(e.target.value && !['dunas','alba','noche','camino'].includes(plano(escena()).fondo))plano(escena()).fondo='camino'
  await cambio()
@@ -217,6 +243,8 @@ function parar(){
  turno++;audioEnCurso++
  el('lienzo').classList.remove('animado')
  for(const a of [voice,movie,sample])a.pause()
+ el('espacio').querySelectorAll('video').forEach(v=>v.pause())
+ if(el('oir-prueba'))el('oir-prueba').innerHTML=icon('play',15)+'Escuchar'
  el('listen').innerHTML=icon('play',14)+'Escuchar'
  el('caption').hidden=true
  controles(false)
@@ -242,12 +270,14 @@ async function escuchar(){
  if(!sample.paused){parar();return}
  parar()
  const key=++audioEnCurso
- el('listen').textContent='Preparando…'
+ const control=el('oir-prueba')||el('listen')
+ control.textContent='Preparando…'
  try{
   await cargarVoz(sample)
   if(audioEnCurso!==key)return
+  sample.muted=pagina==='audio'?false:mudo
   await sample.play()
-  el('listen').innerHTML=icon('pausa',14)+'Detener'
+  control.innerHTML=icon('pausa',14)+'Detener'
  }catch(e){parar();throw e}
 }
 sample.onended=parar
@@ -296,6 +326,7 @@ el('seek').oninput=e=>{
 
 async function proyectos(){
  inicio=await api('inicio')
+ if(pagina==='historial')secciones.actualizarSalidas()
  const lista=activos().toReversed()
  abrir('proyectos','Mis proyectos',`<div class="row"><p>${lista.length} proyectos en este equipo</p>${boton('nuevo','Nuevo proyecto','primary','mas')}</div>`+
  lista.map(p=>`<button data-do="abrir" data-id="${p.proyecto}" class="item ${p.proyecto===proyecto.proyecto?'current':''}">
@@ -321,48 +352,10 @@ function nuevo(){
  }
  el('titulo').focus()
 }
-function guion(){
- let anterior
- abrir('guion','Editor de guion',`<p>Escribe la narración y el título de cada ${agrupado()?'clip. Los clips se agrupan por escena':'escena'}. Puedes cambiar su orden desde las opciones.</p>`+
-  proyecto.escenas.map((s,i)=>{
-   const g=grupo(s),cabeza=g&&g!==anterior?`<h3>${codigo(g.id)} · ${esc(g.titulo)}</h3>`:''
-   anterior=g
-   return `${cabeza}<section class="script">${campo('n'+i,g?'Clip '+codigo(s.id):'Escena '+pad(i+1),plano(s).nombre)}
-  <textarea rows="3" id="s${i}" aria-label="Narración ${g?codigo(s.id):i+1}">${esc(s.frases.join('\n'))}</textarea></section>`
-  }).join('')+
-  '<div class="acciones">'+boton('aplicarGuion','Guardar guion','primary','check')+'</div>',true)
-}
-function personajes(){
- abrir('personajes','Biblioteca de personajes',`<p>Asigna un personaje por escena. La ilustración local usa el color de su capa y conserva su ficha en el proyecto.</p>
- ${meta().personajes.map(p=>`<div class="item"><span class="swatch" style="background:${p.color}"></span>
- <div class="cut"><strong>${esc(p.nombre)}</strong><small>${esc(p.descripcion)}</small></div>
- ${boton('ficha','Editar','link','editar',p.id)}${boton('asignar',plano(escena()).personaje===p.id?'Asignado':'Usar aquí','tint','',p.id)}</div>`).join('')}
- <div class="acciones">${boton('ficha','Crear personaje','primary','mas')}</div>`)
-}
-function ficha(id){
- const p=meta().personajes.find(p=>p.id===id)
- abrir('ficha',p?'Editar personaje':'Crear personaje',`
-  ${campo('persona','Nombre',p?.nombre,42)}
-  <label>Descripción fija<textarea id="bio" rows="4" maxlength="900" placeholder="Rasgos físicos. Para los prompts, escríbela en inglés">${esc(p?.descripcion)}</textarea></label>
-  <label>Vestuario<input id="vestuario" maxlength="500" value="${esc(p?.vestuario)}" placeholder="A faded red wool cape over a linen dress"></label>
-  <label>Voz<input id="voz-persona" maxlength="300" value="${esc(p?.voz)}" placeholder="A clear, curious girl voice, soft Andean accent"></label>
-  <label>Color de la capa<input type="color" id="color" value="${p?.color||'#c72d22'}"></label>
-  <p>Las vistas con personaje son Las dunas, El camino, El amanecer y Medianoche. En otras escenas, al asignarlo se aplicará El camino.</p>
-  <div class="acciones">${boton('personajes','Volver')}${boton('guardarPersona',p?'Guardar cambios':'Crear y asignar','primary','check',id)}</div>`)
-}
 function asignar(id){
  const a=plano(escena())
  a.personaje=id
  if(!['dunas','camino','alba','noche'].includes(a.fondo))a.fondo='camino'
-}
-function audioPanel(){
- abrir('audio','Audio y subtítulos',`
- <div class="item">${icon('micro')}<div><strong>Narración en español</strong><small>Voz local de Windows · Helena (España)</small></div></div>
- <label>Ritmo de lectura<select id="ritmo">${['Pausado','Normal','Ágil','Rápido'].map((k,i)=>opcion(i-2,k,meta().ritmo)).join('')}</select></label>
- <label><input type="checkbox" id="musica" ${meta().musica?'checked':''}>Incluir música original en el MP4</label>
- <label><input type="checkbox" id="subtitulos" ${meta().subtitulos?'checked':''}>Mostrar subtítulos en el video</label>
- <p>La vista previa del borrador reproduce solo la voz. La mezcla final se aplica al exportar.</p>
- <div class="acciones">${boton('guardarAudio','Guardar ajustes','primary','check')}</div>`)
 }
 function regenerar(){
  seleccion={...plano(escena())}
@@ -404,15 +397,6 @@ function creditos(){
  abrir('creditos','Créditos del estudio',`<div class="budget">${['inicial','disponible','reservado','consumido'].map(k=>`<div class="row"><span>${k[0].toUpperCase()+k.slice(1)}</span><strong>${s[k]}</strong></div>`).join('')}</div>
  <p>Los créditos de esta prueba son ficticios y compartidos por todos tus proyectos. No se realizan cobros.</p>
  ${boton('historial','Ver historial del proyecto','secondary','historial')}`)
-}
-function historial(){
- const salidas=inicio.salidas.filter(x=>x.proyecto===proyecto.proyecto)
- abrir('historial','Historial del proyecto',`
- <h3>Exportaciones</h3>
- ${salidas.length?salidas.map(r=>`<div class="item"><div class="cut"><strong>Versión ${r.revision} · ${esc(r.estado)}</strong><small>${r.costo} créditos simulados · ${r.reusados} recursos reutilizados</small></div>${boton('progreso','Ver','secondary','der',r.trabajo)}</div>`).join(''):'<p>Todavía no hay exportaciones.</p>'}
- <h3>Versiones guardadas</h3>
- <p>Restaurar crea una copia nueva y conserva el historial.</p>
- ${Array.from({length:proyecto.revision},(_,i)=>`<div class="row"><span>Versión ${proyecto.revision-i}</span>${i?boton('restaurar','Restaurar','secondary','historial',proyecto.revision-i):'<small>Actual</small>'}</div>`).join('')}`)
 }
 async function revisarIA(){
  const plan=await api('plan-ia',version())
@@ -575,12 +559,15 @@ const acciones={
   const p=await api('abrir',{proyecto:proyecto.proyecto})
   montar(p,Math.min(indice,p.escenas.length-1))
  },
- cerrar,guardar,proyectos,nuevo,guion,personajes,ficha,audio:audioPanel,opciones,regenerar,agregar,creditos,historial,exportar,play,escuchar,
+ cerrar,guardar,proyectos,nuevo,opciones,regenerar,agregar,creditos,exportar,play,escuchar,
+ guion:()=>seccion('guion'),personajes:()=>seccion('personajes'),audio:()=>seccion('audio'),
+ historial:()=>seccion('historial'),ficha:id=>seccion('personajes',id),
+ cancelarFicha:id=>seccion('personajes',id||undefined),
  admin(){location.assign('/admin')},
  ...agenteVista.acciones,
  agente:()=>seccion('agente'),
  direccion:()=>agenteVista.editarClip(escena().id),
- async escenas(){cerrar();await seccion('escenas');el('board').scrollIntoView({block:'nearest'})},
+ escenas:()=>seccion('escenas'),
  elegir:id=>elegir(+id),prev:()=>elegir(indice-1),next:()=>elegir(indice+1),
  mute(){
   mudo=!mudo
@@ -597,13 +584,9 @@ const acciones={
   if(tipo==='agente')await seccion('agente')
   else if(modo==='ia')await revisarIA()
  },
- aplicarGuion:()=>guardarEdicion(p=>p.escenas.forEach((s,i)=>{
-  const nuevo=el('s'+i).value.trim()
-  if(nuevo!==s.frases.join('\n'))s.frases=separar(nuevo)
-  p.contexto.planos[s.id].nombre=el('n'+i).value
- })),
- guardarAudio:()=>guardarEdicion(p=>Object.assign(p.contexto,{ritmo:+el('ritmo').value,musica:el('musica').checked,subtitulos:el('subtitulos').checked})),
- async asignar(id){asignar(id);cerrar();await cambio()},
+ aplicarGuion:()=>notificar('Guion guardado'),
+ guardarAudio:()=>notificar('Ajustes guardados'),
+ async asignar(id){asignar(id);await cambio();secciones.mostrar('personajes',id)},
  async guardarPersona(id){
   const persona={nombre:el('persona').value.trim(),descripcion:el('bio').value.trim(),color:el('color').value,id:id||crypto.randomUUID()}
   for(const [k,campo] of [['vestuario','vestuario'],['voz','voz-persona']])if(el(campo).value.trim())persona[k]=el(campo).value.trim()
@@ -617,6 +600,7 @@ const acciones={
     if(!['dunas','camino','alba','noche'].includes(a.fondo))a.fondo='camino'
    }
   })
+  secciones.mostrar('personajes',persona.id)
  },
  fondo(id){seleccion.fondo=id;variantes()},
  variar(){seleccion.semilla=(seleccion.semilla+1)%100000;variantes()},
@@ -669,6 +653,10 @@ document.addEventListener('click',e=>{
  if(!b||b.disabled||!proyecto)return
  const action=b.dataset.do
  ejecutar(async()=>{
+  if(secciones.pendiente()&&!['guardarPersona','cancelarFicha','cerrar','ayuda'].includes(action)){
+   notificar('Guarda o descarta los cambios de la ficha antes de continuar.')
+   return
+  }
   if(el('error'))el('error').hidden=true
   b.disabled=true
   try{
@@ -677,16 +665,16 @@ document.addEventListener('click',e=>{
   }finally{b.disabled=false}
  })
 })
-window.addEventListener('beforeunload',e=>{if(guardado!==cambios){e.preventDefault();e.returnValue=true}})
+window.addEventListener('beforeunload',e=>{if(guardado!==cambios||secciones.pendiente()){e.preventDefault();e.returnValue=true}})
 document.addEventListener('keydown',e=>{
- if(e.code==='Space'&&e.target===document.body&&!modal.open){
+ if(pagina==='escenas'&&e.code==='Space'&&e.target===document.body&&!modal.open){
   e.preventDefault();ejecutar(async()=>{await guardar();await play()})
  }
 })
 ejecutar(async()=>{
  await refrescar()
  const pedido=new URLSearchParams(location.search)
- if(location.search)history.replaceState(null,'','/')
+ if(location.search)history.replaceState(null,'','/'+location.hash)
  const elegido=[pedido.get('proyecto'),localStorage.getItem('abvideos.proyecto')]
  const id=elegido.map(x=>inicio.proyectos.find(p=>p.proyecto===x)).find(p=>p&&(!p.archivado||p.proyecto===elegido[0]))?.proyecto||activos()[0].proyecto
  montar(await api('abrir',{proyecto:id}))

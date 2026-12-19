@@ -8,6 +8,8 @@
 
 ## Dónde va cada cosa
 
+Las vistas de Guion, Personajes, Audio e Historial comparten [secciones.js](prototypes/estudio/public/secciones.js) y [secciones.css](prototypes/estudio/public/secciones.css). [ADR 016](docs/decisions/016-secciones-estudio.md) documenta la navegación y las pruebas.
+
 |Si trabajas en…|Punto de entrada y responsabilidad|
 |---|---|
 |Objetivo y alcance|[README](README.md), [PRD](docs/product/PRD.md), [MVP](docs/product/MVP.md) y [plan por pasos](docs/PLAN_IMPLEMENTACION.md).|
