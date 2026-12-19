@@ -144,6 +144,12 @@ function podar(m){
  })
 }
 function finalPista(p){return Math.max(0,...p.clips.map(fin))}
+// Deja visible solo [desde, hasta) del clip, sin moverlo de su lugar en el montaje.
+function acortar(c,desde,hasta){
+ if(c.recurso===undefined)return Object.assign(c,{posicion:desde,duracion:hasta-desde})
+ const entrada=c.entrada+desde-c.posicion
+ return Object.assign(c,{entrada,salida:entrada+hasta-desde,posicion:desde})
+}
 
 const operaciones={
  dividir(m,{clip,cuadro},ctx){
@@ -281,6 +287,65 @@ const operaciones={
   m.transiciones.push({id,pista:destino,a,b,tipo:efecto,duracion:dur})
   return [id]
  },
+ // Trae de un montaje anterior (ctx.origen) todo el montaje, o solo [inicio, fin) de algunas pistas.
+ // Fuera del tramo y en las demás pistas nada cambia. Los clips que el tramo corta pierden su vínculo
+ // para no arrastrar al moverlos partes que ya no les corresponden.
+ restaurar(m,{inicio,fin:final,pistas},ctx){
+  const o=ctx.origen??montajeVacio()
+  if(inicio===undefined&&final===undefined&&pistas===undefined){
+   Object.assign(m,structuredClone(o))
+   return []
+  }
+  const a=inicio??0,z=final??Math.max(duracion(m),duracion(o))
+  exigir(entero(a)&&entero(z,1)&&z>a,'Intervalo inválido.')
+  const ids=pistas??[...new Set([...m.pistas,...o.pistas].map(p=>p.id))]
+  exigir(Array.isArray(ids)&&ids.length,'Elige al menos una pista.')
+  const nuevos=[],mapa=new Map(),enteros=new Set(),tocados=[]
+  for(const id of ids){
+   const vieja=o.pistas.find(p=>p.id===id)
+   let actual=m.pistas.find(p=>p.id===id)
+   exigir(actual||vieja,'Pista inexistente.')
+   if(!actual){
+    exigir(m.pistas.length<limitesMontaje.pistas,'No hay espacio para otra pista.')
+    actual={id,tipo:vieja.tipo,nombre:vieja.nombre,clips:[]}
+    m.pistas.push(actual)
+   }
+   exigir(!vieja||vieja.tipo===actual.tipo,`La pista ${actual.nombre} cambió de tipo y no se puede restaurar.`)
+   // Vaciar el tramo en el montaje actual.
+   const quedan=[]
+   for(const c of actual.clips){
+    if(fin(c)<=a||c.posicion>=z){quedan.push(c);continue}
+    tocados.push(c.id)
+    if(c.posicion<a)quedan.push(acortar({...c},c.posicion,a))
+    if(fin(c)>z){
+     const derecha=acortar({...c,id:ctx.id()},z,fin(c))
+     quedan.push(derecha)
+     nuevos.push(derecha.id)
+     for(const t of m.transiciones)if(t.a===c.id)t.a=derecha.id
+    }
+   }
+   actual.clips=quedan
+   // Copiar el tramo del montaje anterior.
+   for(const c of vieja?.clips??[]){
+    if(fin(c)<=a||c.posicion>=z)continue
+    const copia=acortar({...c,id:ctx.id()},Math.max(c.posicion,a),Math.min(fin(c),z))
+    if(c.posicion>=a&&fin(c)<=z)enteros.add(c.id)
+    mapa.set(c.id,copia.id)
+    actual.clips.push(copia)
+    nuevos.push(copia.id)
+   }
+  }
+  quitarDeVinculos(m,tocados)
+  for(const v of o.vinculos){
+   const restaurados=v.clips.filter(id=>mapa.has(id)).map(id=>mapa.get(id))
+   if(restaurados.length>1)m.vinculos.push({id:ctx.id(),clips:restaurados})
+  }
+  for(const t of o.transiciones){
+   const usa=[t.a,t.b].filter(Boolean)
+   if(usa.every(id=>enteros.has(id)))m.transiciones.push({...t,id:ctx.id(),a:t.a&&mapa.get(t.a),b:t.b&&mapa.get(t.b)})
+  }
+  return nuevos
+ },
  quitarTransicion(m,{transicion}){
   exigir(m.transiciones.some(t=>t.id===transicion),'Transición inexistente.')
   m.transiciones=m.transiciones.filter(t=>t.id!==transicion)
@@ -386,10 +451,11 @@ export function miniaturasEn(m,recursos,cada=2*fps,cuadrosPorMiniatura=2*fps){
 }
 
 // recursos: Map id → {tipo, datos}. id: generador de identificadores (para pruebas).
-export function operar(montaje,op,{recursos=null,id=nuevoId}={}){
+// origen: montaje de una versión anterior, solo para «restaurar».
+export function operar(montaje,op,{recursos=null,id=nuevoId,origen=null}={}){
  exigir(op&&Object.hasOwn(operaciones,op.tipo),'Operación de montaje desconocida.')
  const m=structuredClone(montaje??montajeVacio())
- const clips=operaciones[op.tipo](m,op,{recursos,id})
+ const clips=operaciones[op.tipo](m,op,{recursos,id,origen})
  podar(m)
  return {montaje:normalizarMontaje(m,recursos),clips}
 }

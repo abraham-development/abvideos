@@ -39,7 +39,7 @@ function siguienteRonda(e){
  }
  const f=e.ficha=armarFicha(e.plantilla,e.respuestas)
  e.fase='ficha'
- decir(e,'agente',`Esta es la ficha: ${f.minutos} min, es decir, ${f.segundos} s. Con clips de hasta ${f.clipMax} s son ${clips(f.clips)} de ${f.tomas} tomas cada uno. Revisa el costo estimado. Al confirmar organizaré las escenas y los clips en este proyecto. La versión actual quedará en Historial.`)
+ decir(e,'agente',`Esta es la ficha: ${f.minutos} min, es decir, ${f.segundos} s. Con clips de hasta ${f.clipMax} s son ${clips(f.clips)} de ${f.tomas} tomas cada uno. Revisa el costo estimado. Al confirmar organizaré las escenas y los clips en este proyecto. La versión actual quedará en Versiones y exportaciones del Editor.`)
 }
 
 export const agenteSimulado={

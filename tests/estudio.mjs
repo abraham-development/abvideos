@@ -211,6 +211,7 @@ try{
  }
  assert.notEqual(antes[1].audioHash,despues[1].audioHash)
  await click('cerrar')
+ await click('editor','nav ')
  await click('historial')
  await page.locator('[data-version]').nth(1).click()
  await click('restaurar')

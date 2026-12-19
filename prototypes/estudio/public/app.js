@@ -1,4 +1,5 @@
 import {crearSecciones} from './secciones.js'
+import {crearEditor} from './editor-video.js'
 import {conectarEstudio} from './conexion.js'
 import {icon} from './iconos.js'
 import {fondos,descripciones,escenografia,aspecto,separar,estimar} from './modelo.js'
@@ -188,9 +189,12 @@ function montar(p,i=0){
  else if(!el('espacio').hidden)secciones.mostrar(pagina)
 }
 let pagina='escenas'
-const paginas=['agente','escenas','guion','personajes','audio','historial']
+const paginas=['agente','escenas','guion','personajes','audio','editor','historial']
 const desdeURL=()=>paginas.includes(location.hash.slice(1))?location.hash.slice(1):'escenas'
+const editorVista=crearEditor({el,esc,boton,api,ejecutar,notificar,abrir,cerrar,guardar,montar,
+ seccion:n=>seccion(n),proyecto:()=>proyecto,indice:()=>indice})
 const secciones=crearSecciones({el,boton,esc,opcion,campo,pad,reloj,api,ejecutar,elegir,dibujar,modificar,
+ vistas:{editor:(id,raiz)=>editorVista.vista(raiz)},
  proyecto:()=>proyecto,indice:()=>indice,salidas:()=>inicio.salidas.filter(x=>x.proyecto===proyecto.proyecto)})
 async function seccion(nombre,id){
  if(modal.open)cerrar()
@@ -204,8 +208,10 @@ async function seccion(nombre,id){
  el('board').hidden=nombre!=='escenas'
  secciones.mostrar(nombre,id)
  if(nombre==='escenas'){tablero();panel()}
+ // Versiones y exportaciones pertenece al Editor.
+ const destacado=nombre==='historial'?'editor':nombre
  for(const b of $$('nav [data-do]')){
-  if(b.dataset.do===nombre)b.setAttribute('aria-current','page')
+  if(b.dataset.do===destacado)b.setAttribute('aria-current','page')
   else b.removeAttribute('aria-current')
  }
  window.scrollTo(0,0)
@@ -338,18 +344,19 @@ async function proyectos(){
 const pistas={
  agente:'El agente te entrevista, propone ideas y organiza escenas, clips y tomas en este proyecto. Puedes seguir a mano cuando quieras.',
  guion:'Separa las escenas con una línea en blanco. Hasta 2800 caracteres.',
- idea:'La plantilla local crea tres escenas editables a partir de una idea breve. No utiliza IA.'
+ idea:'La plantilla local crea tres escenas editables a partir de una idea breve. No utiliza IA.',
+ video:'Abre el Editor para importar tus videos, imágenes, audio y subtítulos y montarlos por pistas.'
 }
 function nuevo(){
  abrir('nuevo','Nuevo proyecto',`${campo('titulo','Nombre del proyecto','','90')}
- <label>¿Cómo quieres empezar?<select id="tipo"><option value="agente">Con el agente director</option><option value="guion">Usar mi guion</option><option value="idea">Partir de una idea</option></select></label>
+ <label>¿Cómo quieres empezar?<select id="tipo"><option value="agente">Con el agente director</option><option value="guion">Usar mi guion</option><option value="idea">Partir de una idea</option><option value="video">Editar mis videos</option></select></label>
  <label id="campo-guion" hidden><span id="etiqueta">Guion</span><textarea id="guion" rows="6" maxlength="2800" placeholder="Escribe o pega tu historia en español"></textarea></label>
  <p id="pista">${pistas.agente}</p>
  <div class="acciones">${boton('proyectos','Volver')}<span id="con-ia" hidden>${boton('crearIA','Crear y revisar plan de IA')}</span>${boton('crear','Crear proyecto','primary','mas')}</div>`)
  el('tipo').onchange=()=>{
   const tipo=el('tipo').value
   el('etiqueta').textContent=tipo==='idea'?'Idea':'Guion'
-  el('campo-guion').hidden=el('con-ia').hidden=tipo==='agente'
+  el('campo-guion').hidden=el('con-ia').hidden=tipo==='agente'||tipo==='video'
   el('pista').textContent=pistas[tipo]
  }
  el('titulo').focus()
@@ -583,6 +590,7 @@ const acciones={
  cancelarFicha:id=>seccion('personajes',id||undefined),
  admin(){location.assign('/admin')},
  ...agenteVista.acciones,
+ ...editorVista.acciones,
  agente:()=>seccion('agente'),
  direccion:()=>agenteVista.editarClip(escena().id),
  escenas:()=>seccion('escenas'),
@@ -600,6 +608,7 @@ const acciones={
   const p=await api('crear',{titulo:el('titulo').value,guion:el('guion').value,tipo})
   cerrar();montar(p);await refrescar()
   if(tipo==='agente')await seccion('agente')
+  else if(tipo==='video')await seccion('editor')
   else if(modo==='ia')await revisarIA()
  },
  aplicarGuion:()=>notificar('Guion guardado'),
@@ -661,7 +670,8 @@ const acciones={
  async cancelar(id){await api('cancelar',{trabajo:id});await refrescar();progreso(id)},
  ayuda(){abrir('ayuda','Ayuda del estudio',`<strong>Del guion al video</strong>
  <p>En Proyectos, crea un relato o pega tu guion. Edita las escenas, selecciona una ilustración y prueba la narración de Windows. El guardado es automático.</p>
- <p>En el storyboard, selecciona una escena y abre sus tres puntos para cambiar el orden o duplicarla. Puedes recuperar versiones en Historial.</p>
+ <p>En el storyboard, selecciona una escena y abre sus tres puntos para cambiar el orden o duplicarla.</p>
+ <p>En Editor puedes importar videos, imágenes, audio y subtítulos, cortar, mover y recortar clips, añadir transiciones, ver una vista previa de un tramo y exportar el montaje. En Versiones y exportaciones recuperas una versión anterior completa o solo un tramo.</p>
  <p>Exportar muestra el presupuesto simulado antes del montaje. Al finalizar tendrás un MP4 con movimiento y un archivo de subtítulos SRT.</p>
  <p>Este laboratorio local usa plantillas, ilustraciones programadas y créditos ficticios. No utiliza IA externa ni cobra dinero.</p>`)},
  cuenta(){location.assign('/cuenta')}
@@ -686,6 +696,8 @@ document.addEventListener('click',e=>{
 })
 window.addEventListener('beforeunload',e=>{if(guardado!==cambios||secciones.pendiente()){e.preventDefault();e.returnValue=true}})
 document.addEventListener('keydown',e=>{
+ const atajo=pagina==='editor'&&!modal.open&&editorVista.atajo(e)
+ if(atajo){e.preventDefault();ejecutar(()=>acciones[atajo]());return}
  if(pagina==='escenas'&&e.code==='Space'&&e.target===document.body&&!modal.open){
   e.preventDefault();ejecutar(async()=>{await guardar();await play()})
  }

@@ -1,5 +1,27 @@
 # ABVideos · Traspaso de desarrollo
 
+**19/12/2026 · Editor, fase 3 (vista y recuperación), sobre `adac817`.** El usuario aprobó continuar. Decisiones y límites en la [ADR 020](docs/decisions/020-vista-editor.md).
+
+- **Menú:** Editor reemplaza a Historial. Historial pasa a llamarse **Versiones y exportaciones** y se abre desde la cabecera del Editor. `#historial` sigue funcionando y marca Editor. Esa página suma los montajes exportados y **Restaurar solo el montaje**.
+- `public/editor-video.js` y `editor-video.css`:
+  - vista compacta con imagen grande, tira de miniaturas y selección con asas (arrastre, flechas de 1 s, Mayús + flecha de un cuadro, campos `mm:ss:cc`);
+  - pistas desplegables con bloques por clip y herramientas: dividir, mover, ajustar, eliminar, volumen, disolución, fundido, subtítulos y desvincular;
+  - importación múltiple, vista previa de la selección, exportación con avance, deshacer y rehacer (Ctrl+Z, Ctrl+Y), restauración por tramo y campo de instrucciones que conserva el texto.
+- `public/montaje.js`: operación `restaurar` (montaje completo, o un tramo de algunas pistas sin tocar el resto). `editor.mjs` la valida contra versiones del mismo proyecto.
+- `app.js`, `secciones.js` e `index.html`: menú, sección `editor`, opción **Editar mis videos** en Nuevo proyecto y atajos. Se actualizaron los textos de ayuda, del agente y de Mi cuenta que nombraban Historial.
+- Pruebas:
+  - `tests/editor-web.mjs` hace el recorrido de aceptación: enlace antiguo, importación, edición, música al 40 %, restauración solo de la imagen de 00:10 a 00:20 con la mezcla intacta tras recargar, deshacer y rehacer, vista previa, exportación, descarga, versiones y anchos de 1366, 390 y 320 px.
+  - `tests/editor.mjs` suma la prueba de `restaurar`.
+  - Se adaptaron `secciones-web`, `agente-web` y `estudio` al nuevo menú.
+  - Pasaron 62 pruebas unitarias y los recorridos de MCP de ABVideos, secciones, agente, cuenta, panel, producción en vivo, Editor y estudio con ensayo. Omitidas `tests/codex.mjs` y `tests/mcp.mjs`, porque no cambió MCP.
+- **Corregido durante la sesión:**
+  - Escribir un inicio posterior al fin se rechazaba: ahora el otro extremo se desplaza.
+  - La sombra de la selección oscurecía toda la página.
+  - El enlace de descarga del montaje no tenía nombre de archivo.
+- Sin generación, gastos ni servicios externos. Sigue activo en 4173 el proceso Node 12144 con código anterior a las fases 1 a 3: reiniciarlo para ver el Editor.
+
+**Siguiente acción verificable: fase 4 del Editor (instrucciones y control por MCP).** Requiere aprobación. Hay que interpretar en español instrucciones de montaje compatibles sobre la selección, preguntar si son ambiguas y explicar qué parte requiere generación. También hay que exponer por MCP la consulta del montaje, la selección, la edición, la vista previa, la recuperación y la exportación con la misma API, y mostrar los cambios en vivo. Prueba: la misma transición por la vista, por instrucción y por un cliente MCP sin selección previa, con resultados iguales desde la misma versión.
+
 **19/12/2026 · Editor, fase 2 (vista previa y exportación), sobre `9113167`.** El usuario aprobó continuar. Decisiones, API, mediciones y límites en la [ADR 019](docs/decisions/019-salida-montaje.md).
 
 - `public/montaje.js`: `planificarSalida` convierte el montaje en piezas de video, audio y subtítulos para cualquier intervalo. Las capas de video se superponen. La disolución se centra en el corte y, si no hay material, repite cuadros y avisa sin cambiar la duración. Hay fundidos a negro y huecos negros. `miniaturasEn` ubica cada miniatura en el montaje.

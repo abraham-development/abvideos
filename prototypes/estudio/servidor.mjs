@@ -29,6 +29,8 @@ rutas.add('/secciones.js')
 rutas.add('/secciones.css')
 rutas.add('/conexion.js')
 rutas.add('/montaje.js')
+rutas.add('/editor-video.js')
+rutas.add('/editor-video.css')
 const muestras=resolve(publicDir,'../../../.tools/estudio/muestras')
 const worker=fileURLToPath(new URL('./medios.mjs',import.meta.url))
 const host='127.0.0.1'

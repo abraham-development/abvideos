@@ -58,6 +58,8 @@
 .texto-version strong,.salida{display:block;border-top:1px solid var(--line);padding-top:16px}
 .salida{display:grid;gap:10px;margin-bottom:22px}
 .registro a{font-weight:600;text-decoration:none;font-size:14px}
+#espacio .exportaciones .separado{margin-top:26px}
+.acciones.izquierda{margin-left:0;flex-wrap:wrap;gap:8px}
 .registro a:hover{text-decoration:underline}
 @media(min-width:851px){
  .layout:has(#espacio:not([hidden]))>nav{position:sticky;top:0;height:calc(100dvh - var(--top));overflow:auto}

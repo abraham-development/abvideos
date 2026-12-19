@@ -150,13 +150,26 @@ export function crearSecciones(d){
   }
   muestra()
  }
+ // Versiones y exportaciones del Editor (antes Historial). El enlace #historial sigue llegando aquí.
  function historial(){
   const n=actual().revision,salidas=d.salidas()
-  raiz.innerHTML=cabecera('historial','Historial',`Versión actual · ${n}   /   ${salidas.length} ${salidas.length===1?'exportación':'exportaciones'}`)+
+  raiz.innerHTML=cabecera('historial','Versiones y exportaciones',`Versión actual · ${n}   /   ${salidas.length} ${salidas.length===1?'exportación de escenas':'exportaciones de escenas'}`,
+   boton('editor','Volver al Editor','secondary','izq'))+
    `<div class="registro"><aside class="versiones"><h2>Versiones guardadas</h2>
     <div>${Array.from({length:n},(_,i)=>`<button data-version="${n-i}">${icon('historial',16)}Versión ${n-i}${i?'':'<small>Actual</small>'}</button>`).join('')}</div></aside>
     <section><h2>Vista de la versión</h2><div id="detalle-version" aria-live="polite"></div></section>
-    <aside class="exportaciones"><h2>Exportaciones</h2><div id="lista-salidas"></div></aside></div>`
+    <aside class="exportaciones"><h2>Montajes del Editor</h2><div id="lista-montajes"><p>Cargando…</p></div>
+    <h2 class="separado">Exportaciones de escenas</h2><div id="lista-salidas"></div></aside></div>`
+  ejecutar(async()=>{
+   const lista=(await api('estado-montaje',{proyecto:actual().proyecto})).filter(t=>t.tipo==='exportacion')
+   const caja=el('lista-montajes')
+   if(!caja)return
+   caja.innerHTML=lista.map(t=>`<div class="salida"><strong>Versión ${t.revision} · ${t.estado==='listo'?'lista':esc(t.fase)}</strong>
+    ${t.estado==='listo'?`<small>${reloj(t.resumen.segundos)} · ${t.resumen.reutilizadas} de ${t.resumen.piezas} piezas reutilizadas</small>
+    <video controls preload="metadata" aria-label="Montaje de la versión ${t.revision}" src="${t.mp4}"></video>
+    <div class="row"><a download="montaje-version-${t.revision}.mp4" href="${t.mp4}">${icon('descarga',15)} MP4</a><a download="montaje-version-${t.revision}.srt" href="${t.srt}">Subtítulos SRT</a></div>`:`<small>${t.avance} %</small>`}</div>`).join('')||
+    '<p>Exporta el montaje desde el Editor para verlo y descargarlo aquí.</p>'
+  })
   const detalle=el('detalle-version')
   async function mostrar(numero){
    for(const b of raiz.querySelectorAll('[data-version]'))b.setAttribute('aria-pressed',String(+b.dataset.version===numero))
@@ -166,7 +179,8 @@ export function crearSecciones(d){
    if(+detalle.dataset.version!==numero||!detalle.isConnected)return
    const fecha=new Date(p.fecha).toLocaleString('es-PE',{dateStyle:'medium',timeStyle:'short'})
    detalle.innerHTML=`<h3>Versión ${numero}</h3><small>${esc(fecha)} · ${p.escenas.length} ${p.escenas.length===1?'escena':'escenas'}</small>
-    ${numero!==n?`<p>Restaurar conserva todas las versiones y crea una nueva.</p>${boton('restaurar','Restaurar esta versión','tint','historial',numero)}`:''}
+    ${numero!==n?`<p>Restaurar conserva todas las versiones y crea una nueva.</p><div class="acciones izquierda">${boton('restaurar','Restaurar esta versión','tint','historial',numero)}
+     ${boton('edRestaurarVersion','Restaurar solo el montaje','secondary','tijeras',numero)}</div>`:''}
     <div class="texto-version">${p.escenas.map((s,i)=>`<strong>${pad(i+1)} · ${esc(p.contexto.planos[s.id].nombre)}</strong><p>${esc(s.frases.join(' '))||'Sin narración'}</p>`).join('')}</div>`
   }
   for(const b of raiz.querySelectorAll('[data-version]'))b.onclick=()=>ejecutar(()=>mostrar(+b.dataset.version))
@@ -186,13 +200,13 @@ export function crearSecciones(d){
    cont.dataset.estados=contenido
   }
  }
- const vistas={guion,personajes,audio,historial}
+ const vistas={guion,personajes,audio,historial,...d.vistas}
  return {
   mostrar(nombre,id){
    pendiente=false
    raiz.hidden=!Object.hasOwn(vistas,nombre)
    if(raiz.hidden)raiz.replaceChildren()
-   else vistas[nombre](id)
+   else vistas[nombre](id,raiz)
   },
   actualizarSalidas,
   pendiente:()=>pendiente

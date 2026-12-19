@@ -40,7 +40,7 @@ try{
 
  await page.goto(url)
  await espera('.card')
- assert.deepEqual((await page.locator('nav button').allTextContents()).slice(0,6),['Agente','Escenas','Guion','Personajes','Audio','Historial'])
+ assert.deepEqual((await page.locator('nav button').allTextContents()).slice(0,6),['Agente','Escenas','Guion','Personajes','Audio','Editor'])
  await page.locator('nav [data-do="agente"]').click()
  await espera('#form-inicio')
  assert.equal(await page.locator('.portada h2').textContent(),'¿Qué video vamos a crear?')

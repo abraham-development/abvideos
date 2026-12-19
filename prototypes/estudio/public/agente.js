@@ -90,7 +90,7 @@ export function iniciarAgente(d){
   if(e.fase==='concepto')return `<fieldset><legend>Conceptos sugeridos</legend>${plantillas.general.conceptos.map((c,i)=>`<label class="opcion amplia"><input type="radio" name="concepto" value="${c.id}" ${i?'':'checked'}><span><strong>${esc(c.nombre)}</strong><small>${esc(c.detalle)}</small></span></label>`).join('')}</fieldset>
    <div class="acciones">${volver('entrevista','Volver')}<button class="primary" type="submit">${icon('check',17)}Elegir concepto</button></div>`
   const n=d.proyecto().escenas.length
-  if(e.fase==='ficha')return `<p class="nota">${n>1||d.proyecto().escenas[0].frases.length?`Al confirmar, los ${n} clips actuales se reemplazan por la estructura nueva. La versión actual queda en Historial.`:'Al confirmar, el agente crea las escenas y los clips en tu storyboard.'}</p>
+  if(e.fase==='ficha')return `<p class="nota">${n>1||d.proyecto().escenas[0].frases.length?`Al confirmar, los ${n} clips actuales se reemplazan por la estructura nueva. La versión actual queda en Versiones y exportaciones del Editor.`:'Al confirmar, el agente crea las escenas y los clips en tu storyboard.'}</p>
    <div class="acciones">${volver('entrevista','Cambiar respuestas')}<button type="button" class="primary" data-agente="confirmar">${icon('check',17)}Confirmar y organizar</button></div>`
   if(e.fase==='estructura')return `<div class="acciones">${volver('ficha','Volver a la ficha')}<button type="button" class="primary" data-agente="confirmar">${icon('check',17)}Aprobar estructura</button></div>`
   if(e.fase==='biblia')return `<p class="nota">Edita personajes en Personajes y los lugares, objetos y estilo en la pestaña Biblia.</p>

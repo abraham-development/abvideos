@@ -274,7 +274,12 @@ export function operacionesEditor({db,org,ses,salidas}){
   'montaje-desde-render':desdeRender,
   'editar-montaje':d=>{
    const p=vigente(d)
-   const {montaje,clips}=operar(p.contexto.montaje,d.operacion,{recursos:mapa(p.proyecto)})
+   let origen=null
+   if(d.operacion?.tipo==='restaurar'){
+    exigir(Number.isSafeInteger(d.operacion.revision)&&d.operacion.revision>0&&d.operacion.revision<=p.revision,'Versión inexistente.')
+    origen=ses.abrir(p.proyecto,d.operacion.revision).contexto?.montaje??null
+   }
+   const {montaje,clips}=operar(p.contexto.montaje,d.operacion,{recursos:mapa(p.proyecto),origen})
    return {proyecto:guardarMontaje(p,montaje),clips}
   },
   'plan-montaje':d=>{

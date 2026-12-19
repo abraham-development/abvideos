@@ -101,6 +101,35 @@ test('el montaje divide, mueve y recorta sin duplicar cuadros y conserva los ví
  assert.equal(largo(clip(m,v)),420)
 })
 
+test('restaurar trae solo la imagen de 00:10 a 00:20 y conserva la música editada después',()=>{
+ let {montaje:m,clips:[v,a]}=operar(montajeVacio(),{tipo:'agregar',recurso:'video-a'},ctx)
+ ;({montaje:m}=operar(m,{tipo:'agregar',recurso:'musica',posicion:0},ctx))
+ const musica=m.pistas.find(p=>p.id==='musica').clips[0].id
+ const r=operar(m,{tipo:'dividir',clip:v,cuadro:420},ctx)
+ const antes=r.montaje,[v2,a2]=r.clips
+ // Edición de la imagen: el tramo derecho pierde su imagen. Después se baja la música.
+ ;({montaje:m}=operar(antes,{tipo:'desvincular',clip:v2},ctx))
+ ;({montaje:m}=operar(m,{tipo:'eliminar',clip:v2},ctx))
+ ;({montaje:m}=operar(m,{tipo:'volumen',clip:musica,valor:.3},ctx))
+ const editado=m
+ ;({montaje:m}=operar(m,{tipo:'restaurar',inicio:300,fin:600,pistas:['video']},{...ctx,origen:antes}))
+ const video=m.pistas.find(p=>p.id==='video').clips
+ assert.deepEqual(video.map(c=>[c.posicion,c.entrada,c.salida]),[[0,0,300],[300,300,420],[420,420,600]],'Imagen continua del 0 al 20')
+ assert.equal(clip(m,musica).volumen,.3,'La música editada se conserva')
+ assert.deepEqual(m.pistas.find(p=>p.id==='original').clips,editado.pistas.find(p=>p.id==='original').clips,'El audio no cambia')
+ assert.ok(!m.vinculos.some(g=>g.clips.includes(v)),'El clip cortado por el tramo pierde su vínculo')
+ // Restaurar sin intervalo vuelve al montaje completo de la versión, para deshacer y rehacer.
+ assert.deepEqual(operar(m,{tipo:'restaurar'},{...ctx,origen:editado}).montaje,editado)
+ assert.deepEqual(operar(m,{tipo:'restaurar'},{...ctx,origen:null}).montaje,montajeVacio())
+ // Una transición entera dentro del tramo vuelve con sus clips.
+ const conTransicion=operar(antes,{tipo:'transicion',a:v,b:v2,efecto:'disolucion',duracion:30},ctx).montaje
+ const sinTransicion=operar(conTransicion,{tipo:'eliminar',clip:v2},ctx).montaje
+ const vuelta=operar(sinTransicion,{tipo:'restaurar',inicio:0,fin:600,pistas:['video']},{...ctx,origen:conTransicion}).montaje
+ assert.equal(vuelta.transiciones.length,1)
+ assert.equal(vuelta.pistas.find(p=>p.id==='video').clips.length,2)
+ assert.throws(()=>operar(m,{tipo:'restaurar',inicio:10,fin:5,pistas:['video']},{...ctx,origen:antes}),/Intervalo inválido/)
+})
+
 // ── Formatos ─────────────────────────────────────────
 test('el análisis admite MP4 H.264 con AAC, PNG, JPEG, WAV, MP3 y SRT y explica los rechazos',async()=>{
  const a=await analizar(archivo('con-sonido.mp4'),'con-sonido.mp4')

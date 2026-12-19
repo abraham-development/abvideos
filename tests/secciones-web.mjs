@@ -33,7 +33,7 @@ try{
  }
  for(const width of [1366,390,320]){
   await page.setViewportSize({width,height:800})
-  for(const nombre of ['guion','personajes','audio','historial']){
+  for(const nombre of ['guion','personajes','audio','editor']){
    await abrir(nombre)
    await page.locator('#espacio h1').waitFor()
    assert.equal(new URL(page.url()).hash,'#'+nombre)
@@ -46,7 +46,7 @@ try{
  await page.reload()
  await page.locator('#s1').waitFor()
  await page.goBack()
- await page.locator('#detalle-version').waitFor()
+ await page.locator('#ed-detalle').waitFor()
  await page.goForward()
  await page.locator('#s1').waitFor()
  await page.locator('[data-salto="1"]').press('Enter')
@@ -64,7 +64,9 @@ try{
  await page.locator('nav [data-do=guion]').click()
  await page.locator('#notice',{hasText:'Guarda o descarta'}).waitFor()
  await page.locator('[data-do=cancelarFicha]').click()
- await abrir('historial')
+ await abrir('editor')
+ await page.locator('#espacio [data-do=historial]').click()
+ await page.locator('nav [data-do=editor][aria-current=page]').waitFor()
  await page.locator('[data-version="1"]').click()
  await page.locator('#detalle-version h3',{hasText:'Versión 1'}).waitFor()
  assert.doesNotMatch(await page.textContent('.texto-version'),/apagó de repente/)

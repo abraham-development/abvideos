@@ -7,7 +7,7 @@
     "fal:verificar": "node prototypes/estudio/fal.mjs",
     "test:estudio": "node tests/estudio.mjs",
     "test:cuenta": "node --test tests/cuenta.mjs && node tests/cuenta-web.mjs",
-    "test:editor": "node --test --test-concurrency=1 tests/editor.mjs tests/editor-salida.mjs",
+    "test:editor": "node --test --test-concurrency=1 tests/editor.mjs tests/editor-salida.mjs && node tests/editor-web.mjs",
     "test:agente": "node --test tests/agente.mjs && node tests/agente-web.mjs",
     "test:voz": "node tests/voz.mjs",
     "test": "node tests/mcp.mjs",

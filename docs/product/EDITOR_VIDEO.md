@@ -112,6 +112,8 @@ Reemplazar Historial por Editor en la navegación. Integrar «Versiones y export
 
 **Prueba.** Entrar desde el antiguo enlace de Historial, consultar versiones anteriores y descargar una exportación. Restaurar solo la imagen entre los segundos 10 y 20 después de editar la música. Verificar que se conserva la mezcla, incluso al recargar. Probar teclado, foco visible y pantalla estrecha.
 
+**Estado: hecha el 19/12/2026.** Decisiones y límites en la [ADR 020](../decisions/020-vista-editor.md). Prueba en `tests/editor-web.mjs`. El campo de instrucciones ya se muestra y conserva su texto. Su interpretación queda para la fase 4.
+
 ### 4. Instrucciones y control por MCP
 
 Ofrecer una primera interpretación local de instrucciones de montaje compatibles en español. Si el pedido es ambiguo, solicitar el dato faltante. Si requiere generación, explicar qué parte queda pendiente antes de aplicar cambios parciales. Exponer por MCP la consulta del montaje, selección, edición, vista previa, recuperación y exportación mediante la misma API. Mostrar los cambios en vivo y permitir que la persona pause e intervenga.
