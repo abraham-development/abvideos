@@ -90,7 +90,7 @@ export const plantillas={
   saludo:'Comencemos por la historia, la duración y el formato.',
   rondas:[
    [
-    {id:'historia',texto:'Historia',tipo:'opcion',defecto:'isaac',otro:true,opciones:[
+    {id:'historia',texto:'Historia',tipo:'opcion',defecto:'isaac',otro:true,max:2800,opciones:[
      opcion('isaac','Abraham y el sacrificio de Isaac','[CANÓNICA — Génesis 22:1–19]'),
      opcion('jonas','Jonás y la gran tormenta','[CANÓNICA — Jonás 1–4]'),
      opcion('judit','Judit y Holofernes','[DEUTEROCANÓNICA — Judit 8–13]'),

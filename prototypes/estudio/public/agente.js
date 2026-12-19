@@ -1,4 +1,5 @@
-import {plantillas,encuadres,cortes,estilos,duraciones} from './plantillas.js'
+import {plantillas,encuadres,cortes,estilos} from './plantillas.js'
+import {portada,conectarPortada} from './portada.js'
 import {separar} from './modelo.js'
 import {desdeProyecto,validar,lineaTiempo,componerClip,componerHoja,textoPrompts,textoNarracion,
  textoHojas,reloj,codigo,palabras,tomasPermitidas,nombreVoz} from './produccion.js'
@@ -16,6 +17,7 @@ export function iniciarAgente(d){
  const boton=(...a)=>d.boton(...a).replace('<button ','<button type="button" ')
  const raiz=el('agente')
  let r=null,cargado=null,pestana=null,filtro='error',ocupado=false
+ let borradorInicio=null
 
  const prod=()=>desdeProyecto(d.proyecto())
  async function cargar(){
@@ -37,6 +39,8 @@ export function iniciarAgente(d){
    await d.guardar()
    const p=d.proyecto()
    const nuevo=await d.api('agente-avanzar',{proyecto:p.proyecto,version:r.version,revision:p.revision,entrada})
+   if(d.proyecto().proyecto!==p.proyecto)return
+   if(entrada.tipo==='iniciar')borradorInicio=entrada
    const cambio=nuevo.proyecto.revision!==p.revision
    r=nuevo
    pestana=pestanaPorFase()
@@ -47,7 +51,7 @@ export function iniciarAgente(d){
    const caja=el('error-agente')
    caja.textContent=e.message
    caja.hidden=false
-  }finally{ocupado=false}
+  }finally{ocupado=false;if(boton)boton.disabled=false}
  }
 
  // ── Conversación ─────────────────────────────────────
@@ -55,7 +59,10 @@ export function iniciarAgente(d){
   if(!r)return
   const e=r.estado
   if(e.fase==='inicio'){
-   raiz.innerHTML=portada()
+   if(!el('form-inicio')){
+    raiz.innerHTML=portada(r.agentes,d)
+    conectarPortada(raiz,d,avanzar,borradorInicio)
+   }
    return
   }
   pestana??=pestanaPorFase()
@@ -75,27 +82,6 @@ export function iniciarAgente(d){
   const lista=raiz.querySelector('.mensajes')
   lista.scrollTop=lista.scrollHeight
   condicionar()
- }
- // Pantalla de inicio: una sola caja donde se cuenta la idea y se eligen tipo, duración y agente.
- const pistas={general:'Cuéntale tu idea al agente o pega tu guion. También puedes dejarlo vacío y pedirle sugerencias.',
-  biblica:'¿Qué historia bíblica quieres contar? (opcional)'}
- function portada(){
-  const agentes=r.agentes??[]
-  return `<div class="portada">
-   <h2>¿Qué video vamos a crear?</h2>
-   <form id="form-inicio" class="compositor" novalidate>
-    <label class="visually-hidden" for="i-idea">Tu idea</label>
-    <textarea id="i-idea" rows="3" maxlength="2800" placeholder="${esc(pistas.general)}"></textarea>
-    <div class="barra">
-     <select id="i-tipo" aria-label="Tipo de video">${Object.entries(plantillas).map(([id,p])=>`<option value="${id}">${esc(p.nombre)}</option>`).join('')}</select>
-     <select id="i-duracion" aria-label="Duración del video">${duraciones.map(n=>`<option value="${n}" ${n===10?'selected':''}>${n} minutos</option>`).join('')}</select>
-     <select id="i-agente" aria-label="Agente de IA">${agentes.map(a=>`<option value="${a.id}" ${a.disponible?'':'disabled'}>${esc(a.nombre)}${a.disponible?'':' · '+esc(a.detalle)}</option>`).join('')}</select>
-     <button class="enviar" type="submit" aria-label="Empezar con el agente">${icon('exportar',20)}</button>
-    </div>
-   </form>
-   <div class="error" id="error-agente" role="alert" hidden></div>
-   <p class="nota">¿Prefieres hacerlo a mano? Usa Escenas, Guion y Personajes. Puedes volver al agente cuando quieras.</p>
-  </div>`
  }
  function interaccion(e){
   const volver=(fase,texto)=>`<button type="button" class="secondary" data-agente="volver" data-fase="${fase}">${texto}</button>`
@@ -124,7 +110,7 @@ export function iniciarAgente(d){
    const marcado=otro?'otro':valor??q.defecto
    return `<fieldset${si}><legend>${esc(q.texto)}</legend><div class="opciones">${q.opciones.map(o=>`<label class="opcion"><input type="radio" name="${q.id}" value="${o.id}" ${o.id===marcado?'checked':''}><span>${esc(o.nombre)}${o.detalle?`<small>${esc(o.detalle)}</small>`:''}</span></label>`).join('')}
    ${q.otro?`<label class="opcion"><input type="radio" name="${q.id}" value="otro" ${otro?'checked':''}><span>Otro</span></label>`:''}</div>
-   ${q.otro?`<input class="otro" name="${q.id}-otro" maxlength="160" placeholder="Escribe tu opción" aria-label="${esc(q.texto)}: otra opción" value="${otro?esc(valor.otro):''}">`:''}</fieldset>`
+   ${q.otro&&q.max?`<textarea class="otro" name="${q.id}-otro" maxlength="${q.max}" aria-label="Tu historia" rows="4">${otro?esc(valor.otro):""}</textarea>`:q.otro?`<input class="otro" name="${q.id}-otro" maxlength="160" placeholder="Escribe tu opción" aria-label="${esc(q.texto)}: otra opción" value="${otro?esc(valor.otro):''}">`:''}</fieldset>`
   }
   if(q.tipo==='numero')return `<label${si}>${esc(q.texto)}<input type="number" name="${q.id}" min="${q.min}" max="${q.max}" step="1" value="${valor??q.defecto}">${q.ayuda?`<small>${esc(q.ayuda)}</small>`:''}</label>`
   return `<label${si}>${esc(q.texto)}<textarea name="${q.id}" rows="${q.max>600?5:2}" maxlength="${q.max}">${esc(valor??'')}</textarea></label>`
@@ -145,15 +131,10 @@ export function iniciarAgente(d){
    const si=JSON.parse(x.dataset.si)
    x.hidden=!Object.entries(si).every(([k,v])=>v.includes(form.querySelector(`[name="${k}"]:checked`)?.value))
   }
-  for(const o of form.querySelectorAll('input.otro'))o.hidden=form.querySelector(`[name="${o.name.slice(0,-5)}"]:checked`)?.value!=='otro'
+  for(const o of form.querySelectorAll('input.otro,textarea.otro'))o.hidden=form.querySelector(`[name="${o.name.slice(0,-5)}"]:checked`)?.value!=='otro'
  }
  raiz.addEventListener('change',e=>{
   if(e.target.closest('#interaccion'))condicionar()
-  if(e.target.id==='i-tipo'){
-   const idea=el('i-idea')
-   idea.placeholder=pistas[e.target.value]
-   idea.maxLength=e.target.value==='biblica'?160:2800
-  }
  })
  raiz.addEventListener('keydown',e=>{
   if(e.target.id==='i-idea'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){
@@ -164,8 +145,6 @@ export function iniciarAgente(d){
  raiz.addEventListener('submit',e=>{
   e.preventDefault()
   const form=e.target,b=form.querySelector('[type=submit]')
-  if(form.id==='form-inicio')return avanzar({tipo:'iniciar',plantilla:el('i-tipo').value,duracion:+el('i-duracion').value,
-   agente:el('i-agente').value,idea:el('i-idea').value},b)
   if(form.id==='interaccion'){
    if(r.estado.fase==='concepto')return avanzar({tipo:'concepto',id:form.querySelector('[name=concepto]:checked')?.value},b)
    return avanzar({tipo:'respuestas',datos:respuestas(form)},b)
@@ -401,5 +380,5 @@ export function iniciarAgente(d){
   }
  }
  return {mostrar,acciones,editarClip,actualizar(){if(r&&!raiz.hidden&&cargado===d.proyecto().proyecto)pintar()},
-  olvidar(){cargado=null;r=null;pestana=null}}
+  olvidar(){raiz.replaceChildren();borradorInicio=null;cargado=null;r=null;pestana=null}}
 }

@@ -2,6 +2,8 @@
 
 Para retomar el desarrollo, consulta el [traspaso de la última sesión](../PROGRESO.md) y el [mapa del repositorio](../AGENTS.md).
 
+La [portada del agente](decisions/015-portada-plantillas.md) ofrece dos muestras locales con reproducción manual, selección de plantilla y una pregunta de aclaración cuando las reglas locales detectan ambigüedad. Sin consumo de proveedores.
+
 El [ensayo de IA en el estudio](decisions/009-ensayo-estudio.md) permite descargar un plan por escena y montar El faro de arena con medios guardados. El plan incluye [cotización por escena](decisions/010-cotizacion-escenas.md) y consulta bajo demanda de [estimación de cuenta en fal.ai](decisions/011-estimacion-fal-escenas.md) sin enviar el guion. Cola del SDK simulada, generación externa desactivada y sin gastos.
 
 |Fase|Resultado y límite|

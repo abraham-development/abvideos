@@ -4,6 +4,7 @@ import {randomUUID} from 'node:crypto'
 import {Motor} from '../prototypes/motor/motor.mjs'
 import {nuevo,preparar,ejemplo as faro} from '../prototypes/estudio/modelo.mjs'
 import {operacionesAgente} from '../prototypes/estudio/agente.mjs'
+import {detectarPlantilla} from '../prototypes/estudio/public/portada.js'
 import {desdeProyecto,validar,componerClip,componerHoja,lineaTiempo,textoPrompts,textoNarracion,
  tomasPermitidas,revisarRonda} from '../prototypes/estudio/public/produccion.js'
 
@@ -146,7 +147,7 @@ test('la portada inicia el agente con duración, idea y agente elegidos',t=>{
   assert.throws(()=>avanzar({...base,agente:'modelo'}),/aún no está disponible/)
   assert.throws(()=>avanzar({...base,agente:'x'}),/aún no está disponible/)
   assert.throws(()=>avanzar({...base,plantilla:'otra'}),/tipo de video/)
-  assert.throws(()=>avanzar({...base,plantilla:'biblica',idea:'x'.repeat(161)}),/hasta 160/)
+  assert.throws(()=>avanzar({...base,plantilla:'biblica',idea:'x'.repeat(2801)}),/hasta 2800/)
   assert.equal(actual().estado.fase,'inicio')
   const e = avanzar(base).estado
   assert.deepEqual([e.fase,e.plantilla,e.agente,e.ronda],['entrevista','general','simulado',0])
@@ -162,6 +163,22 @@ test('la portada inicia el agente con duración, idea y agente elegidos',t=>{
   assert.equal(g.estado.respuestas.duracion,'50')
   assert.equal(actual().estado.ficha.minutos,50)
   assert.equal(actual().estado.ficha.clips,300)
+})
+
+test('la selección automática distingue ideas claras, vacías y ambiguas',()=>{
+ for(const idea of ['Moisés cruza el mar Rojo','La historia de David y Goliat','La historia de Noé'])assert.equal(detectarPlantilla(idea),'biblica')
+ for(const idea of ['Una astronauta descubre una ciudad en Marte','Película de terror',''])assert.equal(detectarPlantilla(idea),'general')
+ for(const idea of ['El bien y el mal','David','Noé en Marte'])assert.equal(detectarPlantilla(idea),null)
+})
+
+test('la plantilla bíblica guarda el guion completo y limita solo el título',t=>{
+ const {avanzar}=laboratorio(t)
+ const idea='La estrella de Belén guio el viaje. '.repeat(65).trim()
+ const r=avanzar({tipo:'iniciar',plantilla:'biblica',duracion:10,agente:'simulado',idea})
+ avanzar({tipo:'respuestas',datos:r.estado.respuestas})
+ const {estado}=avanzar({tipo:'respuestas',datos:{}})
+ assert.equal(estado.ficha.historia,idea)
+ assert.ok(estado.ficha.titulo.length<=90)
 })
 
 test('el agente aísla organizaciones, respeta roles y detecta cambios concurrentes',t=>{

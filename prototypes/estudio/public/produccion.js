@@ -37,7 +37,7 @@ export function revisarRonda(pid,ronda,datos={}){
   if(q.tipo==='opcion'){
    if(v===undefined||v==='')v=q.defecto
    if(v&&typeof v==='object'&&q.otro){
-    const t=limpiar(v.otro,160,`«${q.texto}»`)
+    const t=limpiar(v.otro,q.max??160,`«${q.texto}»`)
     if(!t)throw Error(`Escribe tu opción en «${q.texto}».`)
     v={otro:t}
    }else if(!q.opciones.some(o=>o.id===v))throw Error(`Elige una opción válida en «${q.texto}».`)
@@ -76,10 +76,11 @@ export function armarFicha(pid,r){
   palabras(r.historia)?r.historia.split(/\s+/).slice(0,6).join(' ').replace(/[.,;:]+$/,''):'Producción sin título'
  const estilo=biblica?'biblico':r.estilo
  const [tmin,tmax]=tomasPermitidas(pid,clipMax)
+ if(titulo.length>90)titulo=titulo.slice(0,89).replace(/[\uD800-\uDBFF]$/,'').trimEnd()+'…'
  const ficha={plantilla:pid,titulo:limpiar(titulo,90),minutos,segundos,clipMax,clips,estilo,
   formato:r.formato,publico:etiqueta(pid,'publico',r.publico),idioma:etiqueta(pid,'idioma',r.idioma),tomas:`${tmin}–${tmax}`}
  if(biblica)Object.assign(ficha,{fuente:typeof r.historia==='string'?p.rondas[0][0].opciones.find(o=>o.id===r.historia).detalle:'Fuente por confirmar',
-  tono:etiqueta(pid,'tono',r.tono),voz:'narrador',musica:'Sin música: ambiente y efectos',historia:''})
+  tono:etiqueta(pid,'tono',r.tono),voz:'narrador',musica:'Sin música: ambiente y efectos',historia:r.historia?.otro||''})
  else Object.assign(ficha,{genero:etiqueta(pid,'genero',r.genero),voz:r.voz,musica:etiqueta(pid,'musica',r.musica),
   historia:r.concepto?p.conceptos.find(c=>c.id===r.concepto).detalle:r.historia||'',evitar:r.evitar||''})
  return normalizarFicha(ficha)

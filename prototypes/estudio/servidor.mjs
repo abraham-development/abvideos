@@ -21,6 +21,8 @@ const rutas=new Set(['/index.html','/estudio.css','/app.js','/modelo.js','/arte.
 for(const ruta of ['/admin.html','/admin.js','/admin.css','/tarifas.js','/cuenta.html','/cuenta.js','/cuenta.css',
  '/agente.js','/agente.css','/plantillas.js','/produccion.js'])rutas.add(ruta)
 const paginas={'/':'/index.html','/admin':'/admin.html','/cuenta':'/cuenta.html'}
+rutas.add('/portada.js')
+const muestras=resolve(publicDir,'../../../.tools/estudio/muestras')
 const worker=fileURLToPath(new URL('./medios.mjs',import.meta.url))
 const host='127.0.0.1'
 const errores={
@@ -181,12 +183,15 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
   const [,id,ext]=match
   const r=consulta.all(org).find(x=>x.trabajo===id&&x.estado==='listo')
   if(!r){res.writeHead(404).end();return}
-  const file=path('web-'+id+'.'+ext),total=statSync(file).size
+  return servirMedio(req,res,path('web-'+id+'.'+ext),ext)
+ }
+ function servirMedio(req,res,file,ext){
+  const total=statSync(file).size
   const intervalo=req.headers.range
   const partes=intervalo?.match(/^bytes=(\d+)-(\d*)$/)
   const start=partes?+partes[1]:0,end=partes?.[2]?Math.min(+partes[2],total-1):total-1
   if(intervalo&&(!partes||start>end))return res.writeHead(416,{'Content-Range':'bytes */'+total}).end()
-  res.setHeader('Content-Type',ext==='mp4'?'video/mp4':'application/x-subrip')
+  res.setHeader('Content-Type',ext==='mp4'?'video/mp4':ext==='jpg'?'image/jpeg':'application/x-subrip')
   res.setHeader('Content-Length',end-start+1)
   res.setHeader('Accept-Ranges','bytes')
   if(partes)res.setHeader('Content-Range','bytes '+start+'-'+end+'/'+total)
@@ -206,6 +211,12 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
   try{
    const camino=req.url.replace(/\?.*$/s,'')
    const ruta=paginas[camino]||camino
+   const muestra=ruta.match(/^\/muestras\/(general|biblica)\.(mp4|jpg)$/)
+   if(muestra&&['GET','HEAD'].includes(req.method)){
+    const file=resolve(muestras,muestra[1]+'.'+muestra[2])
+    if(!existsSync(file))return res.writeHead(404).end()
+    return servirMedio(req,res,file,muestra[2])
+   }
    if(req.method==='GET' && rutas.has(ruta)){
     res.setHeader('Content-Type',mime[extname(ruta)]+'; charset=utf-8')
     return res.end(readFileSync(resolve(publicDir,ruta.slice(1))))

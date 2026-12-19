@@ -183,6 +183,7 @@ function montar(p,i=0){
 // El agente y el editor manual trabajan sobre el mismo proyecto. Solo cambia la vista.
 async function seccion(nombre){
  const agente=nombre==='agente'
+ if(!agente)el('agente').querySelectorAll('video').forEach(v=>v.pause())
  if(agente)parar()
  el('agente').hidden=!agente
  $('.editor').hidden=agente

@@ -65,13 +65,14 @@ export const agenteSimulado={
      exigir(duraciones.includes(minutos),'Elige una duración de la lista.')
      exigir(agentes.some(a=>a.id===entrada.agente&&a.disponible),'Ese agente aún no está disponible.')
      const biblica=id==='biblica'
-     const idea=limpiar(entrada.idea,biblica?160:2800,biblica?'La historia':'Tu idea')
+     const idea=limpiar(entrada.idea,2800,'Tu idea')
      const respuestas={duracion:biblica?String(minutos):minutos}
      if(idea&&biblica)respuestas.historia={otro:idea}
      else if(idea)Object.assign(respuestas,{fuente:'idea',historia:idea})
+     else if(!biblica)respuestas.fuente='sugerir'
      Object.assign(e,{plantilla:id,agente:entrada.agente,fase:'entrevista',ronda:0,respuestas,ficha:null})
      decir(e,'usuario',idea||`Quiero un video de ${minutos} minutos.`)
-     decir(e,'agente',`${plantillas[id].saludo} Ya anoté ${minutos} minutos${idea?' y tu idea':''}. Revisa la primera ronda.`)
+     decir(e,'agente',`Plantilla elegida · ${plantillas[id].nombre}. ${plantillas[id].saludo} Ya anoté ${minutos} minutos${idea?' y tu idea':''}. Revisa la primera ronda.`)
      preguntarRonda(e)
      break
     }

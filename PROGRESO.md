@@ -1,6 +1,16 @@
 # ABVideos · Traspaso de desarrollo
 
-**Corte del 18 de diciembre de 2026 · Rama `main` · Último cambio funcional: `24e08d0` «Portada del agente con idea, tipo, duración y agente» (sobre `9594a79` «Agente director dentro del proyecto») · Árbol limpio, sin cambios sin confirmar**
+**18 de diciembre de 2026 · Rama main · Portada con tarjetas y selección automática sobre c9db00d**
+
+Implementado el [plan de tarjetas](docs/product/PLANTILLAS_AGENTE.md) y documentado en la [ADR 015](docs/decisions/015-portada-plantillas.md). La plantilla manual prevalece y quitar la etiqueta activa las reglas locales. El agente pregunta si detecta una idea ambigua. La selección es heurística. La historia bíblica ya admite 2800 caracteres con un título abreviado. Las dos muestras están en .tools/estudio/muestras/ y se regeneran siguiendo la ADR.
+
+Pasaron 48 pruebas unitarias, el recorrido del agente con --muestras y el del estudio con --ensayo. Verificados MP4 locales de 5 y 6 s con H.264 y AAC. No se hicieron llamadas a proveedores. Próximo paso sugerido: probar ideas propias y afinar las reglas si surgen falsos positivos.
+
+## Antecedentes de la revisión de Cursor
+
+Pasaron 47 pruebas locales con voz y los cuatro recorridos web de agente, cuenta, panel y estudio con ensayo de 35,07 s. Se validaron 448 combinaciones de minutos y duración de clip en estructuras generales, sin generar esos videos. El servidor existente en 4173 respondió en las tres vistas y se dejó intacto. No se consultaron proveedores.
+
+Hallazgos pendientes de corrección. En `public/produccion.js` la ficha calcula un total parcial si faltan voz o imágenes (el fallo anterior con títulos bíblicos largos se corrigió en la ADR 015). En `secuencia.mjs` el plan de IA usa acuarela 16:9 incluso con anime 9:16. En `servidor.mjs` el montaje local exige narración incluso cuando la ficha permite «Sin voz». Antes de conectar modelos, revisar estos casos con el usuario. A continuación se conserva el traspaso anterior.
 
 En esta sesión se integraron la [cotización por escena sin red](docs/decisions/010-cotizacion-escenas.md) (`21ad3e3`), la [estimación de precios de cuenta en fal.ai](docs/decisions/011-estimacion-fal-escenas.md) (`290b2fa`), el [panel «Mi cuenta»](docs/decisions/013-panel-usuario.md) (`91caf9d`), la voz compatible con PowerShell 5.1 (`0111e69`) y el [agente director](docs/decisions/014-agente-director.md). Al retomar, compara la referencia de código con el historial actual y revisa [AGENTS.md](AGENTS.md) y el [estado por fases](docs/ESTADO_PROYECTO.md).
 
@@ -23,7 +33,7 @@ El laboratorio local llega hasta el paso 3a del [plan](docs/PLAN_IMPLEMENTACION.
 
 Después se registraron [ElevenLabs y APIMART](docs/decisions/012-elevenlabs-apimart.md) como proveedores candidatos y, con autorización, se agregaron al panel simulado con tarifas públicas fechadas. No hay claves ni gasto. Falta decidir qué pilotos reales autorizar.
 
-## Cambios de esta sesión
+## Cambios anteriores de Cursor
 
 **Agente director y proyecto como base (alcance local autorizado: agente simulado, plantillas general y bíblica, referencias en el repositorio)**
 
@@ -31,7 +41,7 @@ Después se registraron [ElevenLabs y APIMART](docs/decisions/012-elevenlabs-api
 - Modelo: los clips son las `escenas` del proyecto (hasta 720, narración vacía permitida mientras se construye). `contexto.grupos` guarda las escenas narrativas (hasta 120), `contexto.ficha` la ficha, `contexto.biblia` estilo, paleta, narrador, exclusiones, lugares y objetos, y `contexto.planos[id]` la dirección de cada clip. Los personajes admiten vestuario y voz. Narración total hasta 60 000 caracteres.
 - `prototypes/motor/`: tabla `agentes` (estado de conversación no versionado, 200 000 caracteres), métodos `agente` y `dirigir` (estado y revisión en una transacción con control de versión) y exportación de datos con el estado del agente. `plan.mjs` acepta 720 escenas.
 - `prototypes/estudio/agente.mjs` (fases y agente simulado), `public/produccion.js` (ficha, presupuesto, esqueleto, prompts en inglés, validador y entregables), `public/plantillas.js`, `public/agente.js` y `public/agente.css`. `app.js` e `index.html` agregan la sección Agente, los encabezados de escena en el guion gráfico, el botón **Tomas** del clip y la creación por tipo. `servidor.mjs` bloquea la exportación con clips sin narración y admite 4 MB en `/api/guardar`.
-- **Portada del agente:** al abrir Agente sin conversación se ve una caja centrada («¿Qué video vamos a crear?») con la idea y, dentro de ella, tipo de video, duración (5, 10, 20, 30, 40 o 50 minutos) y agente de IA. Solo el agente simulado está disponible. «Modelo de lenguaje» aparece deshabilitado. La entrevista parte de lo anotado. La plantilla bíblica admite 30, 40 y 50 minutos. Pruebas: 46 unitarias y `tests/agente-web.mjs` actualizados.
+- **Portada anterior, reemplazada por ADR 015.** al abrir Agente sin conversación se ve una caja centrada («¿Qué video vamos a crear?») con la idea y, dentro de ella, tipo de video, duración (5, 10, 20, 30, 40 o 50 minutos) y agente de IA. Solo el agente simulado está disponible. «Modelo de lenguaje» aparece deshabilitado. La entrevista parte de lo anotado. La plantilla bíblica admite 30, 40 y 50 minutos. Pruebas: 46 unitarias y `tests/agente-web.mjs` actualizados.
 - Referencias del usuario en `research/plantillas/`. Decisión en [ADR 014](docs/decisions/014-agente-director.md). Actualizados [estudio web](docs/ESTUDIO_WEB.md), [estado](docs/ESTADO_PROYECTO.md) y el mapa de [AGENTS.md](AGENTS.md).
 - Pruebas nuevas en `tests/agente.mjs` y `tests/agente-web.mjs` (`npm.cmd run test:agente`). `tests/estudio.mjs` y `tests/cuenta-web.mjs` eligen el tipo «guion» y la validación de guardado usa una narración sin palabras.
 
@@ -83,7 +93,7 @@ Omitidas: `node tests/codex.mjs` no encontró `codex.exe` en el PATH en la sesi�
 ## Retomar en este equipo
 
 1. Abre PowerShell en `D:\Proyectos\abvideos`. Comprueba `git status --short --branch` y `git log -5 --oneline`. El entorno probado usa Node 26.13.1, SQLite integrado, Chrome for Testing, voz de Windows y FFmpeg. Consulta [Entorno](docs/ENTORNO.md) si falta algo.
-2. **El servidor quedó activo** en [el estudio](http://127.0.0.1:4173/) (proceso oculto `node prototypes/estudio/servidor.mjs`, PID 15876 al cierre, con el código de `24e08d0`). Es el único proceso que dejé abierto. Para probar el agente: **Proyectos → Nuevo proyecto → Con el agente director** y, en la portada, elegir tipo, duración y agente. Si está detenido, ejecuta `npm.cmd start` una sola vez desde la raíz. Para reiniciarlo, detén antes el proceso que escucha en el puerto 4173. El [panel de IA](http://127.0.0.1:4173/admin#proveedores) y [Mi cuenta](http://127.0.0.1:4173/cuenta) comparten el mismo proceso.
+2. El [estudio local](http://127.0.0.1:4173/) comparte el puerto con [Mi cuenta](http://127.0.0.1:4173/cuenta) y el [panel](http://127.0.0.1:4173/admin). Si está detenido, ejecuta npm.cmd start una sola vez. Abre Proyectos → Nuevo proyecto → Con el agente director.
 3. Abre **El faro de arena → Exportar → Revisar plan de IA** y pulsa **Precios de fal.ai** para ver la estimación real de cuenta, o **Tarifas simuladas** para volver al panel. Para simular los clips en el panel local, agrega en **Admin. IA → Modelos** un video de fal.ai llamado `MiniMax H3 Max`.
 
 Notas de trabajo para quien continúe: la terminal es Windows PowerShell 5.1 (usa `;` y `$LASTEXITCODE`, no `&&`). Los commits de esta sesión usan `git -c user.name="Codex" -c user.email="codex@localhost" commit`. Para validar el agente ejecuta `npm.cmd run test:agente`. En `.tools/` (ignorado por Git) quedan `medir-agente.mjs`, que mide el tamaño de una revisión de 60 minutos, y `enlaces.mjs`, que revisa enlaces relativos de Markdown.
