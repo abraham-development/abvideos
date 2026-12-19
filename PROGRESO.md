@@ -22,7 +22,7 @@
   - «Mover» priorizaba la música sobre la imagen.
   - «Fundido al final» apuntaba al final de la música.
 - **Pendiente con autorización:** traspaso real con Codex y Claude Code (Claude Code pidió aprobar el servidor del proyecto), fase 5 (análisis y generación con servicios externos) y fase 6 (CLI). Sin generación, gastos ni envíos.
-- **Servidor:** se inició el estudio en 4173 con el código de esta entrega (`npm.cmd start` en segundo plano). Para detenerlo, cerrar el proceso que escucha en ese puerto.
+- **Servidor:** el estudio quedó activo en 4173 con el código de esta entrega (PID 9056 al cierre). `/api/inicio` abrió El faro de arena y `/editor-video.js` respondió 200. `instrucciones.js` no se sirve al navegador a propósito: el intérprete corre en el servidor.
 
 **Siguiente acción verificable:** probar el Editor con material propio en [el estudio](http://127.0.0.1:4173/#editor) y decidir si se autoriza la fase 5, la fase 6 o la prueba real con Codex y Claude Code.
 
@@ -179,10 +179,10 @@ Omitidas: `node tests/codex.mjs` no encontró `codex.exe` en el PATH en la sesi�
 ## Retomar en este equipo
 
 1. Abre PowerShell en `D:\Proyectos\abvideos`. Comprueba `git status --short --branch` y `git log -5 --oneline`. El entorno probado usa Node 26.13.1, SQLite integrado, Chrome for Testing, voz de Windows y FFmpeg. Consulta [Entorno](docs/ENTORNO.md) si falta algo.
-2. El [estudio local](http://127.0.0.1:4173/) comparte el puerto con [Mi cuenta](http://127.0.0.1:4173/cuenta) y el [panel](http://127.0.0.1:4173/admin). Si está detenido, ejecuta npm.cmd start una sola vez. Abre Proyectos → Nuevo proyecto → Con el agente director.
+2. El [estudio local](http://127.0.0.1:4173/) comparte el puerto con [Mi cuenta](http://127.0.0.1:4173/cuenta) y el [panel](http://127.0.0.1:4173/admin). **Quedó activo** con el código de `de1b969`: proceso `node prototypes/estudio/servidor.mjs`, PID 9056 al cierre, iniciado con `npm.cmd start`. Es el único proceso que dejé abierto. Si está detenido, ejecuta `npm.cmd start` una sola vez. Para reiniciarlo, detén antes el proceso que escucha en el puerto 4173. Abre Proyectos → Nuevo proyecto → Con el agente director, o [el Editor](http://127.0.0.1:4173/#editor).
 3. Abre **El faro de arena → Exportar → Revisar plan de IA** y pulsa **Precios de fal.ai** para ver la estimación real de cuenta, o **Tarifas simuladas** para volver al panel. Para simular los clips en el panel local, agrega en **Admin. IA → Modelos** un video de fal.ai llamado `MiniMax H3 Max`.
 
-Notas de trabajo para quien continúe: la terminal es Windows PowerShell 5.1 (usa `;` y `$LASTEXITCODE`, no `&&`). Los commits de esta sesión usan `git -c user.name="Codex" -c user.email="codex@localhost" commit`. Para validar el agente ejecuta `npm.cmd run test:agente`. En `.tools/` (ignorado por Git) quedan `medir-agente.mjs`, que mide el tamaño de una revisión de 60 minutos, y `enlaces.mjs`, que revisa enlaces relativos de Markdown.
+Notas de trabajo para quien continúe: la terminal es Windows PowerShell 5.1 (usa `;` y `$LASTEXITCODE`, no `&&`). Los commits de esta sesión usan `git -c user.name="Codex" -c user.email="codex@localhost" commit`. Para validar el Editor ejecuta `npm.cmd run test:editor` (16 unitarias y los recorridos del navegador y de MCP). Para el agente, `npm.cmd run test:agente`. `tests/codex.mjs` requiere `codex.exe` en el PATH. En `.tools/` (ignorado por Git) quedan `medir-agente.mjs`, que mide el tamaño de una revisión de 60 minutos, `enlaces.mjs`, que revisa enlaces relativos de Markdown, y `medir-salida.mjs`, que mide cuadros y volumen de los MP4 del Editor.
 
 ### Datos que una copia de Git no incluye
 
@@ -191,9 +191,21 @@ Notas de trabajo para quien continúe: la terminal es Windows PowerShell 5.1 (us
 |`.tools/motor/estudio/motor.sqlite`|Proyectos, saldos y panel del estudio de este equipo. Evita usar esa base para pruebas o reinicializarla.|
 |`.tools/faro/fal1/`|Originales del piloto. El ensayo usa PNG 1, 2, 3, 4, 5 y 7 y MP4 3 y 5. Si faltan, prueba el editor sin `--ensayo`. No vuelvas a solicitar esos medios automáticamente.|
 |`entregas/`|Últimas muestras locales `el-faro-de-arena-ia.mp4`, `el-faro-de-arena-ia-subtitulado.mp4` y `el-faro-de-arena-ia.srt`.|
+|`.tools/faro/recursos/`|Originales importados del Editor, guardados por su huella y nunca modificados. Sin purga automática.|
+|`.tools/faro/cache/` y `.tools/faro/montaje-*`|Piezas de imagen, audio decodificado, miniaturas y MP4 del Editor. La medición de una hora dejó unos 5,7 GB. Borrarlos requiere autorización.|
+|`.tools/editor-pruebas/`|Archivos de prueba del Editor generados con FFmpeg, incluido `hora.mp4`. Se regeneran al ejecutar las pruebas.|
 |`.env`|El servidor reconoce `FAL_KEY`. No mostrar, copiar ni registrar su valor.|
 
 ## Próxima tarea propuesta
+
+**Probar el Editor con material propio del usuario en [el estudio](http://127.0.0.1:4173/#editor) y pedir su decisión.** La primera entrega local (fases 1 a 4 del [Editor de video](docs/product/EDITOR_VIDEO.md)) está completa y verificada en `de1b969`. Cualquiera de los pasos siguientes requiere autorización expresa:
+
+- Prueba real con Codex y Claude Code sobre un proyecto de prueba compartido. Claude Code ya pidió aprobar el servidor MCP del proyecto.
+- Fase 5: análisis y edición generativa, primero con respuestas simuladas. Los servicios externos, el envío de contenido y el gasto real requieren autorización independiente.
+- Fase 6: CLI sobre la misma API.
+- Límites conocidos que conviene revisar con el usuario antes de seguir: la pila de deshacer se pierde al recargar, la vista previa no se reproduce en vivo mientras se arrastra, no hay arrastre de clips dentro de las pistas, el intérprete solo reconoce frases frecuentes y la caché del Editor crece sin purga.
+
+Tareas anteriores que siguen abiertas:
 
 **Probar el agente con el usuario en un proyecto propio y decidir el modelo de lenguaje real.** El agente simulado no redacta narración ni acciones de tomas. Conectar un modelo exige autorización para enviar historias a un tercero, presupuesto y revisión de privacidad. Debe cumplir el contrato `responder(estado, entrada, proyecto)` y pasar por `preparar()` y `validar()`. Antes de un uso real de 60 minutos, compactar las revisiones: un esqueleto de 360 clips ya ocupa unos 195 KB por guardado.
 
