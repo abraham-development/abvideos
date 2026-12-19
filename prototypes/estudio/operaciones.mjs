@@ -3,13 +3,14 @@ import {comprobarHerramienta} from '../mcp/herramientas.mjs'
 import {crearContenido,editar} from './edicion.mjs'
 import {planIA} from './secuencia.mjs'
 import {desdeProyecto,validar,textoPrompts,textoNarracion,textoHojas} from './public/produccion.js'
+import {duracion} from './public/montaje.js'
 
 const pagina=(lista,{desde=0,cantidad=20})=>({total:lista.length,desde,items:lista.slice(desde,desde+cantidad)})
 const identidad=p=>({proyecto:p.proyecto,revision:p.revision,titulo:p.titulo})
 const etapas={generar_imagenes:'imagen',generar_narracion:'voz',generar_clips:'clips',exportar_video:'video'}
 const select=(p,claves)=>Object.fromEntries(claves.map(k=>[k,p[k]]))
 
-export function operaciones({db,org,ses,agente,salidas,encolar,cancelar}){
+export function operaciones({db,org,ses,agente,salidas,encolar,cancelar,editor}){
  const uno=(sql,...args)=>db.prepare(sql).get(org,...args)
  const escribir=(sql,...args)=>db.prepare(sql).run(org,...args)
  const control=id=>uno('SELECT * FROM produccion WHERE org=? AND proyecto=?',id)
@@ -108,6 +109,12 @@ export function operaciones({db,org,ses,agente,salidas,encolar,cancelar}){
     const a=mapa(d.a),b=mapa(d.b)
     return {...identidad(p),...pagina([...new Set([...a.keys(),...b.keys()])].filter(k=>a.get(k)!==b.get(k)),d)}
    }
+   case 'consultar_montaje':{
+    const m=c.montaje??null
+    return {...identidad(p),duracion:m?duracion(m):0,montaje:m,recursos:editor.ops.recursos({proyecto:id}),
+     avisos:m?editor.ops['plan-montaje']({proyecto:id}).avisos:[]}
+   }
+   case 'estado_montaje':return {...identidad(p),trabajos:editor.ops['estado-montaje']({proyecto:id})}
    case 'consultar_estado':return estado(p)
    case 'consultar_presupuesto':return presupuesto(id)
    case 'consultar_entregas':return pagina(salidas().filter(t=>t.proyecto===id&&t.estado==='listo').map(t=>({
@@ -130,6 +137,17 @@ export function operaciones({db,org,ses,agente,salidas,encolar,cancelar}){
   if(n==='pausar_produccion'){
    escribir("UPDATE produccion SET pausa='agente' WHERE org=? AND proyecto=?",id)
    return estado(p)
+  }
+  // El Editor usa la misma API que la interfaz. Sus ediciones no esperan a los trabajos de escenas.
+  if(n.endsWith('_montaje')){
+   const base={proyecto:id,revision:p.revision}
+   if(n==='previsualizar_montaje')return editor.ops['previa-montaje']({...base,inicio:d.inicio,fin:d.fin})
+   if(n==='exportar_montaje')return editor.ops['exportar-montaje'](base)
+   const r=n==='instruir_montaje'?editor.ops['instruir-montaje']({...base,instruccion:d.instruccion,inicio:d.inicio,fin:d.fin,parcial:d.parcial}):
+    editor.ops['editar-montaje']({...base,operacion:n==='restaurar_montaje'?
+     {tipo:'restaurar',revision:d.origen,...(d.inicio!==undefined||d.fin!==undefined||d.pistas?{inicio:d.inicio,fin:d.fin,pistas:d.pistas}:{})}:d.operacion})
+   const {proyecto:nuevo,...resto}=r
+   return {...resto,...identidad(nuevo)}
   }
   if(n==='cancelar_trabajo'){
    exigir(agente.trabajo(d.trabajo).proyecto===id,'Trabajo ajeno al proyecto.')

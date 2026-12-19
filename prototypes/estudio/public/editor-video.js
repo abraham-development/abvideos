@@ -24,7 +24,7 @@ const segundos=n=>{
 export function crearEditor(d){
  const {el,esc,boton,api,notificar}=d
  let raiz=null,proyecto=null,recursos=new Map(),tira=[],trabajos=[],sondeo=null,arrastre=null
- const e={sel:{inicio:0,fin:0},cursor:0,pistas:false,clip:null,deshacer:[],rehacer:[],texto:'',previa:null,avisos:[]}
+ const e={sel:{inicio:0,fin:0},cursor:0,pistas:false,clip:null,deshacer:[],rehacer:[],texto:'',previa:null,avisos:[],respuesta:null}
  const p=()=>d.proyecto()
  const m=()=>p().contexto.montaje
  const total=()=>m()?duracion(m()):0
@@ -40,7 +40,7 @@ export function crearEditor(d){
 
  function reiniciar(){
   proyecto=p().proyecto
-  Object.assign(e,{sel:{inicio:0,fin:Math.min(total(),10*fps)},cursor:0,clip:null,deshacer:[],rehacer:[],texto:'',previa:null})
+  Object.assign(e,{sel:{inicio:0,fin:Math.min(total(),10*fps)},cursor:0,clip:null,deshacer:[],rehacer:[],texto:'',previa:null,respuesta:null})
   tira=[];trabajos=[];recursos=new Map()
  }
  function ajustarSeleccion(){
@@ -105,11 +105,16 @@ export function crearEditor(d){
      <section class="ed-clip" id="ed-clip" aria-label="Clip seleccionado"></section>
     </div>
     <div class="ed-peticion"><label for="ed-instruccion" id="ed-rotulo"></label>
-     <textarea id="ed-instruccion" rows="2" placeholder="Describe el cambio para este tramo"></textarea>
-     <small>Pronto el agente podrá aplicar lo que escribas aquí. Por ahora usa las herramientas de la selección y de cada clip.</small></div>
+     <textarea id="ed-instruccion" rows="2" placeholder="Describe el cambio para este tramo" aria-describedby="ed-ayuda-instruccion"></textarea>
+     <div class="ed-acciones"><small id="ed-ayuda-instruccion">Por ejemplo: «Suaviza el corte del segundo 14 y conserva la voz» o «Baja la música al 30 %». Ctrl+Intro aplica.</small>
+      ${boton('edInstruir','Aplicar instrucción','primary','magia')}</div>
+     <div id="ed-respuesta" class="ed-respuesta" aria-live="polite"></div></div>
    </div>`
    el('ed-instruccion').value=e.texto
    el('ed-instruccion').oninput=x=>{e.texto=x.target.value}
+   el('ed-instruccion').onkeydown=x=>{
+    if(x.key==='Enter'&&(x.ctrlKey||x.metaKey)){x.preventDefault();raiz.querySelector('[data-do=edInstruir]').click()}
+   }
    conectarLinea()
   }
   el('ed-importar').onclick=()=>el('ed-archivo').click()
@@ -123,7 +128,18 @@ export function crearEditor(d){
   raiz.querySelector('[data-do=edDeshacer]').disabled=!e.deshacer.length
   raiz.querySelector('[data-do=edRehacer]').disabled=!e.rehacer.length
   if(!m())return
-  pintarRegla();pintarTira();pintarPistas();pintarSeleccion();pintarClip();pintarTrabajos()
+  pintarRegla();pintarTira();pintarPistas();pintarSeleccion();pintarClip();pintarTrabajos();pintarRespuesta()
+ }
+ function pintarRespuesta(){
+  const caja=el('ed-respuesta'),r=e.respuesta
+  if(!caja)return
+  if(!r){caja.innerHTML='';return}
+  const lista=(titulo,items)=>items.length?`<strong>${titulo}</strong><ul>${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''
+  caja.dataset.estado=r.aplicado?'aplicado':r.estado
+  caja.innerHTML=r.estado==='pregunta'?`<p><strong>Necesito un dato.</strong> ${esc(r.pregunta)}</p>`:
+   (r.aplicado?lista('Aplicado',r.hechos):lista('Puedo aplicar',r.hechos))+lista('Pendiente',r.pendientes)+lista('Notas',r.notas)+
+   (r.estado==='confirmar'&&!r.aplicado?`<p>Si aplicas solo lo posible, lo pendiente no cambia.</p>${boton('edInstruir','Aplicar solo lo posible','tint','check','parcial')}`:'')+
+   (r.estado==='nada'&&!r.pendientes.length?'<p>No hay cambios que aplicar.</p>':'')
  }
 
  // ── Línea de tiempo ───────────────────────────────
@@ -422,6 +438,19 @@ export function crearEditor(d){
    if(!v)return
    e.deshacer.push(await restaurar(v))
    refrescar()
+  },
+  async edInstruir(id){
+   await d.guardar()
+   const v=p()
+   const r=await api('instruir-montaje',{proyecto:v.proyecto,revision:v.revision,instruccion:el('ed-instruccion').value,
+    inicio:e.sel.inicio,fin:e.sel.fin,parcial:id==='parcial'})
+   const {proyecto:nuevo,...respuesta}=r
+   e.respuesta=respuesta
+   if(r.aplicado){
+    e.deshacer.push(v.revision);e.rehacer=[]
+    d.montar(nuevo,d.indice())
+    notificar('Instrucción aplicada. Puedes deshacerla.')
+   }else pintarRespuesta()
   },
   async edPrevia(){
    await d.guardar()

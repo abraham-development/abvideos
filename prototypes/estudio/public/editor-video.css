@@ -50,6 +50,13 @@
 .ed-peticion{display:grid;gap:6px}
 #espacio .ed-peticion label{color:var(--accent);font-weight:650}
 .ed-vacio{display:grid;gap:12px;max-width:720px}
+.ed-peticion>.ed-acciones{justify-content:space-between;flex-wrap:nowrap}
+.ed-respuesta:empty{display:none}
+.ed-respuesta{border-left:3px solid var(--violet);background:#f6f4ff;border-radius:8px;padding:10px 14px;display:grid;gap:6px;font-size:14px}
+.ed-respuesta[data-estado=pregunta],.ed-respuesta[data-estado=confirmar]{border-color:#b86309;background:#fff8e8}
+.ed-respuesta[data-estado=nada]{border-color:#a2a6b9;background:#f4f5f8}
+.ed-respuesta ul{margin:0;padding-left:20px}
+.ed-respuesta button{justify-self:start}
 .ed-marcas{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px 16px}
 .ed-marcas label{display:flex!important;gap:6px;align-items:center;font-weight:500}
 @media(pointer:coarse){.ed-asa{width:24px;height:48px}.ed-asa:not(.ed-asa-fin){left:-24px}.ed-asa-fin{right:-24px}}
@@ -61,5 +68,6 @@
  .titulo-vista .ed-acciones{margin-left:0}
  .titulo-vista .ed-acciones button{padding:8px 10px}
  #espacio .ed-peticion textarea{font-size:16px;min-height:78px}
+ .ed-peticion>.ed-acciones{flex-wrap:wrap}
 }
 @media(max-width:430px){.ed-seleccion{grid-template-columns:minmax(0,1fr)}}

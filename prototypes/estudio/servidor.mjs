@@ -149,8 +149,8 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
   db.prepare('INSERT INTO etapas_render VALUES(?,?,?)').run(org,id,etapa)
   db.prepare("INSERT INTO renders VALUES(?,?,'espera','En cola',0)").run(org,id)
  }
- const produccion=operaciones({db,org,ses,agente:autor,salidas,encolar,cancelar:trabajo=>ejecutar('cancelar',{trabajo})})
  const editor=operacionesEditor({db,org,ses,salidas})
+ const produccion=operaciones({db,org,ses,agente:autor,salidas,encolar,cancelar:trabajo=>ejecutar('cancelar',{trabajo}),editor})
  function ejecutar(op,d){
   if(Object.hasOwn(editor.ops,op))return editor.ops[op](d)
   if(Object.hasOwn(agente,op)){
@@ -313,10 +313,10 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
     const nombre=ruta.slice('/api/produccion/'.length)
     const r=produccion.llamar(nombre,d)
     if(r.proyecto)r.estudio='http://'+local+'/?proyecto='+r.proyecto
-    if(nombre==='consultar_entregas')for(const t of r.items){
-     t.mp4='http://'+local+t.mp4
-     t.srt='http://'+local+t.srt
-    }
+    // Enlaces completos para que el agente pueda entregarlos tal cual.
+    const absoluto=x=>{for(const k of ['mp4','srt'])if(typeof x?.[k]==='string'&&x[k].startsWith('/'))x[k]='http://'+local+x[k]}
+    absoluto(r)
+    for(const t of [...(r.items??[]),...(r.trabajos??[])])absoluto(t)
     res.setHeader('Content-Type','application/json; charset=utf-8')
     return res.end(JSON.stringify(r))
    }

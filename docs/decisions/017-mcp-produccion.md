@@ -25,6 +25,7 @@ El editor conserva las rutas web existentes. MCP llama a `POST /api/produccion/<
 | Control | `solicitar_aprobacion`, `consultar_presupuesto`, `consultar_estado` | Reservas, pausa, intervención manual y conflicto |
 | Audio y video | `generar_imagenes`, `generar_narracion`, `generar_clips`, `exportar_video` | Caché local, montaje horizontal narrado y vertical sin voz |
 | Historial | `comparar_versiones`, `restaurar_version`, `consultar_entregas` | Restauración como revisión nueva y enlaces locales |
+| Editor de video ([ADR 021](021-instrucciones-mcp-editor.md)) | `consultar_montaje`, `instruir_montaje`, `editar_montaje`, `restaurar_montaje`, `previsualizar_montaje`, `exportar_montaje`, `estado_montaje` | Mismo resultado que la interfaz, pausa, conflicto y reconexión |
 
 El [catálogo completo](../../prototypes/mcp/herramientas.mjs) define los campos aceptados. Para la futura CLI se pueden reutilizar las operaciones HTTP. Los [eventos de producción](../../prototypes/estudio/eventos.mjs) envían una instantánea al conectar y después solo cuando cambia el estado. El [editor](../../prototypes/estudio/public/conexion.js) conserva el borrador ante conflictos. La comparación muestra narración y descripción visual. Los cambios no se fusionan automáticamente.
 

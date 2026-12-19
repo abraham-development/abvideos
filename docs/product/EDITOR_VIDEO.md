@@ -120,6 +120,8 @@ Ofrecer una primera interpretación local de instrucciones de montaje compatible
 
 **Prueba.** Repetir la transición manualmente, desde el campo de instrucciones y con un cliente MCP sin selección previa. Comparar los tres resultados desde la misma revisión inicial. Probar solicitudes repetidas, edición simultánea, pausa y reconexión. Ejecutar las pruebas de motor, estudio, secciones, agente, producción en vivo, [Codex](../../tests/codex.mjs), [MCP](../../tests/mcp.mjs) y [MCP de ABVideos](../../tests/abvideos-mcp.mjs). Registrar por separado cualquier cliente real pendiente de aprobación.
 
+**Estado: hecha el 19/12/2026.** Con esta fase queda completa la primera entrega local. Decisiones, herramientas MCP y límites en la [ADR 021](../decisions/021-instrucciones-mcp-editor.md). Pruebas en `tests/editor-instrucciones.mjs` y `tests/editor-agentes.mjs`. `tests/codex.mjs` no se pudo ejecutar porque `codex.exe` no está en el PATH. El traspaso con Codex y Claude Code reales sigue pendiente de una sesión autorizada.
+
 ### 5. Análisis y edición generativa
 
 Incorporar detección de escenas, transcripción, análisis visual y separación de audio según el pedido. Añadir generación por intervalos, comparación con el original, aplicación según el encargo y recuperación. Activar servicios externos, enviar contenido o gastar créditos reales requiere autorización independiente.

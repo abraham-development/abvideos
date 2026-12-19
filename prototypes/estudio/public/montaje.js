@@ -346,6 +346,26 @@ const operaciones={
   }
   return nuevos
  },
+ // Deja vacío [inicio, fin) en las pistas indicadas. Lo posterior no se desplaza.
+ vaciar(m,{inicio,fin:final,pistas},ctx){
+  exigir(inicio!==undefined&&final!==undefined,'Indica el tramo que quieres vaciar.')
+  operaciones.restaurar(m,{inicio,fin:final,pistas},{...ctx,origen:{...montajeVacio(),pistas:[]}})
+  return []
+ },
+ // Cambia el volumen solo dentro de [inicio, fin): los clips que cruzan los bordes se dividen.
+ volumenTramo(m,{pista:destino,inicio,fin:final,valor},ctx){
+  const p=pista(m,destino,'audio')
+  exigir(entero(inicio)&&entero(final,1)&&final>inicio,'Intervalo inválido.')
+  exigir(typeof valor==='number'&&valor>=0&&valor<=2,'El volumen va de 0 a 2.')
+  for(const borde of [inicio,final]){
+   const c=p.clips.find(x=>x.posicion<borde&&borde<fin(x))
+   if(c)operaciones.dividir(m,{clip:c.id,cuadro:borde},ctx)
+  }
+  const dentro=p.clips.filter(c=>c.posicion>=inicio&&fin(c)<=final)
+  exigir(dentro.length,`La pista ${p.nombre} no tiene sonido en ese tramo.`)
+  for(const c of dentro)c.volumen=valor
+  return []
+ },
  quitarTransicion(m,{transicion}){
   exigir(m.transiciones.some(t=>t.id===transicion),'Transición inexistente.')
   m.transiciones=m.transiciones.filter(t=>t.id!==transicion)
@@ -451,6 +471,54 @@ export function miniaturasEn(m,recursos,cada=2*fps,cuadrosPorMiniatura=2*fps){
 }
 
 // recursos: Map id → {tipo, datos}. id: generador de identificadores (para pruebas).
+// Pasos por posición, como los que produce el intérprete de instrucciones (ADR 021). Se resuelven
+// contra el montaje que va quedando, así un paso puede usar el resultado del anterior.
+// ctx.versiones(revision) devuelve el montaje de una versión anterior para «restaurar».
+export function aplicarPasos(montaje,pasos,ctx={}){
+ let m=montaje??montajeVacio()
+ const clips=[]
+ const videos=()=>m.pistas.filter(p=>p.tipo==='video'&&p.clips.length)
+ const enCuadro=(cuadro,lista=videos())=>{
+  for(const p of [...lista].reverse()){
+   const c=p.clips.find(x=>x.posicion<=cuadro&&cuadro<fin(x))
+   if(c)return {pista:p,c}
+  }
+  return null
+ }
+ for(const paso of pasos){
+  let op
+  if(paso.accion==='disolver'){
+   const par=videos().map(p=>({p,a:p.clips.find(c=>fin(c)===paso.corte),b:p.clips.find(c=>c.posicion===paso.corte)})).find(x=>x.a&&x.b)
+   exigir(par,`Ya no hay un corte en ${reloj(paso.corte)}.`)
+   op={tipo:'transicion',pista:par.p.id,a:par.a.id,b:par.b.id,efecto:'disolucion',duracion:Math.min(paso.duracion,largo(par.a),largo(par.b))}
+  }else if(paso.accion==='negro'){
+   const x=enCuadro(paso.al==='final'?paso.cuadro-1:paso.cuadro)
+   exigir(x,`No hay imagen en ${reloj(paso.cuadro)} para el fundido.`)
+   op={tipo:'transicion',pista:x.pista.id,[paso.al==='final'?'a':'b']:x.c.id,efecto:'negro',duracion:Math.min(paso.duracion,largo(x.c))}
+  }else if(paso.accion==='dividir'){
+   const x=enCuadro(paso.cuadro)
+   exigir(x&&x.c.posicion<paso.cuadro,`No hay un clip que cortar en ${reloj(paso.cuadro)}.`)
+   op={tipo:'dividir',clip:x.c.id,cuadro:paso.cuadro}
+  }else if(paso.accion==='mover'){
+   const x=enCuadro(paso.desde)??enCuadro(paso.desde,m.pistas.filter(p=>p.tipo==='audio'))
+   exigir(x,`No hay un clip en ${reloj(paso.desde)}.`)
+   op={tipo:'mover',clip:x.c.id,posicion:paso.hasta}
+  }else if(paso.accion==='vaciar')op={tipo:'vaciar',inicio:paso.inicio,fin:paso.fin,pistas:paso.pistas}
+  else if(paso.accion==='volumen')op={tipo:'volumenTramo',pista:paso.pista,inicio:paso.inicio,fin:paso.fin,valor:paso.valor}
+  else if(paso.accion==='subtitulo')op={tipo:'subtitulo',posicion:paso.inicio,duracion:paso.fin-paso.inicio,texto:paso.texto}
+  else if(paso.accion==='restaurar'){
+   exigir(ctx.versiones,'No se pueden consultar versiones anteriores.')
+   op={tipo:'restaurar',...(paso.inicio!==undefined?{inicio:paso.inicio,fin:paso.fin,pistas:paso.pistas}:{})}
+   const r=operar(m,op,{...ctx,origen:ctx.versiones(paso.revision)})
+   m=r.montaje;clips.push(...r.clips)
+   continue
+  }else throw Error('Paso de montaje desconocido.')
+  const r=operar(m,op,ctx)
+  m=r.montaje;clips.push(...r.clips)
+ }
+ return {montaje:m,clips}
+}
+
 // origen: montaje de una versión anterior, solo para «restaurar».
 export function operar(montaje,op,{recursos=null,id=nuevoId,origen=null}={}){
  exigir(op&&Object.hasOwn(operaciones,op.tipo),'Operación de montaje desconocida.')

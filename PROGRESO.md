@@ -1,5 +1,31 @@
 # ABVideos · Traspaso de desarrollo
 
+**19/12/2026 · Editor, fase 4 (instrucciones y MCP), sobre `708ccb1`. Primera entrega local del Editor completa.** El usuario pidió continuar. Decisiones, herramientas y límites en la [ADR 021](docs/decisions/021-instrucciones-mcp-editor.md).
+
+- `public/instrucciones.js`: intérprete local sin IA.
+  - **Reconoce:** suavizar o disolver un corte, fundido a negro, cortar, quitar un tramo, volumen por pista y tramo, subtítulos, mover y recuperar versiones. Acepta tiempos en formato reloj, en segundos, con rangos y con la selección.
+  - **Pregunta** cuando falta un dato.
+  - **Deja pendiente** lo que requiere generar o analizar (fase 5) y solo lo aplica en parcial con permiso.
+- `public/montaje.js`: `aplicarPasos` resuelve pasos por posición contra el montaje que va quedando, y los guarda todos en una sola versión. Operaciones nuevas `vaciar` y `volumenTramo`.
+- `editor.mjs`: operación `instruir-montaje`. Editor: botón **Aplicar instrucción** (y Ctrl+Intro), respuesta con lo aplicado, la pregunta, lo pendiente y las notas, y **Aplicar solo lo posible**.
+- MCP: siete herramientas nuevas sobre la misma API: `consultar_montaje`, `estado_montaje`, `instruir_montaje`, `editar_montaje`, `restaurar_montaje`, `previsualizar_montaje` y `exportar_montaje`. Respetan el proyecto compartido, la solicitud única, la revisión esperada y la pausa. Los enlaces de vista previa y exportación vuelven completos. La [ADR 017](docs/decisions/017-mcp-produccion.md) suma la fila del Editor.
+- Pruebas:
+  - `tests/editor-instrucciones.mjs` (4) cubre el intérprete y los pasos.
+  - `tests/editor-agentes.mjs` es la aceptación: la misma disolución a mano, por instrucción y por MCP sin selección produce montajes iguales. También verifica la solicitud repetida, el cambio en vivo en el estudio, la instrucción mixta explicada y luego aplicada en parcial, la pregunta, la pausa con intervención manual, el conflicto, la edición simultánea, la reconexión y la vista previa con enlace.
+  - `npm.cmd run test:editor` ejecuta las 16 unitarias y los dos recorridos del Editor.
+  - Pasaron 66 pruebas unitarias, `tests/mcp.mjs` y los recorridos de MCP de ABVideos, secciones, agente, cuenta, panel, producción en vivo, Editor, agentes y estudio con ensayo.
+  - Omitida `tests/codex.mjs`, porque `codex.exe` no está en el PATH de esta terminal.
+- **Corregido durante la sesión:**
+  - En «entre 00:10» las «00» se leían como segundos.
+  - «Del segundo 14» se perdía y «de 2 a 4» solo tomaba el 4.
+  - «Mientras habla la narradora» elegía también la pista de voz.
+  - «Mover» priorizaba la música sobre la imagen.
+  - «Fundido al final» apuntaba al final de la música.
+- **Pendiente con autorización:** traspaso real con Codex y Claude Code (Claude Code pidió aprobar el servidor del proyecto), fase 5 (análisis y generación con servicios externos) y fase 6 (CLI). Sin generación, gastos ni envíos.
+- **Servidor:** se inició el estudio en 4173 con el código de esta entrega (`npm.cmd start` en segundo plano). Para detenerlo, cerrar el proceso que escucha en ese puerto.
+
+**Siguiente acción verificable:** probar el Editor con material propio en [el estudio](http://127.0.0.1:4173/#editor) y decidir si se autoriza la fase 5, la fase 6 o la prueba real con Codex y Claude Code.
+
 **19/12/2026 · Editor, fase 3 (vista y recuperación), sobre `adac817`.** El usuario aprobó continuar. Decisiones y límites en la [ADR 020](docs/decisions/020-vista-editor.md).
 
 - **Menú:** Editor reemplaza a Historial. Historial pasa a llamarse **Versiones y exportaciones** y se abre desde la cabecera del Editor. `#historial` sigue funcionando y marca Editor. Esa página suma los montajes exportados y **Restaurar solo el montaje**.

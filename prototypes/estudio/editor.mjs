@@ -7,7 +7,8 @@ import {fileURLToPath} from 'node:url'
 import {exigir} from '../motor/base.mjs'
 import {probe} from '../faro/pintar.mjs'
 import {path,hash,json,read,put} from '../faro/escenas.mjs'
-import {fps,limitesMontaje,montajeVacio,operar,normalizarMontaje,planificarSalida,miniaturasEn,duracion} from './public/montaje.js'
+import {fps,limitesMontaje,montajeVacio,operar,normalizarMontaje,planificarSalida,miniaturasEn,duracion,aplicarPasos} from './public/montaje.js'
+import {interpretar} from './public/instrucciones.js'
 import {versionRender,prepararMiniaturas} from './render-montaje.mjs'
 import {preparar} from './modelo.mjs'
 
@@ -281,6 +282,20 @@ export function operacionesEditor({db,org,ses,salidas}){
    }
    const {montaje,clips}=operar(p.contexto.montaje,d.operacion,{recursos:mapa(p.proyecto),origen})
    return {proyecto:guardarMontaje(p,montaje),clips}
+  },
+  // Interpreta y, si no hay dudas, aplica todos los pasos en una sola versión nueva. Con pendientes
+  // de generación solo aplica si la persona o el agente lo pide con «parcial».
+  'instruir-montaje':d=>{
+   const p=vigente(d)
+   const seleccion=Number.isSafeInteger(d.inicio)&&Number.isSafeInteger(d.fin)&&d.fin>d.inicio?{inicio:d.inicio,fin:d.fin}:null
+   const r=interpretar(d.instruccion,{montaje:p.contexto.montaje,seleccion})
+   if(!(r.estado==='aplicar'||(r.estado==='confirmar'&&d.parcial===true)))return {...r,aplicado:false,proyecto:p}
+   const versiones=v=>{
+    exigir(Number.isSafeInteger(v)&&v>0&&v<=p.revision,'Versión inexistente.')
+    return ses.abrir(p.proyecto,v).contexto?.montaje??null
+   }
+   const {montaje}=aplicarPasos(p.contexto.montaje,r.pasos,{recursos:mapa(p.proyecto),versiones})
+   return {...r,aplicado:true,proyecto:guardarMontaje(p,montaje)}
   },
   'plan-montaje':d=>{
    const p=ses.abrir(d.proyecto,d.revision),m=p.contexto.montaje

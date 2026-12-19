@@ -59,6 +59,18 @@ cambiar('solicitar_aprobacion','Solicita al usuario que autorice el presupuesto 
 cambiar('pausar_produccion','Pausa nuevos trabajos del agente y conserva las reservas.')
 cambiar('reanudar_produccion','Reanuda una pausa iniciada por el agente. Una pausa manual requiere intervención del usuario.')
 cambiar('cancelar_trabajo','Cancela el trabajo indicado de este proyecto.',{trabajo:id},['trabajo'])
+// Editor de video (ADR 021). Tiempos en cuadros de 30 por segundo; el fin de un intervalo no se incluye.
+const cuadro=entero(0,432000)
+registrar('consultar_montaje','Lee el montaje del Editor: pistas, clips con posición, entrada y salida en cuadros de 30 por segundo, transiciones, vínculos, recursos autorizados y avisos.')
+registrar('estado_montaje','Lista las vistas previas y exportaciones del montaje con su avance y enlaces locales.')
+cambiar('instruir_montaje','Interpreta una instrucción de montaje en español (por ejemplo «suaviza el corte del segundo 14») y la aplica si no hay dudas. Sin tiempos en la instrucción, usa inicio y fin. Devuelve una pregunta si falta un dato. Lo que requiere generar o analizar queda pendiente; para aplicar el resto, repite con parcial=true y otra solicitud.',{
+ instruccion:cadena(500),inicio:cuadro,fin:cuadro,parcial:activo},['instruccion'])
+cambiar('editar_montaje','Aplica una operación del Editor con los mismos campos que la interfaz: agregar, dividir, mover, recortar, eliminar, volumen, vincular, desvincular, subtitulo, transicion (con efecto disolucion o negro), quitarTransicion, vaciar o volumenTramo. Usa los id de consultar_montaje.',{
+ operacion:{type:'object',description:'Por ejemplo {"tipo":"dividir","clip":"…","cuadro":420}.'}},['operacion'])
+cambiar('restaurar_montaje','Recupera el montaje de la revisión «origen» como versión nueva. Con inicio, fin y pistas recupera solo ese tramo de esas pistas y conserva el resto.',{
+ origen:entero(),inicio:cuadro,fin:cuadro,pistas:lista},['origen'])
+cambiar('previsualizar_montaje','Prepara una vista previa local de hasta 60 s (1800 cuadros) del montaje. Consulta estado_montaje para el enlace.',{inicio:cuadro,fin:cuadro},['inicio','fin'])
+cambiar('exportar_montaje','Exporta el montaje completo a MP4 y SRT con FFmpeg local, sin créditos. Consulta estado_montaje para el avance.')
 for(const [accion,detalle] of Object.entries({generar_imagenes:'ilustraciones locales',generar_narracion:'pistas de voz locales',
  generar_clips:'clips locales con imágenes y voz',exportar_video:'el MP4 y los subtítulos'})){
  cambiar(accion,'Prepara '+detalle+' con créditos simulados. Requiere aprobación previa. Consulta el avance con consultar_estado.',
