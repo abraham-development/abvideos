@@ -5,7 +5,7 @@ import {Motor} from '../prototypes/motor/motor.mjs'
 import {nuevo,preparar,ejemplo as faro} from '../prototypes/estudio/modelo.mjs'
 import {operacionesAgente} from '../prototypes/estudio/agente.mjs'
 import {detectarPlantilla} from '../prototypes/estudio/public/portada.js'
-import {desdeProyecto,validar,componerClip,componerHoja,lineaTiempo,textoPrompts,textoNarracion,
+import {fichaGuiada,narracionContinua,esqueleto,desdeProyecto,validar,componerClip,componerHoja,lineaTiempo,textoPrompts,textoNarracion,
  tomasPermitidas,revisarRonda} from '../prototypes/estudio/public/produccion.js'
 
 function laboratorio(t) {
@@ -217,4 +217,36 @@ test('los proyectos manuales siguen funcionando y el modelo valida la dirección
   const vacio = nuevo({tipo:'agente'})
   assert.deepEqual(vacio.escenas[0].frases,[])
   assert.deepEqual(revisarRonda('general',0,{fuente:'guion',historia:'  Un guion.  '}).historia,'Un guion.')
+})
+
+test('guía por estilo, ficha reversible y guion sincronizado sin perder palabras',t=>{
+ const {avanzar,s,proyecto}=laboratorio(t)
+ const idea='La luna iluminó el valle. Un zorro levantó la mirada. Las estrellas bailaron en silencio.'
+ const entrada={tipo:'iniciar',agente:'simulado',presetEstilo:'animacion2d',estilo:'acuarela',idea,modo:'guion',
+  formato:'2.39:1',duracion:1,clip:10,paleta:'Azules y rojos'}
+ const antes=s.abrir(proyecto).revision
+ assert.equal(avanzar(entrada).estado.fase,'ficha')
+ assert.equal(s.abrir(proyecto).revision,antes)
+ assert.equal(avanzar({tipo:'volver',fase:'inicio'}).estado.guia.idea,idea)
+ avanzar(entrada)
+ const p=avanzar({tipo:'confirmar'}).proyecto
+ assert.equal(p.contexto.biblia.paleta,entrada.paleta)
+ assert.equal(p.contexto.ficha.estilo,'acuarela')
+ assert.equal(p.escenas.length,6)
+ assert.equal(narracionContinua(desdeProyecto(p)).texto,idea)
+ assert.equal(narracionContinua(desdeProyecto(p)).video,60)
+})
+test('los seis estilos respetan el tiempo elegido y rechazan ajustes inválidos',()=>{
+ for(const presetEstilo of ['cinematografico','epico','animacion2d','animacion3d','biblico','documental']){
+  for(const duracion of [1,3,8,15,25,35,45,50,60]){
+   const f=fichaGuiada({presetEstilo,duracion,idea:'El viaje',clip:5})
+   const clips=esqueleto(f).flatMap(g=>g.clips)
+   assert.equal(clips.length,f.clips)
+   assert.equal(clips.reduce((s,c)=>s+c.duracion,0),duracion*60)
+   if(presetEstilo==='biblico')assert.equal(f.clips,duracion*6)
+  }
+ }
+ const base={presetEstilo:'documental',idea:'El mar',rangoDuracion:'30-40'}
+ assert.equal(fichaGuiada(base).minutos,35)
+ for(const x of [{duracion:0},{duracion:61},{idea:' '},{clip:0},{formato:'otro'},{presetEstilo:'constructor'}])assert.throws(()=>fichaGuiada({...base,...x}))
 })

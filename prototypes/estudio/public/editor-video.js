@@ -1,4 +1,5 @@
 import {icon} from './iconos.js'
+import {crearAnalisis} from './analisis.js'
 import {fps,duracion,fin,largo} from './montaje.js'
 
 // Sección Editor del proyecto (ADR 020). Opera sobre el montaje con las mismas operaciones que la
@@ -26,6 +27,9 @@ export function crearEditor(d){
  let raiz=null,proyecto=null,recursos=new Map(),tira=[],trabajos=[],sondeo=null,arrastre=null
  const e={sel:{inicio:0,fin:0},cursor:0,pistas:false,clip:null,deshacer:[],rehacer:[],texto:'',previa:null,avisos:[],respuesta:null}
  const p=()=>d.proyecto()
+ const analisis=crearAnalisis({el,api,boton,esc,codigo,p,actualizarSaldo:d.actualizarSaldo,seleccion:()=>e.sel,
+  ir(inicio,fin){e.sel={inicio,fin};e.cursor=inicio;pintarSeleccion();el('ed-asa-inicio').focus()},
+  aplicado(nuevo,revision){e.deshacer.push(revision);e.rehacer=[];d.montar(nuevo,d.indice());notificar('Cambio aplicado. Puedes deshacerlo.')}})
  const m=()=>p().contexto.montaje
  const total=()=>m()?duracion(m()):0
  const clipDe=id=>{
@@ -108,10 +112,11 @@ export function crearEditor(d){
      <textarea id="ed-instruccion" rows="2" placeholder="Describe el cambio para este tramo" aria-describedby="ed-ayuda-instruccion"></textarea>
      <div class="ed-acciones"><small id="ed-ayuda-instruccion">Por ejemplo: «Suaviza el corte del segundo 14 y conserva la voz» o «Baja la música al 30 %». Ctrl+Intro aplica.</small>
       ${boton('edInstruir','Aplicar instrucción','primary','magia')}</div>
-     <div id="ed-respuesta" class="ed-respuesta" aria-live="polite"></div></div>
+     <div id="ed-respuesta" class="ed-respuesta" aria-live="polite"></div>${analisis.html}</div>
    </div>`
    el('ed-instruccion').value=e.texto
-   el('ed-instruccion').oninput=x=>{e.texto=x.target.value}
+   analisis.conectar()
+   el('ed-instruccion').oninput=x=>{e.texto=x.target.value;e.respuesta=null;pintarRespuesta()}
    el('ed-instruccion').onkeydown=x=>{
     if(x.key==='Enter'&&(x.ctrlKey||x.metaKey)){x.preventDefault();raiz.querySelector('[data-do=edInstruir]').click()}
    }
@@ -130,10 +135,18 @@ export function crearEditor(d){
   if(!m())return
   pintarRegla();pintarTira();pintarPistas();pintarSeleccion();pintarClip();pintarTrabajos();pintarRespuesta()
  }
+ function pedidoActual(){
+  const {proyecto,revision}=p()
+  return {proyecto,revision,instruccion:e.texto,inicio:e.sel.inicio,fin:e.sel.fin}
+ }
+ function coincide(pedido){
+  const actual=pedidoActual()
+  return pedido&&Object.keys(actual).every(k=>actual[k]===pedido[k])
+ }
  function pintarRespuesta(){
   const caja=el('ed-respuesta'),r=e.respuesta
   if(!caja)return
-  if(!r){caja.innerHTML='';return}
+  if(!r){caja.innerHTML='';delete caja.dataset.estado;return}
   const lista=(titulo,items)=>items.length?`<strong>${titulo}</strong><ul>${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''
   caja.dataset.estado=r.aplicado?'aplicado':r.estado
   caja.innerHTML=r.estado==='pregunta'?`<p><strong>Necesito un dato.</strong> ${esc(r.pregunta)}</p>`:
@@ -174,6 +187,8 @@ export function crearEditor(d){
    }).join('')}</div></div>`).join('')
  }
  function pintarSeleccion(){
+  analisis.estimar()
+  if(e.respuesta?.pedido&&!coincide(e.respuesta.pedido)){e.respuesta=null;pintarRespuesta()}
   const {inicio,fin:final}=e.sel
   el('ed-region').style.left=pct(inicio)
   el('ed-region').style.width=pct(final-inicio)
@@ -316,6 +331,7 @@ export function crearEditor(d){
   }
   if(p()!==v||!raiz?.isConnected)return
   refrescar()
+  if(el('ed-analisis')?.open)await analisis.cargar()
   sondear()
  }
  function sondear(){
@@ -362,6 +378,7 @@ export function crearEditor(d){
  }
 
  const acciones={
+  ...analisis.acciones,
   editor:()=>d.seccion('editor'),
   edPistas(){
    e.pistas=!e.pistas
@@ -441,16 +458,23 @@ export function crearEditor(d){
   },
   async edInstruir(id){
    await d.guardar()
-   const v=p()
-   const r=await api('instruir-montaje',{proyecto:v.proyecto,revision:v.revision,instruccion:el('ed-instruccion').value,
-    inicio:e.sel.inicio,fin:e.sel.fin,parcial:id==='parcial'})
+   const v=p(),parcial=id==='parcial'
+   const pedido=parcial?e.respuesta?.pedido:pedidoActual()
+   if(!coincide(pedido))throw Error('Cambió la instrucción, la selección o la versión. Revisa de nuevo el cambio.')
+   const r=await api('instruir-montaje',{...pedido,parcial})
    const {proyecto:nuevo,...respuesta}=r
+   if(!r.aplicado&&!coincide(pedido))return
+   if(!r.aplicado&&r.estado==='confirmar')respuesta.pedido=pedido
    e.respuesta=respuesta
    if(r.aplicado){
     e.deshacer.push(v.revision);e.rehacer=[]
     d.montar(nuevo,d.indice())
     notificar('Instrucción aplicada. Puedes deshacerla.')
-   }else pintarRespuesta()
+   }else{
+    if(r.estado==='nada'&&r.intervalo){e.sel=r.intervalo;e.cursor=e.sel.inicio;pintarSeleccion()}
+    pintarRespuesta()
+    if(r.pendientes.length)analisis.sugerir(r.pendientes[0].split('»')[0])
+   }
   },
   async edPrevia(){
    await d.guardar()

@@ -1,5 +1,4 @@
-import {readFileSync} from 'node:fs'
-import {parseEnv} from 'node:util'
+import {claveFal as credencial} from './credenciales.mjs'
 import {createFalClient,parseEndpointId} from '@fal-ai/client'
 import {usdAMicro} from './public/tarifas.js'
 
@@ -17,10 +16,6 @@ export const especificacionPlan={
   entrada:{prompt:'Movimiento',image_url:'https://example.com/1.png',duration:5,resolution:'768P'}}
 }
 
-function credencial(){
- // La clave no se agrega al entorno compartido con Chrome, FFmpeg o la voz.
- return parseEnv(readFileSync(new URL('../../.env',import.meta.url),'utf8')).FAL_KEY
-}
 function normalizarEndpoint(id){
  const {owner,alias,path}=parseEndpointId(id)
  return [owner,alias,path].filter(Boolean).join('/')

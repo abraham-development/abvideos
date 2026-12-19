@@ -1,96 +1,28 @@
 # ABVideos · Traspaso de desarrollo
 
-**19/12/2026 · Editor, fase 4 (instrucciones y MCP), sobre `708ccb1`. Primera entrega local del Editor completa.** El usuario pidió continuar. Decisiones, herramientas y límites en la [ADR 021](docs/decisions/021-instrucciones-mcp-editor.md).
+**19/12/2026 · Fase 5 y gateway sobre 9619cef, en un commit posterior.** Codex dejó el trabajo sin confirmar. El usuario decidió confirmarlo en un solo commit tras verificarlo. Ese commit es el primero después de `9619cef`.
 
-- `public/instrucciones.js`: intérprete local sin IA.
-  - **Reconoce:** suavizar o disolver un corte, fundido a negro, cortar, quitar un tramo, volumen por pista y tramo, subtítulos, mover y recuperar versiones. Acepta tiempos en formato reloj, en segundos, con rangos y con la selección.
-  - **Pregunta** cuando falta un dato.
-  - **Deja pendiente** lo que requiere generar o analizar (fase 5) y solo lo aplica en parcial con permiso.
-- `public/montaje.js`: `aplicarPasos` resuelve pasos por posición contra el montaje que va quedando, y los guarda todos en una sola versión. Operaciones nuevas `vaciar` y `volumenTramo`.
-- `editor.mjs`: operación `instruir-montaje`. Editor: botón **Aplicar instrucción** (y Ctrl+Intro), respuesta con lo aplicado, la pregunta, lo pendiente y las notas, y **Aplicar solo lo posible**.
-- MCP: siete herramientas nuevas sobre la misma API: `consultar_montaje`, `estado_montaje`, `instruir_montaje`, `editar_montaje`, `restaurar_montaje`, `previsualizar_montaje` y `exportar_montaje`. Respetan el proyecto compartido, la solicitud única, la revisión esperada y la pausa. Los enlaces de vista previa y exportación vuelven completos. La [ADR 017](docs/decisions/017-mcp-produccion.md) suma la fila del Editor.
-- Pruebas:
-  - `tests/editor-instrucciones.mjs` (4) cubre el intérprete y los pasos.
-  - `tests/editor-agentes.mjs` es la aceptación: la misma disolución a mano, por instrucción y por MCP sin selección produce montajes iguales. También verifica la solicitud repetida, el cambio en vivo en el estudio, la instrucción mixta explicada y luego aplicada en parcial, la pregunta, la pausa con intervención manual, el conflicto, la edición simultánea, la reconexión y la vista previa con enlace.
-  - `npm.cmd run test:editor` ejecuta las 16 unitarias y los dos recorridos del Editor.
-  - Pasaron 66 pruebas unitarias, `tests/mcp.mjs` y los recorridos de MCP de ABVideos, secciones, agente, cuenta, panel, producción en vivo, Editor, agentes y estudio con ensayo.
-  - Omitida `tests/codex.mjs`, porque `codex.exe` no está en el PATH de esta terminal.
-- **Corregido durante la sesión:**
-  - En «entre 00:10» las «00» se leían como segundos.
-  - «Del segundo 14» se perdía y «de 2 a 4» solo tomaba el 4.
-  - «Mientras habla la narradora» elegía también la pista de voz.
-  - «Mover» priorizaba la música sobre la imagen.
-  - «Fundido al final» apuntaba al final de la música.
-- **Pendiente con autorización:** traspaso real con Codex y Claude Code (Claude Code pidió aprobar el servidor del proyecto), fase 5 (análisis y generación con servicios externos) y fase 6 (CLI). Sin generación, gastos ni envíos.
-- **Servidor:** el estudio quedó activo en 4173 con el código de esta entrega (PID 9056 al cierre). `/api/inicio` abrió El faro de arena y `/editor-video.js` respondió 200. `instrucciones.js` no se sirve al navegador a propósito: el intérprete corre en el servidor.
+**Qué quedó.**
+- **Fase 5 local del Editor** ([ADR 022](docs/decisions/022-analisis-editor.md)): detección de cortes y silencios, estimación de color, transcripción en español con voz de Windows, estéreo aproximado y comparación de variantes con aplicar, descartar o recuperar. La lluvia, la noche y el blanco y negro son simulaciones locales. El MCP tiene 46 herramientas.
+- **Vercel AI Gateway** ([ADR 023](docs/decisions/023-gateway-piloto.md)): proveedor en Administración. Solo el servidor lee `AI_GATEWAY_API_KEY`.
+- **Director IA** ([ADR 025](docs/decisions/025-director-ia.md)): DeepSeek V4.1 Flash vía Vercel, restringido a Fireworks. Consumió una sola consulta real de US$ 0,00037785. Tope de 5, 10 o 20 consultas por proyecto, con reserva antes del envío. Falta conciliar cobros con el saldo del SaaS antes de abrirlo a terceros.
+- **Piloto de fal.ai** ([ADR 023](docs/decisions/023-gateway-piloto.md), sección «Envío autorizado»): con autorización expresa, se envió una vez la muestra de Belén de 5 s a 480p, con estimación de US$ 0,30. El servicio devolvió resultado en unos 45 segundos. Se revisó un cuadro: aparece lluvia y se conservan la estrella, las luces, los edificios y el encuadre. La salida mide 852×478 y 4,71 s. No se conoce el costo cobrado; confirmarlo en la cuenta de fal.ai.
+- **`.env`**: con `icacls` se verificó que solo tienen acceso SYSTEM, Administradores y el usuario. Está excluido en Git y en `.cursorignore`. Ningún archivo rastreado contiene claves. Sigue en texto plano.
+- **Sección Agente**: seis estilos, duración por intervalos, onboarding de cinco pasos y referencias compactas. Cuatro estilos siguen con ilustraciones, no con muestras de video.
 
-**Siguiente acción verificable:** probar el Editor con material propio en [el estudio](http://127.0.0.1:4173/#editor) y decidir si se autoriza la fase 5, la fase 6 o la prueba real con Codex y Claude Code.
+**Pruebas de esta verificación.** `tests/editor-analisis.mjs`, `tests/director.mjs`, `tests/credenciales.mjs`, `npm.cmd run test:agente`, `npm.cmd run test:editor`, `npm.cmd test` (MCP), `npm.cmd run test:motor` y `npm.cmd run test:analisis`. Todas pasaron. `git diff --check` limpio. No se ejecutó `tests/codex.mjs` porque `codex.exe` no está en el PATH.
 
-**19/12/2026 · Editor, fase 3 (vista y recuperación), sobre `adac817`.** El usuario aprobó continuar. Decisiones y límites en la [ADR 020](docs/decisions/020-vista-editor.md).
+**Lo que no se repitió ni se gastó.** Sin nuevas consultas al Director IA, sin más envíos a fal.ai y sin generación de la fase 5 con IA real.
 
-- **Menú:** Editor reemplaza a Historial. Historial pasa a llamarse **Versiones y exportaciones** y se abre desde la cabecera del Editor. `#historial` sigue funcionando y marca Editor. Esa página suma los montajes exportados y **Restaurar solo el montaje**.
-- `public/editor-video.js` y `editor-video.css`:
-  - vista compacta con imagen grande, tira de miniaturas y selección con asas (arrastre, flechas de 1 s, Mayús + flecha de un cuadro, campos `mm:ss:cc`);
-  - pistas desplegables con bloques por clip y herramientas: dividir, mover, ajustar, eliminar, volumen, disolución, fundido, subtítulos y desvincular;
-  - importación múltiple, vista previa de la selección, exportación con avance, deshacer y rehacer (Ctrl+Z, Ctrl+Y), restauración por tramo y campo de instrucciones que conserva el texto.
-- `public/montaje.js`: operación `restaurar` (montaje completo, o un tramo de algunas pistas sin tocar el resto). `editor.mjs` la valida contra versiones del mismo proyecto.
-- `app.js`, `secciones.js` e `index.html`: menú, sección `editor`, opción **Editar mis videos** en Nuevo proyecto y atajos. Se actualizaron los textos de ayuda, del agente y de Mi cuenta que nombraban Historial.
-- Pruebas:
-  - `tests/editor-web.mjs` hace el recorrido de aceptación: enlace antiguo, importación, edición, música al 40 %, restauración solo de la imagen de 00:10 a 00:20 con la mezcla intacta tras recargar, deshacer y rehacer, vista previa, exportación, descarga, versiones y anchos de 1366, 390 y 320 px.
-  - `tests/editor.mjs` suma la prueba de `restaurar`.
-  - Se adaptaron `secciones-web`, `agente-web` y `estudio` al nuevo menú.
-  - Pasaron 62 pruebas unitarias y los recorridos de MCP de ABVideos, secciones, agente, cuenta, panel, producción en vivo, Editor y estudio con ensayo. Omitidas `tests/codex.mjs` y `tests/mcp.mjs`, porque no cambió MCP.
-- **Corregido durante la sesión:**
-  - Escribir un inicio posterior al fin se rechazaba: ahora el otro extremo se desplaza.
-  - La sombra de la selección oscurecía toda la página.
-  - El enlace de descarga del montaje no tenía nombre de archivo.
-- Sin generación, gastos ni servicios externos. Sigue activo en 4173 el proceso Node 12144 con código anterior a las fases 1 a 3: reiniciarlo para ver el Editor.
+**Pendiente de autorización.** Fase 5 con IA real (generación externa y envío de material), nuevas consultas al Director, y la conciliación de cobros.
 
-**Siguiente acción verificable: fase 4 del Editor (instrucciones y control por MCP).** Requiere aprobación. Hay que interpretar en español instrucciones de montaje compatibles sobre la selección, preguntar si son ambiguas y explicar qué parte requiere generación. También hay que exponer por MCP la consulta del montaje, la selección, la edición, la vista previa, la recuperación y la exportación con la misma API, y mostrar los cambios en vivo. Prueba: la misma transición por la vista, por instrucción y por un cliente MCP sin selección previa, con resultados iguales desde la misma versión.
+**Hallazgos abiertos.** `public/produccion.js` calcula un total parcial si faltan voz o imágenes. `secuencia.mjs` usa acuarela 16:9 con anime 9:16. `servidor.mjs` exige narración en el montaje local aunque la ficha diga «Sin voz». Revisar con el usuario antes de conectar modelos.
 
-**19/12/2026 · Editor, fase 2 (vista previa y exportación), sobre `9113167`.** El usuario aprobó continuar. Decisiones, API, mediciones y límites en la [ADR 019](docs/decisions/019-salida-montaje.md).
+**Próximo paso verificable.** Revisar en la cuenta de fal.ai el cobro real de la prueba de Belén. Después, decidir si se corrige la diferencia de resolución (852×478 frente a 854×480) antes de cualquier otra prueba.
 
-- `public/montaje.js`: `planificarSalida` convierte el montaje en piezas de video, audio y subtítulos para cualquier intervalo. Las capas de video se superponen. La disolución se centra en el corte y, si no hay material, repite cuadros y avisa sin cambiar la duración. Hay fundidos a negro y huecos negros. `miniaturasEn` ubica cada miniatura en el montaje.
-- `render-montaje.mjs`: proceso aparte que compone cada pieza con FFmpeg y la guarda por su huella. Decodifica el audio una vez, lo mezcla por bloques con los volúmenes y lo une a la imagen sin archivos intermedios enormes. Quema subtítulos si el proyecto los tiene activos y siempre escribe el SRT.
-- `editor.mjs` y servidor: operaciones `plan-montaje`, `exportar-montaje`, `previa-montaje` (hasta 60 s), `estado-montaje`, `cancelar-montaje` y `miniaturas-montaje`. Turnos separados para exportaciones y vistas previas, y un pedido repetido devuelve el mismo trabajo. Un corte del servidor reanuda los trabajos. Rutas `/montajes/<trabajo>.mp4|srt` y `/miniaturas/<proyecto>/<recurso>/<n>.jpg`, aisladas por organización y proyecto.
-- Pruebas: `tests/editor-salida.mjs` (5) cubre el corte del segundo 14 con y sin material. Rojo puro en el cuadro 405, mezcla 127/0/128 en el 420 y azul en el 435. Tono hasta el segundo 14 y silencio después. También el SRT exacto, la reutilización de piezas, el volumen −6 dB, la coincidencia entre vista previa y exportación, la cancelación, las miniaturas y la reexportación de un proyecto narrado. `npm.cmd run test:editor` ejecuta las 11 del Editor. Pasaron las 50 unitarias restantes, MCP de ABVideos y los recorridos de secciones, agente, cuenta, panel, producción en vivo y estudio con ensayo. Omitidas `tests/codex.mjs` y `tests/mcp.mjs`, porque no cambió MCP.
-- Medición de una hora (`node tests/editor-hora.mjs`): importar en 2,8 s, editar en unos 15 ms, la última miniatura en 12,8 s, una vista previa de 10 s en 4,1 s, la exportación completa en 600 s y la reexportación tras cambiar un volumen en 84 s, con 23 de 23 piezas reutilizadas.
-- **Espacio en disco:** la medición dejó unos 5,7 GB en `.tools/` (caché de piezas y audio, dos MP4 de una hora y el original sintético). Quedan 645 GB libres. No hay purga automática. Borrarlos requiere autorización del usuario.
-- Sin vista del Editor, generación, gastos ni servicios externos. Sigue activo en 4173 el proceso Node 12144 con código anterior a las fases 1 y 2.
+---
 
-**Siguiente acción verificable: fase 3 del Editor (vista y recuperación).** Requiere aprobación. Hay que reemplazar Historial por Editor con vista previa, tira de miniaturas, selección de intervalo por arrastre o teclado, pistas desplegables, «Versiones y exportaciones», deshacer y rehacer, y restauración parcial. Prueba: restaurar solo la imagen de 00:10 a 00:20 tras editar la música y comprobar que la mezcla se conserva al recargar.
-
-**19/12/2026 · Editor, fase 1 (motor de edición y medios), sobre `a5a41ed`.** El usuario aprobó empezar la primera entrega del [Editor](docs/product/EDITOR_VIDEO.md) por la fase 1 y confirmar antes el trabajo pendiente de Codex (MCP, muestras y plan del Editor) como `a5a41ed`. Decisiones, API y límites en la [ADR 018](docs/decisions/018-montaje-recursos.md).
-
-- `public/montaje.js`: modelo de pistas en cuadros de 30 cps con intervalos `[inicio, fin)` y operaciones compartidas (`agregar`, `dividir`, `mover`, `recortar`, `eliminar`, `volumen`, `vincular`, `desvincular`, `subtitulo`, `transicion`, `quitarTransicion`). `modelo.mjs` valida `contexto.montaje` y crea proyectos `tipo: 'video'`.
-- `editor.mjs`: importación por flujo con huella, análisis con ffprobe y rechazos explicados. Guarda los originales inmutables en `.tools/faro/recursos/`, arma el montaje desde la última exportación (imagen, voz, música y subtítulos vinculados) y expone `editar-montaje`.
-- Motor: tabla `recursos_proyecto`. Al guardar cualquier revisión, comprueba que los clips usen recursos del proyecto y dentro de su duración. `crear` comparte recursos al duplicar y la exportación de datos los lista.
-- Servidor: `POST /api/importar` (binario, mismo control de origen, sin clientes MCP, máximo 2 GB), `recursos`, `editar-montaje` y `montaje-desde-render`. Sirve `/montaje.js` para la fase 3.
-- Pruebas: `tests/editor.mjs` (`npm.cmd run test:editor`, 6 pruebas) con archivos generados por FFmpeg en `.tools/editor-pruebas/` y una exportación real de dos escenas. Pasaron 56 pruebas unitarias y los recorridos de MCP de ABVideos, secciones, agente, cuenta, panel, producción en vivo y estudio con ensayo. Omitidas `tests/codex.mjs` y `tests/mcp.mjs`, porque no cambió MCP.
-- Durante el trabajo se corrigieron tres fallos. La tabla `recursos` ya existía como caché de proveedores, así que la nueva se renombró. ffprobe identifica las imágenes con extensión como `image2`. Y lanzar un error dentro del bucle de lectura cortaba la conexión, así que el exceso de tamaño ahora se informa al final.
-- Sin vista del Editor, exportación del montaje, generación, gastos ni servicios externos. Sigue activo en 4173 el proceso Node 12144 que Codex dejó a pedido del usuario, con el código anterior a esta fase. Al reiniciarlo, la base real `.tools/motor/estudio/motor.sqlite` recibirá la tabla nueva sin alterar datos. Las pruebas usaron laboratorios temporales.
-
-**Siguiente acción verificable: fase 2 del Editor (vista previa y exportación del montaje).** Requiere la aprobación del usuario. Hay que componer con FFmpeg, desde `contexto.montaje`, el video por pistas, las transiciones, la mezcla con volúmenes y los subtítulos. Prueba: exportar el ejemplo del corte del segundo 14 con disolución y sin material extra, y verificar cortes, duración, audio y SRT.
-
-**19/12/2026 · Plan del Editor sobre 5f60a50, sin confirmar.** [Editor de video de ABVideos](docs/product/EDITOR_VIDEO.md). Se eligió avanzar por fases, primero con el motor profesional. Se propone una primera entrega local en cuatro fases para editar y exportar material existente desde la interfaz, instrucciones o MCP. El análisis bajo demanda, la regeneración visual y la CLI se incorporarán después. Próximo paso pendiente de aprobación del usuario: implementar la primera entrega local. Se verificaron enlaces y espacios en la documentación. La [maqueta](docs/product/editor-vistas.html) se probó en Chrome a 320 y 736 px, con teclado y conservación del texto. Prueba cerrada. El estudio desplegado no se modificó durante la planificación. Sin nuevas pruebas de aplicación, generaciones ni gastos.
-
-**19/12/2026 · Despliegue local sobre 5f60a50 con cambios sin confirmar.** El estudio quedó activo en [127.0.0.1:4173](http://127.0.0.1:4173/) por pedido del usuario, proceso Node 12144. Respondieron el editor, la cuenta, la administración, la API de inicio y la consulta MCP de proyectos. La primera comprobación desde el entorno aislado agotó el tiempo y se repitió con éxito en el entorno del servidor. Sin nuevas generaciones, gastos ni cambios de permisos. Para retomar, comprobar que siga activo y evitar iniciar una segunda instancia. No se repitió la batería completa en este despliegue.
-
-**19/12/2026 · MCP local de producción sobre 5f60a50, rama main.** [Guía de uso y decisiones](docs/decisions/017-mcp-produccion.md) y [cinco fases](docs/product/CONEXION_AGENTES_FASES.md). Hay 36 herramientas, acceso por proyecto, presupuesto acumulado de créditos simulados, pausa, revisiones, eventos y montaje local. Los permisos duran 30 días. La CLI sigue prevista para después. Sin nuevas dependencias.
-
-Pasaron 50 pruebas unitarias, los recorridos de MCP, producción en vivo, secciones, agente, voz y estudio con ensayo. Codex detectó 36 herramientas. Dos clientes de prueba intercambiaron el proyecto en ambos sentidos y verificaron dos entregas, una horizontal narrada de 1,8 s y otra vertical sin voz de 2 s. Se validó el ensayo de 35,07 s con recursos guardados. La voz disponible es Helena de España. Las restricciones de inicio de procesos de Codex y Chrome se resolvieron al ejecutar las pruebas aisladas con autorización. Se corrigió la validación de texto y se ajustaron las esperas de guardado y de comparación en la prueba.
-
-**Pendiente.** Claude Code identificó el servidor del proyecto y pidió aprobarlo. Tras la aprobación del usuario, comprobar un traspaso entre ambos clientes reales con un proyecto de prueba. El prototipo es local, con sesión web de confianza. Faltan autenticación multiusuario y autorización independiente antes de habilitar gastos. Sin generación externa, envíos de contenido ni publicación. Pruebas cerradas. No se dejó el estudio en ejecución. Cambios sin confirmar, incluidos los documentos de muestras y la corrección previa de ADR 012.
-
-**18/12/2026 · Secciones del estudio.** [ADR 016](docs/decisions/016-secciones-estudio.md). Guion, Personajes, Audio e Historial tienen vista propia y enlaces por sección. Pasaron 48 pruebas unitarias y los recorridos de secciones y agente. El servidor del puerto 4173 se actualizó. Se conservan los documentos de preproducción anteriores sin confirmar. Sin llamadas a proveedores.
-
-**18/12/2026 · Preproducción sobre 6c77612.** [Guía, prompts y costos para dos muestras](docs/product/muestras/00-Guia.md). Se eligió H3 Max como candidato y se corrigió la comparación documental de APIMart en ADR 012. Antes de presupuestar desde el panel, revisar la tarifa simulada de 0,0377 USD/s, que corresponde a 480p. Las muestras de diez segundos requieren generar y revisar primero las hojas. Sin autorizaciones nuevas para gasto, envíos o publicación. No se modificó la aplicación ni se cambiaron los videos actuales.
-
-**18 de diciembre de 2026 · Rama main · Portada con tarjetas y selección automática sobre c9db00d**
-
-Implementado el [plan de tarjetas](docs/product/PLANTILLAS_AGENTE.md) y documentado en la [ADR 015](docs/decisions/015-portada-plantillas.md). La plantilla manual prevalece y quitar la etiqueta activa las reglas locales. El agente pregunta si detecta una idea ambigua. La selección es heurística. La historia bíblica ya admite 2800 caracteres con un título abreviado. Las dos muestras están en .tools/estudio/muestras/ y se regeneran siguiendo la ADR.
-
-Pasaron 48 pruebas unitarias, el recorrido del agente con --muestras y el del estudio con --ensayo. Verificados MP4 locales de 5 y 6 s con H.264 y AAC. No se hicieron llamadas a proveedores. Próximo paso sugerido: probar ideas propias y afinar las reglas si surgen falsos positivos.
+**Archivo histórico de Cursor.** Las instrucciones de reanudación y tareas vigentes están arriba.
 
 ## Antecedentes de la revisión de Cursor
 
@@ -195,26 +127,3 @@ Notas de trabajo para quien continúe: la terminal es Windows PowerShell 5.1 (us
 |`.tools/faro/cache/` y `.tools/faro/montaje-*`|Piezas de imagen, audio decodificado, miniaturas y MP4 del Editor. La medición de una hora dejó unos 5,7 GB. Borrarlos requiere autorización.|
 |`.tools/editor-pruebas/`|Archivos de prueba del Editor generados con FFmpeg, incluido `hora.mp4`. Se regeneran al ejecutar las pruebas.|
 |`.env`|El servidor reconoce `FAL_KEY`. No mostrar, copiar ni registrar su valor.|
-
-## Próxima tarea propuesta
-
-**Probar el Editor con material propio del usuario en [el estudio](http://127.0.0.1:4173/#editor) y pedir su decisión.** La primera entrega local (fases 1 a 4 del [Editor de video](docs/product/EDITOR_VIDEO.md)) está completa y verificada en `de1b969`. Cualquiera de los pasos siguientes requiere autorización expresa:
-
-- Prueba real con Codex y Claude Code sobre un proyecto de prueba compartido. Claude Code ya pidió aprobar el servidor MCP del proyecto.
-- Fase 5: análisis y edición generativa, primero con respuestas simuladas. Los servicios externos, el envío de contenido y el gasto real requieren autorización independiente.
-- Fase 6: CLI sobre la misma API.
-- Límites conocidos que conviene revisar con el usuario antes de seguir: la pila de deshacer se pierde al recargar, la vista previa no se reproduce en vivo mientras se arrastra, no hay arrastre de clips dentro de las pistas, el intérprete solo reconoce frases frecuentes y la caché del Editor crece sin purga.
-
-Tareas anteriores que siguen abiertas:
-
-**Probar el agente con el usuario en un proyecto propio y decidir el modelo de lenguaje real.** El agente simulado no redacta narración ni acciones de tomas. Conectar un modelo exige autorización para enviar historias a un tercero, presupuesto y revisión de privacidad. Debe cumplir el contrato `responder(estado, entrada, proyecto)` y pasar por `preparar()` y `validar()`. Antes de un uso real de 60 minutos, compactar las revisiones: un esqueleto de 360 clips ya ocupa unos 195 KB por guardado.
-
-Sigue pendiente qué pilotos reales autorizar con ElevenLabs y APIMART.
-
-**Evaluar cómo cubrir la tarifa pendiente de imagen en fal.ai y preparar el registro persistente de solicitudes antes de cualquier piloto pagado.**
-
-- Como `pricing/estimate` aún devuelve `not_supported` para `fal-ai/flux-2/klein/4b`, decidir (y consultar en la documentación vigente de fal) si se evalúa un modelo de imagen cuyo endpoint sí devuelva `status: "complete"` en `pricing/estimate?expand=account_pricing` o si se consulta `GET /v1/models/pricing?endpoint_id=fal-ai/flux-2/klein/4b` verificando primero que su unidad de cobro cubra el formato `1024 × 576` sin componentes ocultos. Cualquier consulta nueva a APIs externas requiere verificar alcance autorizado.
-- En local y sin red, diseñar en el motor (`prototypes/motor/`) la tabla o estado persistente para reconciliar solicitudes externas por `request_id` de cola antes de habilitar envíos reales: si un `submit` queda en estado incierto, persistir la reserva y conciliar sin repetir el cargo.
-- Antes de una generación real faltan autorización explícita para enviar texto de historias y para el gasto máximo, derechos y términos por modelo aprobados, precio completo en todos los recursos del plan, reserva vinculada a USD, conciliación y descarga validada. Siguen pendientes el resto del paso 4, infraestructura, publicación y cobros.
-
-Al cerrar la siguiente sesión, actualiza este archivo según [las instrucciones de cierre](AGENTS.md#cierre-de-cada-sesión).

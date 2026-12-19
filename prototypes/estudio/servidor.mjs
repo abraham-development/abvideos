@@ -10,6 +10,8 @@ import {Trabajador} from '../motor/trabajador.mjs'
 import {ejemplo,nuevo,preparar,preferencias} from './modelo.mjs'
 import {escuchar} from './medios.mjs'
 import {verificarFal,estimarPlanFal} from './fal.mjs'
+import {gateway,director} from './director.mjs'
+import {verificarVercel} from './credenciales.mjs'
 import {planIA,exigirPrecio,tarifasFal} from './secuencia.mjs'
 import {leerPanel} from '../motor/administracion.mjs'
 import {operacionesAgente} from './agente.mjs'
@@ -22,14 +24,16 @@ const publicDir=resolve(import.meta.dirname,'public')
 const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml'}
 const rutas=new Set(['/index.html','/estudio.css','/app.js','/modelo.js','/arte.js','/iconos.js','/logo.svg'])
 for(const ruta of ['/admin.html','/admin.js','/admin.css','/tarifas.js','/cuenta.html','/cuenta.js','/cuenta.css',
- '/agente.js','/agente.css','/plantillas.js','/produccion.js'])rutas.add(ruta)
+ '/director.js','/agente.js','/agente.css','/plantillas.js','/produccion.js'])rutas.add(ruta)
 const paginas={'/':'/index.html','/admin':'/admin.html','/cuenta':'/cuenta.html'}
 rutas.add('/portada.js')
+rutas.add('/estilos-vista.js')
 rutas.add('/secciones.js')
 rutas.add('/secciones.css')
 rutas.add('/conexion.js')
 rutas.add('/montaje.js')
 rutas.add('/editor-video.js')
+rutas.add('/analisis.js')
 rutas.add('/editor-video.css')
 const muestras=resolve(publicDir,'../../../.tools/estudio/muestras')
 const worker=fileURLToPath(new URL('./medios.mjs',import.meta.url))
@@ -40,8 +44,8 @@ const errores={
 }
 
 export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?verificarFal:null,estimar=lab==='estudio'?estimarPlanFal:null,
- {maximoImportacion}={}){
- let consultaFal,cotizacionFal
+ {maximoImportacion,clienteDirector=lab==='estudio'?gateway():null,verificarGateway=lab==='estudio'?verificarVercel:null}={}){
+ let consultaFal,cotizacionFal,consultaGateway
  const db=abrir(lab,'motor.sqlite')
  const motor=new Motor(lab,Date.now,db)
  const eventos=canalProduccion()
@@ -144,6 +148,7 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
   exigir(p.revision===d.revision,'Tu proyecto cambió en otra ventana. Vuelve a abrirlo.')
   return p
  }
+ const guiaIA=director({db,org,ses,cliente:clienteDirector,activo:()=>leerPanel(db,org).proveedores.some(p=>p.id==='vercel'&&p.activo&&p.credencial)})
  const agente=operacionesAgente(ses,()=>leerPanel(db,org))
  function encolar(id,etapa){
   db.prepare('INSERT INTO etapas_render VALUES(?,?,?)').run(org,id,etapa)
@@ -155,6 +160,8 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
   if(Object.hasOwn(editor.ops,op))return editor.ops[op](d)
   if(Object.hasOwn(agente,op)){
    const r=agente[op](d)
+   r.director=guiaIA.estado(d.proyecto)
+   if(r.director.disponible)r.agentes=r.agentes.map(a=>a.id==='modelo'?{id:a.id,nombre:'Director IA',disponible:true}:a)
    if(r.presupuesto){
     const {video,voz,imagen,caracteres}=r.presupuesto
     const linea=x=>x&&({cantidad:x.cantidad,creditos:x.creditos})
@@ -238,7 +245,7 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
   const partes=intervalo?.match(/^bytes=(\d+)-(\d*)$/)
   const start=partes?+partes[1]:0,end=partes?.[2]?Math.min(+partes[2],total-1):total-1
   if(intervalo&&(!partes||start>end))return res.writeHead(416,{'Content-Range':'bytes */'+total}).end()
-  res.setHeader('Content-Type',ext==='mp4'?'video/mp4':ext==='jpg'?'image/jpeg':'application/x-subrip')
+  res.setHeader('Content-Type',ext==='mp4'?'video/mp4':ext==='wav'?'audio/wav':ext==='jpg'?'image/jpeg':'application/x-subrip')
   res.setHeader('Content-Length',end-start+1)
   res.setHeader('Accept-Ranges','bytes')
   if(partes)res.setHeader('Content-Range','bytes '+start+'-'+end+'/'+total)
@@ -277,6 +284,11 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
     res.setHeader('Content-Type',mime[extname(ruta)]+'; charset=utf-8')
     return res.end(readFileSync(resolve(publicDir,ruta.slice(1))))
    }
+   const ensayo=ruta.match(/^\/ensayos-editor\/([a-f0-9-]{36})\/(original\.mp4|variante\.mp4|centro\.wav|lados\.wav)$/)
+   if(ensayo&&['GET','HEAD'].includes(req.method)){
+    const file=editor.ensayos.archivo(ensayo[1],ensayo[2])
+    return file?servirMedio(req,res,file,ensayo[2].slice(-3)):res.writeHead(404).end()
+   }
    const montaje=ruta.match(/^\/montajes\/([a-f0-9-]{36})\.(mp4|srt)$/)
    if(montaje&&['GET','HEAD'].includes(req.method)){
     const file=editor.archivoMontaje(montaje[1],montaje[2])
@@ -314,13 +326,27 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
     const r=produccion.llamar(nombre,d)
     if(r.proyecto)r.estudio='http://'+local+'/?proyecto='+r.proyecto
     // Enlaces completos para que el agente pueda entregarlos tal cual.
-    const absoluto=x=>{for(const k of ['mp4','srt'])if(typeof x?.[k]==='string'&&x[k].startsWith('/'))x[k]='http://'+local+x[k]}
+    const absoluto=x=>{for(const k of ['mp4','srt','original','variante','centro','lados'])if(typeof x?.[k]==='string'&&x[k].startsWith('/'))x[k]='http://'+local+x[k]}
     absoluto(r)
     for(const t of [...(r.items??[]),...(r.trabajos??[])])absoluto(t)
     res.setHeader('Content-Type','application/json; charset=utf-8')
     return res.end(JSON.stringify(r))
    }
    if(req.headers['x-abvideos-cliente'])return res.writeHead(403).end()
+   if(ruta==='/api/director'){
+    ses.panel({accion:'ver'})
+    const resultado=await guiaIA.consultar(d)
+    res.setHeader('Content-Type','application/json; charset=utf-8')
+    return res.end(JSON.stringify(resultado))
+   }
+   if(ruta==='/api/verificar-vercel'){
+    ses.panel({accion:'ver'})
+    exigir(verificarGateway&&d?.confirmar===true&&Object.keys(d).length===1,'Verificación no habilitada.')
+    consultaGateway??=verificarGateway().finally(()=>{consultaGateway=null})
+    const {estado}=await consultaGateway
+    res.setHeader('Content-Type','application/json; charset=utf-8')
+    return res.end(JSON.stringify({estado}))
+   }
    if(ruta==='/api/verificar-fal'){
     ses.panel({accion:'ver'})
     exigir(verificar && d?.confirmar===true && Object.keys(d).length===1,'Verificación de fal.ai no habilitada.')
@@ -357,7 +383,7 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
    res.end(JSON.stringify(result))
   }catch(e){
    if(!req.complete)req.resume()
-   const interno=req.url.startsWith('/api/produccion/')&&/fal\.ai|elevenlabs|apimart|proveedor|USD|modelo pausado/i.test(e.message)
+   const interno=req.url.startsWith('/api/produccion/')&&/fal\.ai|elevenlabs|apimart|vercel|proveedor|USD|modelo pausado/i.test(e.message)
    const error=!interno&&e.constructor===Error&&!e.code&&e.message.length<120?e.message:
     req.url==='/api/escuchar'?'No se pudo sintetizar la voz de Windows.':'No se pudo completar la operación. Revisa los datos.'
    res.writeHead(400,{'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify({error}))

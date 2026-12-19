@@ -106,10 +106,10 @@ test('Credencial simulada, pausa y cambio explícito de proveedor',t=>{
  }
  assert.equal(s.cotizar(p).detalle[0].entrada.cuenta.proveedor,'OpenRouter')
 })
-test('ElevenLabs y APIMART se agregan una sola vez sin cambiar principales ni lo existente',t=>{
+test('ElevenLabs, APIMART y Vercel se agregan una sola vez sin cambiar principales ni lo existente',t=>{
  const {s,cfg,guardar,lab,org}=preparar(t)
  const c=cfg()
- assert.deepEqual(c.proveedores.map(p=>p.nombre),['fal.ai','OpenRouter','ElevenLabs','APIMART'])
+ assert.deepEqual(c.proveedores.map(p=>p.nombre),['fal.ai','OpenRouter','ElevenLabs','APIMART','Vercel AI Gateway'])
  assert.equal(c.modelos.length,14)
  assert.ok(Object.values(c.preferidos).every(id=>id.endsWith('-fal')))
  const precio=id=>c.modelos.find(m=>m.id===id).precio
@@ -126,7 +126,7 @@ test('ElevenLabs y APIMART se agregan una sola vez sin cambiar principales ni lo
  }finally{db.close()}
  const migrado=cfg()
  assert.equal(migrado.version,c.version+1)
- assert.deepEqual(migrado.proveedores.map(p=>p.id),['fal','router','propio','apimart'])
+ assert.deepEqual(migrado.proveedores.map(p=>p.id),['fal','router','propio','apimart','vercel'])
  assert.equal(migrado.modelos.length,12)
  assert.equal(cfg().version,migrado.version)
  assert.equal(s.panel().config.version,migrado.version)

@@ -2,7 +2,8 @@
 // El proyecto es la única fuente de verdad: sus "escenas" de montaje son los clips,
 // agrupados en escenas narrativas (contexto.grupos) y divididos en tomas.
 // Los prompts se componen desde datos estructurados para repetir las descripciones fijas palabra por palabra.
-import {plantillas,estilos,encuadres,cortes} from './plantillas.js'
+import {separar} from './modelo.js'
+import {presetsEstilo,formatosGuia,rangosDuracion,plantillas,estilos,encuadres,cortes} from './plantillas.js'
 import {disponible,calcular} from './tarifas.js'
 
 export const fases=['inicio','entrevista','concepto','ficha','estructura','biblia','guion','entrega']
@@ -64,6 +65,24 @@ export function tomasPermitidas(pid,d){
  const t=pid==='biblica'?(d<=6?[1,2]:[1,3]):d<=5?[1,2]:d<=10?[2,3]:d<=15?[3,5]:[5,8]
  return [t[0],Math.max(1,Math.min(t[1],Math.floor(d/2)))]
 }
+export function fichaGuiada(d){
+ if(!Object.hasOwn(presetsEstilo,d.presetEstilo))throw Error('Elige un estilo disponible.')
+ const p=presetsEstilo[d.presetEstilo],bib=p.plantillaBase==='biblica'
+ const idea=limpiar(d.idea,2800,'Tu idea')
+ if(!idea)throw Error('Escribe una historia o elige una sugerencia.')
+ const duracion=d.duracion??rangosDuracion.find(([a,b])=>d.rangoDuracion===a+'-'+b)?.[2]
+ const clip=bib?10:d.clip??10,formato=d.formato??'16:9',modo=d.modo??'idea'
+ if(![5,10,15,20].includes(clip)||!formatosGuia.includes(formato)||!['idea','guion'].includes(modo))throw Error('Revisa el formato del video.')
+ const estilo=d.presetEstilo==='animacion2d'&&['anime','acuarela','novela'].includes(d.estilo)?d.estilo:p.estiloVisual
+ const valor=(k,def)=>limpiar(d[k],160)||def
+ const f=armarFicha(p.plantillaBase,{duracion,clip,formato,estilo,historia:bib?{otro:idea}:idea,
+  publico:{otro:valor('publico','General')},idioma:{otro:valor('idioma','Español latinoamericano')},
+  genero:{otro:p.nombre},voz:d.voz??p.vozDefecto,musica:{otro:p.musicaDefecto},tono:{otro:p.tono}})
+ return normalizarFicha({...f,presetEstilo:d.presetEstilo,modo,resolucion:d.resolucion??'720p',opcionVideo:d.opcionVideo??0,alcance:valor('alcance','Historia completa'),paleta:valor('paleta',p.paleta),tono:valor('tono',p.tono),
+  perfil:valor('perfil',p.perfil),camara:valor('camara',p.camara),musica:valor('musica',p.musicaDefecto),
+  referenciasPrioritarias:p.referenciasPrioritarias,evitar:d.evitar,esencial:d.esencial})
+}
+
 export function armarFicha(pid,r){
  const p=plantillas[pid]
  const biblica=pid==='biblica'
@@ -95,6 +114,15 @@ export function normalizarFicha(f){
  r.segundos=r.minutos*60
  r.clips=entero(f.clips,1,limites.clips)
  for(const k of ['titulo','formato','publico','idioma','tomas','fuente','tono','musica','genero','evitar'])r[k]=limpiar(f[k],k==='evitar'?500:160)
+ if(f.presetEstilo){
+  if(!Object.hasOwn(presetsEstilo,f.presetEstilo)||presetsEstilo[f.presetEstilo].plantillaBase!==f.plantilla)throw Error('Estilo inválido.')
+  r.presetEstilo=f.presetEstilo
+  r.opcionVideo=entero(f.opcionVideo??0,0,1000)
+  if(!['360p','720p'].includes(f.resolucion??'720p'))throw Error('Resolución inválida.')
+  r.resolucion=f.resolucion??'720p'
+  r.modo=f.modo==='guion'?'guion':'idea'
+  for(const k of ['alcance','perfil','paleta','camara','referenciasPrioritarias','esencial'])r[k]=limpiar(f[k],160)
+ }
  r.historia=limpiar(f.historia,2800)
  return r
 }
@@ -142,7 +170,7 @@ export function esqueleto(ficha){
   if(tramos.at(-1)?.etapa===e)tramos.at(-1).n++
   else tramos.push({etapa:e,n:1})
  }
- const objetivo=total<=12?3:p.reglas.objetivoClipsPorEscena
+ const objetivo=total<=12?3:Math.max(p.reglas.objetivoClipsPorEscena,Math.ceil(total/(limites.grupos-p.etapas.length)))
  const grupos=[]
  for(const t of tramos){
   const partes=Math.max(1,Math.round(t.n/objetivo))
@@ -275,6 +303,11 @@ export function aplicarEsqueleto(contexto,grupos,escenografia,fondos){
   escenas.push({id,frases:[],descripcion:`${g.titulo}. Clip ${codigo(id)}.`})
   planos[id]={...escenografia(claves[i%claves.length],i),nombre:`${g.titulo} · ${codigo(id)}`.slice(0,54),grupo:g.id,...direccion,personas:[]}
  }
+ if(contexto.ficha?.modo==='guion'){
+  const texto=contexto.ficha.historia.split(/\s+/)
+  const n=Math.min(texto.length,escenas.length)
+  for(let i=0;i<n;i++)escenas[i].frases=separar(texto.slice(Math.floor(i*texto.length/n),Math.floor((i+1)*texto.length/n)).join(' '))
+ }
  return {escenas,contexto:{...contexto,planos,grupos:grupos.map(({clips,...g})=>g)}}
 }
 
@@ -300,6 +333,7 @@ export function componerClip(prod,escena,clip,numero){
  const lugar=b.lugares.find(l=>l.id===escena.lugar)
  const personajes=clip.personajes.map(id=>b.personajes.find(p=>p.id===id)).filter(Boolean)
  const objetos=clip.objetos.map(id=>b.objetos.find(o=>o.id===id)).filter(Boolean)
+ const direccion=prod.ficha?.presetEstilo?unir(prod.ficha.tono,prod.ficha.camara):''
  const ambiente=unir(lugar?.ambiente,clip.sonido)
  const linea=x=>{
   const p=b.personajes.find(p=>p.id===x.personaje)
@@ -312,7 +346,8 @@ export function componerClip(prod,escena,clip,numero){
   return [`Video ${numero}`,'Visual: Cinematic Storytelling Style',
    `CONTINUITY: ${punto(clip.inicio)||'Opening state of the story.'}`,
    ...(hojas.length?[`CHARACTERS: ${hojas.join(' ')}`]:[]),
-   `WORLD: ${unir(lugar?.descripcion,escena.momento,...objetos.map(o=>o.descripcion),b.paleta,estiloDe(prod))}`,
+   `WORLD: ${unir(lugar?.descripcion,escena.momento,...objetos.map(o=>o.descripcion),b.paleta,estiloDe(prod),direccion)}`,
+   ...(direccion?[`Aspect ratio ${prod.ficha.formato}. ${b.exclusiones}`]:[]),
    ...clip.tomas.flatMap((t,i)=>[...(i?['HARD CUT']:[]),`SHOT ${i+1}: ${unir(encuadre(t),t.accion)}`]),
    ...(clip.dialogo.length?[`DIALOGUE: ${clip.dialogo.map(linea).filter(Boolean).join(' ')}`]:[]),
    `SOUND: ${unir(ambiente,'No music, no narration, no voice-over.')}`,
@@ -335,7 +370,7 @@ export function componerClip(prod,escena,clip,numero){
   'There are no mismatched lip movements or unexplained voices.',
   b.exclusiones,clip.riesgos,estilos[estiloId(prod)].deriva]
  return [
-  unir(estiloDe(prod),b.paleta,`Aspect ratio ${prod.ficha?.formato||'16:9'}`),
+  unir(estiloDe(prod),b.paleta,direccion,`Aspect ratio ${prod.ficha?.formato||'16:9'}`),
   lugar?`Setting: ${unir(lugar.descripcion,escena.momento)}`:'',
   ...personajes.map(p=>`${p.nombre}: ${vestir(p)}`),
   ...objetos.map(o=>`${o.nombre}: ${punto(o.descripcion)}`),
@@ -434,6 +469,11 @@ export function validar(prod){
 export function textoPrompts(prod){
  return lineaTiempo(prod).map(({escena,clip,inicio,numero})=>biblicaDe(prod)?componerClip(prod,escena,clip,numero):
   `CLIP ${codigo(clip.id)} · ${reloj(inicio)}–${reloj(inicio+clip.duracion)} · ${cortes[clip.corte]}\n${componerClip(prod,escena,clip,numero)}`).join('\n\n')+'\n'
+}
+export function narracionContinua(prod){
+ const lista=lineaTiempo(prod),texto=lista.map(x=>x.clip.narracion).filter(Boolean).join(' ')
+ const segundos=Math.ceil(palabras(texto)/2.5),video=lista.reduce((n,x)=>n+x.clip.duracion,0)
+ return {texto,segundos,video}
 }
 export function textoNarracion(prod){
  return lineaTiempo(prod).filter(x=>x.clip.narracion).map(({clip,numero})=>`NARRACIÓN ${dos(numero)} (${codigo(clip.id)}): ${clip.narracion}`).join('\n')+'\n'

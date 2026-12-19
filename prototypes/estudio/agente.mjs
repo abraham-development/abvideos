@@ -1,6 +1,7 @@
+import {disponible} from './public/tarifas.js'
 import {exigir} from '../motor/base.mjs'
 import {plantillas,estilos,duraciones} from './public/plantillas.js'
-import {fases,limpiar,revisarRonda,armarFicha,esqueleto,presupuesto,validar,desdeProyecto,aplicarEsqueleto,
+import {fichaGuiada,fases,limpiar,revisarRonda,armarFicha,esqueleto,presupuesto,validar,desdeProyecto,aplicarEsqueleto,
  bibliaVacia,etiqueta,reloj} from './public/produccion.js'
 import {escenografia,fondos} from './public/modelo.js'
 import {preparar} from './modelo.mjs'
@@ -60,6 +61,16 @@ export const agenteSimulado={
   switch(e.fase){
    case 'inicio':{
     if(tipo==='iniciar'){
+     if(entrada.presetEstilo){
+      exigir(agentes.some(a=>a.id===entrada.agente&&a.disponible),'Ese agente aún no está disponible.')
+      const ficha=fichaGuiada(entrada)
+      Object.assign(e,{plantilla:ficha.plantilla,agente:entrada.agente,fase:'ficha',ficha,ronda:0,respuestas:{},
+       guia:{...ficha,idea:ficha.historia,duracion:ficha.minutos,clip:ficha.clipMax,agente:entrada.agente}})
+      decir(e,'usuario',ficha.historia)
+      decir(e,'agente',`Preparé tu ficha de ${ficha.minutos} min en ${ficha.formato}. Revisa los ${ficha.clips} clips y el presupuesto antes de organizar las escenas.`)
+      break
+     }
+     delete e.guia
      const id=entrada.plantilla,minutos=Number(entrada.duracion)
      exigir(Object.hasOwn(plantillas,id),'Elige el tipo de video.')
      exigir(duraciones.includes(minutos),'Elige una duración de la lista.')
@@ -113,6 +124,10 @@ export const agenteSimulado={
     exigir(tipo==='confirmar','Confirma la ficha o vuelve a la entrevista.')
     const c=proyecto.contexto
     const biblia={...bibliaVacia(),...c.biblia}
+    if(e.ficha.presetEstilo){
+     const f=e.ficha
+     Object.assign(biblia,{estilo:estilos[f.estilo].texto,paleta:f.paleta,narrador:f.voz==='ninguna'?'':f.perfil,exclusiones:f.evitar})
+    }
     biblia.estilo||=estilos[e.ficha.estilo].texto
     if(e.plantilla==='biblica')biblia.narrador||='Deep, solemn male narrator, unhurried pace, grave and reverent, never theatrical.'
     const grupos=esqueleto(e.ficha)
@@ -162,7 +177,9 @@ export const agenteSimulado={
 export function operacionesAgente(ses,config,agente=agenteSimulado){
  function respuesta(r,proyecto){
   const ficha=r.datos.ficha??proyecto.contexto.ficha
-  return {version:r.version,estado:r.datos,agente:agente.nombre,agentes,presupuesto:presupuesto(ficha,config())}
+  const panel=config()
+  const opcionesVideo=panel?.modelos.filter(m=>m.tipo==='video'&&disponible(panel,m)).length??0
+  return {version:r.version,estado:r.datos,agente:agente.nombre,agentes,opcionesVideo,presupuesto:presupuesto(ficha,panel)}
  }
  return {
   agente:d=>{
@@ -173,6 +190,10 @@ export function operacionesAgente(ses,config,agente=agenteSimulado){
    const actual=ses.agente(d.proyecto)
    const proyecto=ses.abrir(d.proyecto)
    exigir(proyecto.revision===d.revision,'Tu proyecto cambió en otra ventana. Vuelve a abrirlo.')
+   if(d.entrada?.tipo==='iniciar'&&d.entrada.presetEstilo&&d.entrada.opcionVideo){
+    const panel=config(),n=panel?.modelos.filter(m=>m.tipo==='video'&&disponible(panel,m)).length??0
+    exigir(d.entrada.opcionVideo<=n,'Revisa la opción de video disponible.')
+   }
    const {estado,cambios}=agente.responder(actual.datos??estadoInicial(),d.entrada,proyecto)
    const contenido=cambios?preparar(cambios):{}
    const r=ses.dirigir(d.proyecto,{version:d.version,datos:estado,revision:d.revision,...contenido})

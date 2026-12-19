@@ -124,6 +124,8 @@ Ofrecer una primera interpretación local de instrucciones de montaje compatible
 
 ### 5. Análisis y edición generativa
 
+**Avance local del 19/12/2026.** La [ADR 022](../decisions/022-analisis-editor.md) describe lo disponible en tramos de hasta 60 s, los efectos simulados y la prueba de transcripción local. Siguen pendientes la generación externa y el análisis semántico.
+
 Incorporar detección de escenas, transcripción, análisis visual y separación de audio según el pedido. Añadir generación por intervalos, comparación con el original, aplicación según el encargo y recuperación. Activar servicios externos, enviar contenido o gastar créditos reales requiere autorización independiente.
 
 **Prueba.** Ensayar primero con respuestas simuladas. Solicitar lluvia entre 00:10 y 00:20, comprobar una única reserva ante reintentos y verificar que se conserva el contenido fuera del intervalo. Probar descarte, presupuesto insuficiente, pausa y llegada tardía de una variante tras otra edición. La calidad generativa requiere una prueba real autorizada.

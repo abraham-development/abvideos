@@ -71,6 +71,19 @@ try{
 
  // 2. Por instrucción en el campo del Editor.
  await abrirEditor(escrito)
+ const proponer=async()=>{
+  await page.fill('#ed-instruccion','Haz que llueva y baja el audio original al 30 %')
+  await page.locator('#ed-instruccion').press('Control+Enter')
+  await page.locator('#ed-respuesta[data-estado=confirmar] button').waitFor()
+ }
+ const antes=await version()
+ await proponer()
+ await page.fill('#ed-instruccion','Quita todo')
+ assert.equal(await page.locator('#ed-respuesta button').count(),0)
+ await proponer()
+ await page.locator('#ed-asa-fin').press('ArrowLeft')
+ assert.equal(await page.locator('#ed-respuesta button').count(),0)
+ assert.equal(await version(),antes)
  await page.fill('#ed-instruccion','Suaviza el corte del segundo 14 y conserva la voz.')
  await page.locator('#ed-instruccion').press('Control+Enter')
  await page.locator('#ed-respuesta[data-estado=aplicado]').waitFor()
@@ -99,10 +112,15 @@ try{
 
  // Pendientes de generación: primero se explican, luego se aplica solo lo posible.
  let actual=(await a('consultar_montaje',{proyecto:agente})).revision
+ for(const instruccion of ['Elimina los silencios de 1 a 3','Quita el logo de 1 a 3']){
+  const protegido=await a('instruir_montaje',{proyecto:agente,revision:actual,solicitud:randomUUID(),instruccion,parcial:true})
+  assert.deepEqual([protegido.aplicado,protegido.revision],[false,actual])
+ }
+ assert.equal(firma(await montaje(agente)),firma(m3))
  const mixto={proyecto:agente,instruccion:'Haz que llueva y baja el audio original al 50 % de 0 a 5 segundos'}
  const aviso=await a('instruir_montaje',{...mixto,revision:actual,solicitud:randomUUID()})
  assert.deepEqual([aviso.estado,aviso.aplicado,aviso.revision],['confirmar',false,actual])
- assert.match(aviso.pendientes[0],/fase 5/)
+ assert.match(aviso.pendientes[0],/simulados/)
  const parcial=await a('instruir_montaje',{...mixto,revision:actual,solicitud:randomUUID(),parcial:true})
  assert.deepEqual([parcial.aplicado,parcial.revision],[true,actual+1])
  actual=parcial.revision

@@ -18,7 +18,7 @@ export function operaciones({db,org,ses,agente,salidas,encolar,cancelar,editor})
  const exigirAcceso=id=>exigir(compartido(id),'Proyecto no compartido o inexistente.')
  function presupuesto(id){
   const c=control(id)
-  const {consumido=0,reservado=0}=uno('SELECT * FROM consumo_proyecto WHERE org=? AND proyecto=?',id)??{}
+  const {consumido=0,reservado=0}=uno('SELECT * FROM consumo_total WHERE org=? AND proyecto=?',id)??{}
   const limite=c?.vence>Date.now()?c.limite:null
   const saldo=ses.saldo().disponible
   return {compartido:!!c?.acceso,pausa:c?.pausa||'',solicitado:!!c?.solicitado,limite,consumido,reservado,saldo,
@@ -115,6 +115,7 @@ export function operaciones({db,org,ses,agente,salidas,encolar,cancelar,editor})
      avisos:m?editor.ops['plan-montaje']({proyecto:id}).avisos:[]}
    }
    case 'estado_montaje':return {...identidad(p),trabajos:editor.ops['estado-montaje']({proyecto:id})}
+   case 'resultados_tramo':return editor.ensayos.listar(d)
    case 'consultar_estado':return estado(p)
    case 'consultar_presupuesto':return presupuesto(id)
    case 'consultar_entregas':return pagina(salidas().filter(t=>t.proyecto===id&&t.estado==='listo').map(t=>({
@@ -134,6 +135,11 @@ export function operaciones({db,org,ses,agente,salidas,encolar,cancelar,editor})
     return estado(p)
   }
   exigir(!control(id).pausa,'Producción en pausa.')
+  if(n==='analizar_tramo')return editor.ensayos.iniciar(d,true)
+  if(n==='resolver_tramo'){
+   const r=editor.ensayos.decidir(d,true)
+   return {...identidad(r.proyecto),aplicado:r.aplicado}
+  }
   if(n==='pausar_produccion'){
    escribir("UPDATE produccion SET pausa='agente' WHERE org=? AND proyecto=?",id)
    return estado(p)

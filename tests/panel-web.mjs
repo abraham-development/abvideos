@@ -9,7 +9,7 @@ import {navegador} from '../prototypes/estudio/laminas.mjs'
 const lab='panel-'+randomUUID(),out=resolve('.tools/estudio',lab)
 mkdirSync(out,{recursive:true})
 console.log(out)
-const server=iniciar(lab,0,async()=>({estado:'autenticada'}))
+const server=iniciar(lab,0,async()=>({estado:'autenticada'}),null,{verificarGateway:async()=>({estado:'autenticada'})})
 await once(server,'listening')
 const url='http://127.0.0.1:'+server.address().port
 let browser,page
@@ -51,6 +51,8 @@ try{
  await espera('[data-id="imagen-router"][aria-checked=true]')
  await click('ir','proveedores')
  await espera('.provider')
+ await click('verificarVercel')
+ await page.getByText('Vercel aceptó la credencial.').waitFor()
  await click('verificarFal')
  await page.getByText(/Clave aceptada/).waitFor()
  await captura('conexion')
@@ -65,7 +67,7 @@ try{
  await click('proveedor')
  await page.fill('#nombre','Laboratorio')
  await guardar()
- assert.equal(await page.locator('.provider').count(),5)
+ assert.equal(await page.locator('.provider').count(),6)
  await click('ir','modelos')
  await espera('table')
  await click('modelo')

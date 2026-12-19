@@ -62,6 +62,14 @@ CREATE TABLE IF NOT EXISTS agentes (
   FOREIGN KEY(org,proyecto) REFERENCES proyectos
 ) STRICT;
 
+-- Director IA. El turno se reserva antes de la petición, incluso si se pierde la respuesta.
+CREATE TABLE IF NOT EXISTS consultas_director (
+ org TEXT NOT NULL, proyecto TEXT NOT NULL, turno INTEGER NOT NULL,
+ limite INTEGER NOT NULL CHECK(limite IN (5,10,20)), fecha INTEGER NOT NULL,
+ estado TEXT NOT NULL, datos TEXT, entrada INTEGER, salida INTEGER,
+ PRIMARY KEY(org,proyecto,turno), FOREIGN KEY(org,proyecto) REFERENCES proyectos
+) STRICT;
+
 -- Cada revisión incluye un arreglo ordenado de escenas, con identificadores estables.
 CREATE TABLE IF NOT EXISTS revisiones (
   org TEXT NOT NULL,
@@ -206,3 +214,20 @@ CREATE VIEW IF NOT EXISTS consumo_proyecto AS
     SUM(CASE WHEN t.estado IN ('pendiente','enviando','conciliando') THEN t.reserva ELSE 0 END) reservado
   FROM tareas t JOIN trabajos j USING(org,trabajo) JOIN cotizaciones c USING(org,cotizacion)
   GROUP BY c.org,c.proyecto;
+
+-- Ensayos del Editor. Una fila por contenido y operación dentro de cada proyecto.
+CREATE TABLE IF NOT EXISTS ensayos_editor(
+ org TEXT NOT NULL, proyecto TEXT NOT NULL, trabajo TEXT NOT NULL, clave TEXT NOT NULL,
+ revision INTEGER NOT NULL, inicio INTEGER NOT NULL, fin INTEGER NOT NULL, modo TEXT NOT NULL,
+ estado TEXT NOT NULL, costo INTEGER NOT NULL CHECK(costo>=0), resultado TEXT, agente INTEGER NOT NULL,
+ PRIMARY KEY(org,trabajo), UNIQUE(org,proyecto,clave), FOREIGN KEY(org,proyecto) REFERENCES proyectos
+) STRICT;
+CREATE VIEW IF NOT EXISTS uso_editor AS
+ SELECT org,proyecto,
+ SUM(CASE WHEN estado IN ('espera','procesando') THEN costo ELSE 0 END) reservado,
+ SUM(CASE WHEN estado IN ('listo','aplicado','descartado') THEN costo ELSE 0 END) consumido
+ FROM ensayos_editor GROUP BY org,proyecto;
+CREATE VIEW IF NOT EXISTS consumo_total AS
+ SELECT org,proyecto,SUM(consumido) consumido,SUM(reservado) reservado FROM
+ (SELECT org,proyecto,consumido,reservado FROM consumo_proyecto UNION ALL
+ SELECT org,proyecto,consumido,reservado FROM uso_editor) GROUP BY org,proyecto;

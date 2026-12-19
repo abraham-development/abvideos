@@ -10,7 +10,7 @@ const fecha=t=>new Date(t).toLocaleString('es-PE',{timeZone:'America/Lima',dateS
 const proveedor=id=>config.proveedores.find(p=>p.id===id)
 const modelo=id=>config.modelos.find(m=>m.id===id)
 const principal=m=>config.preferidos[m.tipo]===m.id
-const etiquetas={fal:'Proveedor inicial',router:'Alternativa',elevenlabs:'Candidato · voz directa',apimart:'Candidato · revendedor'}
+const etiquetas={fal:'Proveedor inicial',router:'Alternativa',elevenlabs:'Candidato · voz directa',apimart:'Candidato · revendedor',vercel:'Acceso a modelos de IA'}
 const secciones={modelos:['Modelos','capas'],proveedores:['Proveedores','llave'],comparar:['Comparar','comparar'],consumo:['Consumo','historial']}
 const modal=document.querySelector('dialog')
 const boton=(accion,label,ico,id='',clase='primary')=>`<button type="button" data-accion="${accion}" data-id="${id}" class="${clase}">${ico?icon(ico,17):''}${label}</button>`
@@ -103,7 +103,21 @@ function proveedores(){
  <div class="box toolsRow"><div><b>Conexión real con fal.ai</b>
  <p>Consulta la tarifa de FLUX Dev desde el servidor. Sin enviar historias ni generar imágenes.</p>
  <p id="estadoFal" role="status"></p></div>${boton('verificarFal','Verificar conexión','llave')}</div><br>
+ <div class="box toolsRow"><div><b>Vercel AI Gateway</b>
+ <p>Verifica la autenticación desde el servidor sin enviar historias ni generar contenido.</p>
+ <p id="estadoVercel" role="status"></p></div>${boton('verificarVercel','Verificar Vercel','llave')}</div><br>
  <div class="providers">${prov}</div>`
+}
+async function comprobarVercel(b){
+ const estado=$('estadoVercel')
+ b.disabled=true
+ estado.textContent='Verificando conexión…'
+ try{
+  const r=await fetch('/api/verificar-vercel',{method:'POST',headers:{'Content-Type':'application/json'},body:'{"confirmar":true}'})
+  const mensajes={autenticada:'Vercel aceptó la credencial.',configuracion:'Falta configurar la credencial en el servidor.',rechazada:'Vercel rechazó la credencial o sus permisos.'}
+  estado.textContent=mensajes[(await r.json()).estado]??'No se pudo verificar la conexión.'
+ }catch{estado.textContent='No se pudo verificar la conexión.'}
+ finally{b.disabled=false}
 }
 async function comprobarFal(b){
  const estado=$('estadoFal')
@@ -215,6 +229,7 @@ document.addEventListener('click',async e=>{
  if(!b||enCurso||!config)return
  const {accion,id}=b.dataset
  if(accion==='verificarFal')return comprobarFal(b)
+ if(accion==='verificarVercel')return comprobarVercel(b)
  if(accion==='cerrar')return modal.close()
  if(accion==='ir'){
   seccion=id

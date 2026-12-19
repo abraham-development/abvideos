@@ -191,7 +191,7 @@ function montar(p,i=0){
 let pagina='escenas'
 const paginas=['agente','escenas','guion','personajes','audio','editor','historial']
 const desdeURL=()=>paginas.includes(location.hash.slice(1))?location.hash.slice(1):'escenas'
-const editorVista=crearEditor({el,esc,boton,api,ejecutar,notificar,abrir,cerrar,guardar,montar,
+const editorVista=crearEditor({el,esc,boton,api,ejecutar,notificar,abrir,cerrar,guardar,montar,actualizarSaldo,
  seccion:n=>seccion(n),proyecto:()=>proyecto,indice:()=>indice})
 const secciones=crearSecciones({el,boton,esc,opcion,campo,pad,reloj,api,ejecutar,elegir,dibujar,modificar,
  vistas:{editor:(id,raiz)=>editorVista.vista(raiz)},
@@ -553,10 +553,14 @@ function progreso(id){
 let poll
 const activos=()=>inicio.proyectos.filter(p=>!p.archivado)
 const iniciales=nombre=>nombre.split(/\s+/).filter(Boolean).slice(0,2).map(x=>[...x][0]).join('').toLocaleUpperCase('es-419')||'AB'
+function actualizarSaldo(saldo){
+ inicio.saldo=saldo
+ el('balance').innerHTML=icon('credito',17)+saldo.disponible+' créditos'
+}
 async function refrescar(){
  clearTimeout(poll)
  inicio=await api('inicio')
- el('balance').innerHTML=icon('credito',17)+inicio.saldo.disponible+' créditos'
+ actualizarSaldo(inicio.saldo)
  $('.avatar').textContent=iniciales(inicio.nombre)
  const perfil='Mi cuenta'+(inicio.nombre?' de '+inicio.nombre:'')
  $('.avatar').title=perfil
@@ -616,7 +620,7 @@ const acciones={
  async asignar(id){asignar(id);await cambio();secciones.mostrar('personajes',id)},
  async guardarPersona(id){
   const persona={nombre:el('persona').value.trim(),descripcion:el('bio').value.trim(),color:el('color').value,id:id||crypto.randomUUID()}
-  for(const [k,campo] of [['vestuario','vestuario'],['voz','voz-persona']])if(el(campo).value.trim())persona[k]=el(campo).value.trim()
+  for(const [k,campo] of [['vestuario','vestuario'],['variantes','variantes'],['voz','voz-persona']])if(el(campo).value.trim())persona[k]=el(campo).value.trim()
   if(!persona.nombre||!persona.descripcion)throw Error('Escribe el nombre y la descripción del personaje.')
   await guardarEdicion(p=>{
    if(id)p.contexto.personajes=p.contexto.personajes.map(v=>v.id===id?persona:v)

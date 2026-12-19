@@ -35,7 +35,7 @@ test('lo que requiere generación queda pendiente y se explica antes de aplicar 
  const r=interpretar('Haz que llueva en los dos planos, suaviza el cambio entre ellos y conserva la voz',{montaje:m,seleccion:{inicio:300,fin:600}})
  assert.equal(r.estado,'confirmar')
  assert.equal(r.pasos.length,1)
- assert.match(r.pendientes[0],/«Haz que llueva en los dos planos» requiere generar.*fase 5/)
+ assert.match(r.pendientes[0],/«Haz que llueva en los dos planos» requiere generar.*simulados/)
  const solo=interpretar('Cambia el cielo por uno de noche',{montaje:m})
  assert.deepEqual([solo.estado,solo.pasos.length,solo.pendientes.length],['nada',0,1])
  assert.match(interpretar('Encuentra todas las pausas de la entrevista',{montaje:m}).pendientes[0],/analizar el material/)
@@ -60,9 +60,8 @@ test('si falta un dato pregunta en lugar de suponer',()=>{
 
 test('volumen por tramo, cortes, tramos vacíos, subtítulos, fundidos, mover y recuperar',()=>{
  const {m}=base()
- const vol=interpretar('Baja la música mientras habla la narradora entre 00:10 y 00:20',{montaje:m})
+ const vol=interpretar('Baja la música entre 00:10 y 00:20',{montaje:m})
  assert.deepEqual(vol.pasos,[{accion:'volumen',pista:'musica',inicio:300,fin:600,valor:.5}])
- assert.match(vol.notas[0],/fase 5/)
  const conVolumen=aplicarPasos(m,vol.pasos,ctx).montaje
  assert.deepEqual(pista(conVolumen,'musica').map(c=>[c.posicion,c.volumen??1]),[[0,1],[300,.5],[600,1]])
  assert.equal(interpretar('Sube la música al 120 %',{montaje:m}).pasos[0].valor,1.2)
@@ -93,4 +92,35 @@ test('volumen por tramo, cortes, tramos vacíos, subtítulos, fundidos, mover y 
  const vuelto=aplicarPasos(hueco,recuperar.pasos,{...ctx,versiones:v=>v===3?anterior:null}).montaje
  assert.deepEqual(pista(vuelto,'video').map(c=>[c.posicion,fin(c)]),[[0,300],[300,420],[420,600]])
  assert.throws(()=>aplicarPasos(m,[{accion:'disolver',corte:111,duracion:30}],ctx),/Ya no hay un corte en 00:03/)
+})
+
+test('una condición de análisis no se convierte en una edición de todo el tramo',()=>{
+ const opciones={montaje:base().m,seleccion:{inicio:30,fin:120}}
+ for(const texto of ['Baja la música mientras habla la narradora entre 00:10 y 00:20',
+  'Elimina los silencios','Quita el ruido del audio','Borra las pausas de 1 a 3']){
+  const r=interpretar(texto,opciones)
+  assert.equal(r.estado,'nada',texto)
+  assert.deepEqual(r.pasos,[])
+  assert.match(r.pendientes[0],/analizar/)
+ }
+ const mezcla=interpretar('Elimina los silencios y corta en el segundo 5',opciones)
+ assert.equal(mezcla.estado,'confirmar')
+ assert.deepEqual(mezcla.pasos,[{accion:'dividir',cuadro:150}])
+})
+
+test('solo vacía destinos claros y respeta las negaciones',()=>{
+ const opciones={montaje:base().m,seleccion:{inicio:30,fin:120}}
+ for(const texto of ['Quita el logo','Borra la marca de agua del video','No cortar en el segundo 5','Quita todo excepto la voz']){
+  assert.equal(interpretar(texto,opciones).estado,'pregunta',texto)
+ }
+ assert.deepEqual(interpretar('Quita el audio del video',opciones).pasos[0].pistas,['original'])
+ assert.deepEqual(interpretar('Quita todo',opciones).pasos,[{accion:'vaciar',inicio:30,fin:120}])
+})
+
+test('los tiempos, signos y órdenes entre comillas solo son texto de subtítulo',()=>{
+ const opciones={montaje:base().m}
+ const texto='Corta en el segundo 5, baja la música y elimina los silencios. Lluvia.'
+ const r=interpretar('Añade el subtítulo «'+texto+'» de 1,5 a 3.5 segundos y corta en el segundo 8',opciones)
+ assert.deepEqual(r.pasos,[{accion:'subtitulo',inicio:45,fin:105,texto},{accion:'dividir',cuadro:240}])
+ assert.equal(interpretar('Pon el subtítulo «Hola, corta en el segundo 3',opciones).estado,'pregunta')
 })

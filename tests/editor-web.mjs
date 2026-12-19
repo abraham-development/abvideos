@@ -186,6 +186,30 @@ try{
  await accion('editor')
  await page.locator('#ed-tira').waitFor()
 
+ // De una instrucción a la comparación sin aplicar hasta que se confirme.
+ const antesEfecto=await version()
+ await page.fill('#ed-instruccion','Haz que llueva de 1 a 3 segundos')
+ await accion('edInstruir')
+ await page.locator('#ed-modo').waitFor()
+ assert.equal(await page.inputValue('#ed-modo'),'lluvia')
+ assert.match(await page.textContent('#ed-estimacion'),/2 créditos simulados/)
+ await accion('edAnalizar')
+ await page.locator('[data-do=edAceptarResultado]').waitFor()
+ assert.equal(await page.locator('.ed-comparar video').count(),2)
+ const saldoActual=(await api('inicio',{})).saldo
+ assert.equal((await page.textContent('#balance')).trim(),saldoActual.disponible+' créditos')
+ await page.waitForFunction(()=>[...document.querySelectorAll('.ed-comparar video')].every(v=>v.readyState>=2&&Math.abs(v.duration-2)<.12))
+ await page.locator('#ed-comparar').click()
+ await page.waitForFunction(()=>[...document.querySelectorAll('.ed-comparar video')].every(v=>v.currentTime>0&&!v.paused))
+ await page.locator('#ed-comparar').click()
+ assert.equal(await version(),antesEfecto)
+ await captura('editor-variantes',1366,900)
+ await captura('variantes-320',320,780)
+ await accion('edAceptarResultado')
+ await esperarVersion(antesEfecto+1)
+ await accion('edDeshacer')
+ await esperarVersion(antesEfecto+2)
+
  // Pantallas angostas.
  await accion('edPistas')
  await captura('editor-390',390,844)

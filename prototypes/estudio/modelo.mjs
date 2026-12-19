@@ -60,7 +60,7 @@ export function preparar({escenas,contexto:c}){
  const personajes=c.personajes.map(p=>{
   exigir(/^#[0-9a-f]{6}$/i.test(p.color),'Color de personaje inválido')
   const r={id:identificador(p.id),nombre:texto(p.nombre,42),descripcion:texto(p.descripcion,900),color:p.color}
-  for(const [k,max] of [['vestuario',500],['voz',300]])if(p[k])r[k]=limpiar(p[k],max)
+  for(const [k,max] of [['vestuario',500],['variantes',500],['voz',300]])if(p[k])r[k]=limpiar(p[k],max)
   return r
  })
  exigir(new Set(personajes.map(p=>p.id)).size===personajes.length,'Personaje repetido')

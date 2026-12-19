@@ -17,7 +17,7 @@
   «Conserva la voz» se registra como nota sin cambio.
 - **Tiempos.** Acepta `00:14`, `00:14:15` (con cuadros), «segundo 14», «de 10 a 20 segundos», «entre 00:10 y 00:20» y «minuto 2». Sin tiempos en la cláusula, usa la selección del Editor, o `inicio` y `fin` en MCP.
 - **Nunca supone.** Si falta un dato o hay varias opciones, devuelve una pregunta y no aplica nada. Por ejemplo: dos cortes en la selección, ningún corte cerca del segundo pedido, subtítulo sin texto, versión sin número o tramo sin indicar.
-- **Generación y análisis, primero explicados.** Cambiar el contenido de la imagen o del sonido (lluvia, cielo, noche, personajes, voces nuevas, traducción) y detectar cosas en el material (pausas, cuándo habla alguien) quedan **pendientes para la fase 5**. Si la instrucción también tiene partes aplicables, el resultado es `confirmar`: se explica qué se aplicaría y qué queda pendiente, y solo se aplica con permiso para un cambio parcial. «Baja la música mientras habla la narradora entre 00:10 y 00:20» baja todo el tramo y avisa que detectar la voz requiere la fase 5.
+- **Generación y análisis, primero explicados.** Cambiar el contenido de la imagen o del sonido (lluvia, cielo, noche, personajes, voces nuevas, traducción) y detectar cosas en el material (pausas, cuándo habla alguien) quedan **pendientes para la fase 5**. Si la instrucción también tiene partes aplicables, el resultado es `confirmar`: se explica qué se aplicaría y qué queda pendiente, y solo se aplica con permiso para un cambio parcial. «Baja la música mientras habla la narradora entre 00:10 y 00:20» queda pendiente. Para bajar todo el tramo se debe pedir expresamente «Baja la música entre 00:10 y 00:20».
 - **Pasos por posición.** `aplicarPasos` en [`public/montaje.js`](../../prototypes/estudio/public/montaje.js) resuelve cada paso contra el montaje que va quedando, de modo que un paso puede usar el resultado del anterior sin conocer identificadores. Todos se guardan en **una sola versión**. Se agregaron dos operaciones: `vaciar` (deja vacío un tramo de algunas pistas sin desplazar lo posterior) y `volumenTramo` (divide en los bordes y cambia el volumen solo dentro).
 - **Una sola API para todos.** La interfaz, el campo de instrucciones y MCP usan `editar-montaje` e `instruir-montaje`. La prueba compara los tres caminos desde la misma versión y obtiene el mismo montaje.
 - **Interfaz.** El campo de instrucciones aplica con el botón o con Ctrl+Intro. La respuesta muestra lo aplicado, la pregunta, lo pendiente y las notas. En `confirmar` ofrece **Aplicar solo lo posible**. Cada instrucción aplicada se puede deshacer.
@@ -63,6 +63,13 @@ Las ediciones del montaje no esperan a que terminen los trabajos de escenas.
   - tras reconectar, el agente lee el estado y obtiene una vista previa con enlace completo;
   - restaurar una versión inexistente se rechaza y la versión inicial se recupera.
 - También pasaron `tests/mcp.mjs`, `tests/abvideos-mcp.mjs` y el resto de la batería. `tests/codex.mjs` no se pudo ejecutar porque `codex.exe` no está en el PATH de esta terminal. El traspaso real con Codex y Claude Code sigue pendiente de una sesión autorizada.
+
+## Revisión del 19/12/2026 sobre 9619cef
+
+- El intérprete protege el texto entre comillas antes de separar órdenes. Las palabras, los números y la puntuación de un subtítulo se conservan como contenido. Los intervalos aceptan segundos decimales con coma o punto.
+- Pedir que se eliminen silencios, pausas o ruido requiere análisis. Se deja pendiente aun con permiso parcial. Para vaciar un tramo se pide una pista o una selección explícita si el destino es ambiguo.
+- La interfaz vincula «Aplicar solo lo posible» a la instrucción, el proyecto, la revisión y el intervalo revisados. Cambiar esos datos invalida la propuesta.
+- Pasaron 19 pruebas del Editor y ambos recorridos, incluida la verificación por MCP de que un pedido de análisis no crea una revisión. La prueba aislada de Codex detectó 43 herramientas de ABVideos.
 
 ## Límites
 

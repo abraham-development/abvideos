@@ -61,6 +61,10 @@ cambiar('reanudar_produccion','Reanuda una pausa iniciada por el agente. Una pau
 cambiar('cancelar_trabajo','Cancela el trabajo indicado de este proyecto.',{trabajo:id},['trabajo'])
 // Editor de video (ADR 021). Tiempos en cuadros de 30 por segundo; el fin de un intervalo no se incluye.
 const cuadro=entero(0,432000)
+cambiar('analizar_tramo','Procesa hasta 60 segundos locales. Los efectos visuales son simulaciones a un crédito simulado por segundo redondeado hacia arriba. Requieren tope y presupuesto aprobado. Consulta resultados_tramo.',{
+ modo:opcion('silencios','escenas','transcribir','separar','lluvia','noche','monocromo'),inicio:cuadro,fin:cuadro,tope:entero(0,60)},['modo','inicio','fin'])
+registrar('resultados_tramo','Consulta avances y resultados por intervalo, en cuadros de 30 por segundo.',{trabajo:id})
+cambiar('resolver_tramo','Aplica o descarta una variante o transcripción solicitada por agente. Aplicar crea otra revisión.',{trabajo:id,accion:opcion('aplicar','descartar')},['trabajo','accion'])
 registrar('consultar_montaje','Lee el montaje del Editor: pistas, clips con posición, entrada y salida en cuadros de 30 por segundo, transiciones, vínculos, recursos autorizados y avisos.')
 registrar('estado_montaje','Lista las vistas previas y exportaciones del montaje con su avance y enlaces locales.')
 cambiar('instruir_montaje','Interpreta una instrucción de montaje en español (por ejemplo «suaviza el corte del segundo 14») y la aplica si no hay dudas. Sin tiempos en la instrucción, usa inicio y fin. Devuelve una pregunta si falta un dato. Lo que requiere generar o analizar queda pendiente; para aplicar el resto, repite con parcial=true y otra solicitud.',{

@@ -124,3 +124,19 @@ export const encuadres={
   travelling:['Travelling','smooth tracking move'],grua:['Grúa','crane move'],mano:['Cámara en mano','subtle handheld']}
 }
 export const cortes={escena:'Nueva escena',angulo:'Nuevo ángulo',accion:'Corte en la acción',reaccion:'Corte a reacción',salto:'Salto de tiempo'}
+
+export const rangosDuracion=[[0,5,3],[5,10,8],[10,20,15],[20,30,25],[30,40,35],[40,50,45]]
+export const formatosGuia=['16:9','9:16','2.39:1','1:1']
+export const vocesGuia={narrador:'Tercera persona',primera:'Primera persona',dialogos:'Diálogos',mixto:'Mixta',ninguna:'Sin voz'}
+const estilo=(nombre,descripcion,estiloVisual,paleta,tono,camara,vozDefecto,perfil,musicaDefecto,referenciasPrioritarias,ideas)=>({
+ nombre,descripcion,estiloVisual,paleta,tono,camara,vozDefecto,perfil,musicaDefecto,referenciasPrioritarias,
+ plantillaBase:estiloVisual==='biblico'?'biblica':'general',conceptosSugeridos:ideas.split('|')
+})
+export const presetsEstilo={
+ epico:estilo('Épico / Histórico','Imperios, leyendas y grandes hazañas','fotorrealista','Bronce, ocre y sombras profundas','Solemne y majestuoso','Grandes planos abiertos y recorridos lentos','narrador','Grave y pausada','Orquestal épica','Armaduras, fortalezas y símbolos','El último mensajero del Tahuantinsuyo|La ciudad que resistió cien inviernos|Una navegante en el fin del mundo|El juramento de los guardianes de piedra|El sitio de una fortaleza en los Andes'),
+ cinematografico:estilo('Cinematográfico realista','Drama, aventura y ciencia ficción','fotorrealista','Azul frío, ámbar y tonos naturales','Dramático e íntimo','Primeros planos expresivos y cambios de ángulo','mixto','Cercana y expresiva','Ambiental cinematográfica','Vestuario, localizaciones y objetos clave','El misterio del faro de arena|La última señal de una estación orbital|Un pianista vuelve a su barrio de Lima|El tren que solo llega durante la lluvia|Dos hermanas y una cámara olvidada'),
+ animacion2d:estilo('Animación 2D','Cuentos ilustrados, anime y cómic','anime','Coral, turquesa y amarillo vivo','Ágil y aventurero','Encuadres limpios y cortes fluidos','narrador','Cálida y expresiva','Melódica y dinámica','Siluetas, trazo y fondos pintados','El zorro que dibujó la luna|Una niña colecciona sonidos perdidos|El pueblo de las cometas|La escuela de nubes viajeras|La montaña que aprendió a cantar'),
+ animacion3d:estilo('Animación 3D','Mundos de fantasía y personajes expresivos','animacion3d','Tonos luminosos y acentos vivos','Divertido y emotivo','Movimientos suaves y acercamientos expresivos','narrador','Enérgica y alegre','Orquestal ligera','Rostro, silueta y materiales','Un robot aprende a cuidar una planta|El viaje de una gota de agua|Una luciérnaga busca su luz|El taller de juguetes imposibles|Una alpaca vuela sobre los Andes'),
+ biblico:estilo('Videos bíblicos','Relatos de fe y pasajes narrados','biblico','Oro, piedra y luz de lámparas','Reverente y reflexivo','Planos amplios y ritmo contemplativo','narrador','Profunda y serena','Orquestal solemne','Personajes por etapa, lugares y símbolos','La estrella de Belén · Mateo 2:1–12|David y Goliat · 1 Samuel 17|El éxodo · Éxodo 14|Jonás y la tormenta · Jonás 1|El buen samaritano · Lucas 10:25–37'),
+ documental:estilo('Documental / Explicativo','Naturaleza, ciencia e historias reales','fotorrealista','Neutros naturales y verdes suaves','Claro e informativo','Paneos estables y planos descriptivos','narrador','Clara y neutral','Ambiental mínima','Entornos, mapas y conceptos visuales','Cómo se forma la corriente de Humboldt|El ciclo del agua en los Andes|Qué ocurre al dormir|De la semilla al café peruano|El origen de los volcanes')
+}

@@ -2,7 +2,7 @@ import {fps,duracion,fin} from './montaje.js'
 
 // Intérprete local de instrucciones de montaje (ADR 021). No usa IA: reconoce pedidos de edición
 // en español por palabras clave y tiempos, y los convierte en pasos por posición (aplicarPasos).
-// Lo que necesita generar imagen o sonido, o analizar el material, queda pendiente para la fase 5.
+// Los análisis y las variantes se preparan aparte, tras revisar la selección.
 // Resultado: {estado, pasos, hechos, notas, pendientes, pregunta}
 //  estado 'aplicar'   → todo se puede aplicar.
 //  estado 'confirmar' → hay pasos y también pendientes: aplicar solo con permiso para cambios parciales.
@@ -17,7 +17,7 @@ export const ejemplos=['Suaviza el corte del segundo 14 y conserva la voz.','Baj
  'Fundido a negro al final.','Recupera la imagen de la versión 3 en este tramo.']
 
 const generativo=/\b(llueva|lluvia|llover|nieve|nevar|niebla|tormenta|de noche|anochezca|atardecer|amanecer|cielo|clima|genera|generar|regenera|imagen nueva|otra imagen|cambia (el|la|los|las) (color|ropa|fondo|cara|rostro|cielo|paisaje|escena|personaje)|reemplaza|sustituye|(anade|agrega|pon) (un|una) (personaje|persona|objeto|animal)|(quita|borra|elimina) a |voz nueva|otra voz|clona|traduce|dobla|doblaje|anima|ilustra|dibuja)\b/
-const analisis=/\b(mientras habla|cuando habla|cuando hablan|las pausas|los silencios|detecta|encuentra|busca|reconoce|transcribe|identifica)\b/
+const analisis=/\b(mientras hablan?|cuando hablan?|pausas?|silencios?|ruidos?|detecta|encuentra|busca|reconoce|transcribe|identifica)\b/
 const conservar=/^(y )?(conserva|conservar|manten|mantener|deja|dejar|respeta|respetar|no (toques|cambies|muevas))\b/
 
 function tiempos(n){
@@ -54,7 +54,7 @@ function pistasNombradas(n,m){
  if(/\bmusica\b/.test(n))r.push(...audio.filter(p=>p.id==='musica'||plano(p.nombre).includes('musica')))
  if(/\b(voz|narracion|narrador|narradora|locucion)\b/.test(n))r.push(...audio.filter(p=>p.id==='voz'||plano(p.nombre).includes('voz')))
  if(/\b(audio|sonido) (original|del video)\b/.test(n))r.push(...audio.filter(p=>p.id==='original'))
- const imagen=/\b(imagen|video|plano|planos|toma)\b/.test(n),subtitulos=/\bsubtitulos?\b/.test(n)
+ const imagen=/\b(imagen|video|plano|planos|toma)\b/.test(n.replace(/\b(audio|sonido) del video\b/g,'')),subtitulos=/\bsubtitulos?\b/.test(n)
  const sonido=/\b(audio|sonido)\b/.test(n)&&!r.length
  return {audio:[...new Set(sonido?audio:r)],imagen,subtitulos}
 }
@@ -67,9 +67,20 @@ function volumenPedido(n){
  if(/\bun poco\b/.test(n))return sube?1.3:.7
  return sube?1.5:.5
 }
-function textoEntreComillas(t){
- const m=t.match(/[«"“']([^»"”']{1,300})[»"”']/)
- return m?m[1].trim():null
+// El contenido de un subtítulo es texto literal, incluso si contiene órdenes o tiempos.
+const literal=/«[^»]*»|“[^”]*”|"[^"]*"|'[^']*'/g
+function clausulasDe(texto){
+ const mascara=texto.replace(literal,t=>'_'.repeat(t.length))
+ if(/[«»"“”']/.test(mascara))return null
+ const separador=/[;\n]+|(?<!\d)[.,]\s*(?:y\s+)?|[.,](?!\d)\s*(?:y\s+)?|\s+y\s+(?=(?:suaviza|baja|sube|silencia|corta|divide|quita|elimina|borra|añade|anade|agrega|pon|haz|hace|mueve|lleva|recupera|restaura|vuelve|funde|conserva|mantén|manten|deja|cambia|genera|ajusta)\b)/gi
+ const partes=[]
+ let inicio=0
+ for(const m of mascara.matchAll(separador)){
+  partes.push(texto.slice(inicio,m.index).trim())
+  inicio=m.index+m[0].length
+ }
+ partes.push(texto.slice(inicio).trim())
+ return partes.filter(Boolean)
 }
 function cortes(m){
  const r=[]
@@ -84,17 +95,36 @@ export function interpretar(texto,{montaje:m,seleccion=null}={}){
  if(texto.length>500)throw Error('La instrucción admite hasta 500 caracteres.')
  if(!m)return {...r,estado:'pregunta',pregunta:'Primero arma el montaje: importa archivos o usa la última exportación.'}
  const total=duracion(m)
- const verbos='suaviza|baja|sube|silencia|corta|divide|quita|elimina|borra|anade|agrega|pon|haz|hace|mueve|lleva|recupera|restaura|vuelve|funde|conserva|manten|deja|cambia|genera|ajusta'
- const clausulas=texto.split(new RegExp(`[.;\\n]+|,\\s*(?:y\\s+)?|\\s+y\\s+(?=(?:${verbos})\\b)`,'i')).map(x=>x.trim()).filter(Boolean)
+ const clausulas=clausulasDe(texto)
+ if(!clausulas)return {...r,estado:'pregunta',pregunta:'Revisa las comillas del texto antes de aplicar la instrucción.'}
  const preguntar=t=>{r.pregunta??=t}
  for(const original of clausulas){
-  const n=plano(original)
+  const textos=original.match(literal)??[]
+  const n=plano(original.replace(literal,' '))
+  const subtitulo=/\b(subtitulo|subtitulos|rotulo|letrero|texto)\b/.test(n)&&/\b(anade|agrega|pon|escribe|inserta|crea)\b/.test(n)
+  if(textos.length&&(!subtitulo||textos.length>1)){preguntar('Escribe una instrucción por subtítulo con el texto entre comillas.');continue}
   const marcas=tiempos(n.replace(duracionPedida(n)?.texto??'\u0000',''))
   const explicito=marcas.length>=2?{inicio:Math.min(marcas[0],marcas[1]),fin:Math.max(marcas[0],marcas[1])}:null
   const tramo=explicito??(/\b(este tramo|la seleccion|lo seleccionado|aqui|esto)\b/.test(n)||!marcas.length?seleccion:null)
   if(conservar.test(n)){r.notas.push(`«${original}»: no se cambia.`);continue}
-  if(generativo.test(n)){
-   r.pendientes.push(`«${original}» requiere generar o cambiar el contenido de la imagen o el sonido con IA. Eso llega en la fase 5 y no se aplica.`)
+  if(/\b(no|nunca|excepto)\b/.test(n)){preguntar('Indica solo los cambios que quieres aplicar, sin negaciones ni excepciones.');continue}
+  if(subtitulo){
+   const t=textos[0]?.slice(1,-1).trim()
+   if(!t){preguntar('¿Qué texto lleva el subtítulo? Escríbelo entre comillas: «Hola».');continue}
+   if(t.length>300){preguntar('Acorta el subtítulo a 300 caracteres o menos.');continue}
+   if(!tramo){preguntar('¿En qué tramo va el subtítulo? Selecciónalo o indica, por ejemplo, «de 2 a 4 segundos».');continue}
+   r.pasos.push({accion:'subtitulo',inicio:tramo.inicio,fin:tramo.fin,texto:t})
+   r.hechos.push('Subtítulo «'+t+'» de '+reloj(tramo.inicio)+' a '+reloj(tramo.fin)+'.')
+   continue
+  }
+  if(analisis.test(n)||/\b(separa|separar|transcripcion)\b/.test(n)){
+   r.pendientes.push('«'+original+'» requiere analizar el material. Revisa la selección y elige una tarea de análisis local. No se cambia el montaje.')
+   if(explicito&&explicito.fin<=total&&explicito.fin>explicito.inicio)r.intervalo=explicito
+   continue
+  }
+  if(generativo.test(n)||/\b(blanco y negro|monocromo)\b/.test(n)){
+   r.pendientes.push(`«${original}» requiere generar o cambiar contenido. Puedes probar efectos simulados. La generación externa está desactivada.`)
+   if(explicito&&explicito.fin<=total&&explicito.fin>explicito.inicio)r.intervalo=explicito
    continue
   }
   // Transición entre planos.
@@ -141,8 +171,7 @@ export function interpretar(texto,{montaje:m,seleccion=null}={}){
    continue
   }
   if(/\b(baja|bajar|sube|subir|silencia|silenciar|mutea|volumen|mas fuerte|mas bajo|sin sonido|quita el sonido)\b/.test(n)){
-   // «mientras habla la narradora» describe cuándo, no qué pista cambia.
-   const {audio}=pistasNombradas(n.replace(/\b(mientras|cuando)\b.*?(?=\b(entre|desde|del|de)\b|$)/,''),m)
+   const {audio}=pistasNombradas(n,m)
    const conSonido=m.pistas.filter(p=>p.tipo==='audio'&&p.clips.length)
    const destino=audio.length?audio.filter(p=>p.clips.length):conSonido.length===1?conSonido:[]
    if(!destino.length){preguntar(`¿De qué pista cambio el volumen? Hay: ${conSonido.map(p=>p.nombre).join(', ')||'ninguna con sonido'}.`);continue}
@@ -152,15 +181,6 @@ export function interpretar(texto,{montaje:m,seleccion=null}={}){
     r.pasos.push({accion:'volumen',pista:p.id,inicio:zona.inicio,fin:zona.fin,valor})
     r.hechos.push(`${p.nombre} al ${Math.round(valor*100)} % de ${reloj(zona.inicio)} a ${reloj(zona.fin)}.`)
    }
-   if(analisis.test(n))r.notas.push('Ajusté todo el tramo. Detectar cuándo habla alguien requiere el análisis de la fase 5.')
-   continue
-  }
-  if(/\b(subtitulo|subtitulos|rotulo|letrero|texto)\b/.test(n)&&/\b(anade|agrega|pon|escribe|inserta|crea)\b/.test(n)){
-   const t=textoEntreComillas(original)
-   if(!t){preguntar('¿Qué texto lleva el subtítulo? Escríbelo entre comillas: «Hola».');continue}
-   if(!tramo){preguntar('¿En qué tramo va el subtítulo? Selecciónalo o indica, por ejemplo, «de 2 a 4 segundos».');continue}
-   r.pasos.push({accion:'subtitulo',inicio:tramo.inicio,fin:tramo.fin,texto:t})
-   r.hechos.push(`Subtítulo «${t}» de ${reloj(tramo.inicio)} a ${reloj(tramo.fin)}.`)
    continue
   }
   if(/\b(mueve|mover|lleva|desplaza)\b/.test(n)){
@@ -189,13 +209,22 @@ export function interpretar(texto,{montaje:m,seleccion=null}={}){
   }
   if(/\b(quita|quitar|elimina|eliminar|borra|borrar|saca|sacar)\b/.test(n)){
    if(!tramo){preguntar('¿Qué tramo quito? Selecciónalo o indica, por ejemplo, «de 10 a 12 segundos».');continue}
+   // Vaciar sin pistas afecta a todo el montaje. Exigir un destino claro.
+   const objeto=n.replace(/^(?:quita|quitar|elimina|eliminar|borra|borrar|saca|sacar)\s*/,'')
+    .replace(/\s*\b(?:de|desde|entre|del)\s+(?=(?:el )?(?:segundo|minuto|\d)).*$/,'').trim()
+   const general=/^(?:todo|todo el tramo|todas las pistas|esto|la seleccion|lo seleccionado|este tramo|el tramo)$/.test(objeto)
+   const pista=/^(?:(?:el|la|los|las)\s+)?(?:imagen|video|plano|planos|toma|voz|narracion|locucion|musica|audio(?: original| del video)?|sonido(?: original| del video)?|subtitulos?)$/
+   if(!general&&!objeto.split(/\s+y\s+/).every(x=>pista.test(x))){
+    preguntar('¿Qué quieres quitar? Indica una pista, por ejemplo «quita la imagen», o «quita todo» para todas las pistas.')
+    continue
+   }
    const {audio,imagen,subtitulos}=pistasNombradas(n,m)
    const pistas=[...(imagen?m.pistas.filter(p=>p.tipo==='video'):[]),...audio,...(subtitulos?m.pistas.filter(p=>p.tipo==='subtitulos'):[])].map(p=>p.id)
+   if(!general&&!pistas.length){preguntar('No encuentro esa pista en el montaje. ¿Cuál quieres quitar?');continue}
    r.pasos.push({accion:'vaciar',inicio:tramo.inicio,fin:tramo.fin,...(pistas.length?{pistas}:{})})
    r.hechos.push(`${pistas.length?'Se quitan '+pistas.map(id=>m.pistas.find(p=>p.id===id).nombre).join(', '):'Se quita todo'} de ${reloj(tramo.inicio)} a ${reloj(tramo.fin)}. Lo posterior no se desplaza.`)
    continue
   }
-  if(analisis.test(n)){r.pendientes.push(`«${original}» requiere analizar el material. Eso llega en la fase 5.`);continue}
   r.pendientes.push(`No entendí «${original}». Prueba, por ejemplo: ${ejemplos[0]}`)
  }
  r.estado=r.pregunta?'pregunta':r.pasos.length?(r.pendientes.length?'confirmar':'aplicar'):'nada'

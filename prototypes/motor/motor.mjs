@@ -92,7 +92,9 @@ export class Motor {
       return cargar(proyecto,revision)
     }
     function saldo() {
-      return {...uno('SELECT * FROM saldos WHERE org=?')}
+      const s=uno('SELECT * FROM saldos WHERE org=?')
+      const u=uno('SELECT SUM(reservado) r,SUM(consumido) c FROM uso_editor WHERE org=?')
+      return {...s,disponible:s.disponible-u.r-u.c,reservado:s.reservado+u.r,consumido:s.consumido+u.c}
     }
     function preferencias() {
       const r = uno('SELECT datos FROM preferencias WHERE org=? AND usuario=?',usuario)
@@ -254,7 +256,7 @@ export class Motor {
         if(control?.acceso){
           exigir(!control.pausa,'Producción en pausa.')
           exigir(control.limite!==null && control.vence>ahora(),'Autoriza el presupuesto en el estudio.')
-          const uso=uno('SELECT * FROM consumo_proyecto WHERE org=? AND proyecto=?',c.proyecto)
+          const uso=uno('SELECT * FROM consumo_total WHERE org=? AND proyecto=?',c.proyecto)
           exigir((uso?.consumido??0)+(uso?.reservado??0)+c.maximo<=control.limite,'Presupuesto del proyecto insuficiente.')
         }
         exigir(c.maximo<=saldo().disponible,'Saldo insuficiente')

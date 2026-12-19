@@ -1,6 +1,6 @@
 import {icon} from './iconos.js'
 import {separar,estimar,aspecto} from './modelo.js'
-import {codigo,palabras} from './produccion.js'
+import {codigo,palabras,desdeProyecto,narracionContinua,nombreVoz} from './produccion.js'
 
 export function crearSecciones(d){
  const {el,boton,esc,opcion,campo,pad,reloj,api,ejecutar}=d
@@ -37,7 +37,8 @@ export function crearSecciones(d){
    </section>`)
   })
   raiz.innerHTML=cabecera('guion','Guion','',boton('aplicarGuion','Guardar guion','primary','check'))+
-   `<div class="escritura"><aside class="indice-guion"><h2>Índice</h2><div>${indices.join('')}</div></aside>
+   `${datos().ficha?.presetEstilo?`<details><summary>Historia y narración continua</summary><p>${esc(datos().ficha.historia)}</p><p id="bloque-voz"></p></details>`:''}
+   <div class="escritura"><aside class="indice-guion"><h2>Índice</h2><div>${indices.join('')}</div></aside>
    <div class="manuscrito">${lineas.join('')}</div></div>`
   const botones=raiz.querySelectorAll('[data-salto]')
   const palabrasPorClip=[],segundos=[]
@@ -48,6 +49,7 @@ export function crearSecciones(d){
    el('tiempo-'+i).textContent=segundos[i]?'≈ '+reloj(segundos[i]):'Sin narración'
   }
   function resumen(){
+   if(el('bloque-voz'))el('bloque-voz').textContent=lista().map(s=>s.frases.join(' ')).filter(Boolean).join(' ')||'Aún no hay narración.'
    const suma=a=>a.reduce((n,x)=>n+x,0)
    el('detalle-vista').textContent=lista().length+(unidad()==='Clip'?' clips':' escenas')+' · '+suma(palabrasPorClip)+' palabras · ≈ '+reloj(suma(segundos))+' de lectura'
   }
@@ -95,6 +97,7 @@ export function crearSecciones(d){
     <h2>${p?'Ficha de personaje':'Nuevo personaje'}</h2>
     <div class="nombre-color">${campo('persona','Nombre',p?.nombre,42)}<label>Color de capa<input type="color" id="color" value="${p?.color||'#c72d22'}"></label></div>
     <label>Descripción fija<textarea id="bio" rows="5" maxlength="900" placeholder="Rasgos físicos y detalles distintivos">${esc(p?.descripcion)}</textarea></label>
+    <label>Variantes de vestuario o estado<input id="variantes" maxlength="500" value="${esc(p?.variantes)}" placeholder="Ej. Acto 2, capa mojada y botas con barro"></label>
     <label>Vestuario<input id="vestuario" maxlength="500" value="${esc(p?.vestuario)}" placeholder="Prendas, materiales y accesorios"></label>
     <label>Voz<input id="voz-persona" maxlength="300" value="${esc(p?.voz)}" placeholder="Tono, ritmo y acento"></label>
     <p>Para los prompts de video, escribe las descripciones en inglés.</p>
@@ -121,11 +124,14 @@ export function crearSecciones(d){
 
  function audio(){
   const c=datos()
+  const f=c.ficha,voz=f?.presetEstilo?narracionContinua(desdeProyecto(actual())):null
   const ajuste=(id,titulo,texto)=>`<label class="interruptor"><span>${titulo}<small>${texto}</small></span>
    <input type="checkbox" id="${id}" ${c[id]?'checked':''}></label>`
   raiz.innerHTML=cabecera('audio','Audio y subtítulos','Configuración para todo el proyecto',boton('guardarAudio','Guardar ajustes','primary','check'))+
    `<div class="mezcla"><div class="pistas-audio">
     <h2>${icon('micro',20)} Narración</h2>
+    ${voz?`<p>Dirección sugerida · ${esc(f.idioma)} · ${esc(nombreVoz(f))} · ${esc(f.perfil)} · ${esc(f.musica)}</p>
+    <p>Voz estimada ${reloj(voz.segundos)} / Video ${reloj(voz.video)} ${voz.segundos>voz.video?'· La voz excede el video':''}</p>`:''}
     <div class="voz-local"><strong>Helena</strong><small>Español de España · Voz local de Windows</small></div>
     <label>Ritmo de lectura<select id="ritmo">${['Pausado','Normal','Ágil','Rápido'].map((k,i)=>opcion(i-2,k,c.ritmo)).join('')}</select></label>
     <h2>${icon('ajustes',20)} Mezcla final</h2>

@@ -9,7 +9,8 @@ const catalogo=[
   ['voz-elevenlabs-flash','voz','Eleven Flash v2.5',40000,1]]},
  {id:'apimart',nombre:'APIMART',modelos:[
   ['imagen-apimart','imagen','FLUX.3 Image Klein',8000,2],
-  ['video-apimart','video','MiniMax H3 Max',37700,8]]}
+  ['video-apimart','video','MiniMax H3 Max',37700,8]]},
+ {id:'vercel',nombre:'Vercel AI Gateway',modelos:[]}
 ]
 export const protegidos=['fal','router',...catalogo.map(p=>p.id)]
 // Agrega lo que falte del catálogo sin tocar lo existente ni los modelos principales.

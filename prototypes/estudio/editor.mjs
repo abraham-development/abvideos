@@ -11,6 +11,7 @@ import {fps,limitesMontaje,montajeVacio,operar,normalizarMontaje,planificarSalid
 import {interpretar} from './public/instrucciones.js'
 import {versionRender,prepararMiniaturas} from './render-montaje.mjs'
 import {preparar} from './modelo.mjs'
+import {ensayosEditor} from './ensayos-editor.mjs'
 
 // Recursos y montaje del Editor (ADR 018). Los archivos importados se guardan una sola vez por
 // su huella en .tools/faro/recursos y no se vuelven a escribir. El montaje solo los referencia.
@@ -127,7 +128,7 @@ export async function recibir(entrada,nombre,maximo=maximoImportacion){
 }
 
 const trabajador=fileURLToPath(new URL('./render-montaje.mjs',import.meta.url))
-const tamanos={'16:9':[1280,720],'9:16':[720,1280],'1:1':[720,720]}
+const tamanos={'2.39:1':[1720,720],'16:9':[1280,720],'9:16':[720,1280],'1:1':[720,720]}
 const miniaturas=r=>{
  if(['video','imagen'].includes(r.tipo))prepararMiniaturas(r).catch(()=>console.error('No se pudieron preparar las miniaturas de un recurso.'))
 }
@@ -256,9 +257,11 @@ export function operacionesEditor({db,org,ses,salidas}){
   for(const x of lista.values())miniaturas(x)
   return {proyecto:guardado,trabajo:r.trabajo}
  }
+ const ensayos=ensayosEditor({db,org,ses,vigente,intervalo,pedido,guardarMontaje,mapa,miniaturas})
  return {
-  procesar,
-  cerrar(){for(const h of Object.values(hijos))h?.hijo.kill()},
+  ensayos,
+  procesar(){procesar();ensayos.procesar()},
+  cerrar(){ensayos.cerrar();for(const h of Object.values(hijos))h?.hijo.kill()},
   // Rutas locales que el servidor entrega solo si el trabajo o el recurso pertenecen a la organización.
   archivoMontaje(trabajo,ext){
    const r=leerFila(trabajo)
@@ -271,6 +274,9 @@ export function operacionesEditor({db,org,ses,salidas}){
   },
   // Operaciones de la API: POST /api/<nombre>.
   ops:{
+  'analizar-tramo':d=>ensayos.iniciar(d),
+  'resultados-tramo':d=>ensayos.listar(d),
+  'resolver-tramo':d=>ensayos.decidir(d),
   recursos:d=>ses.recursos(d.proyecto).map(publico),
   'montaje-desde-render':desdeRender,
   'editar-montaje':d=>{

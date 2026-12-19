@@ -108,7 +108,7 @@ export async function exportar(p,version,informar){
   const {ruta,video,corte}=imagenes[i]
   const origen=p.planIA?hash(readFileSync(ruta)):null
   const formato=c.ficha?.formato??'16:9'
-  const tamano=formato==='9:16'?'720:1280':formato==='1:1'?'720:720':'1280:720'
+  const tamano=formato==='2.39:1'?'1720:720':formato==='9:16'?'720:1280':formato==='1:1'?'720:720':'1280:720'
   const clave=hash(JSON.stringify([tamano,origen?['piloto-1',origen,corte]: 'zoom-1',ruta,frames,c.subtitulos&&cues]))
   const file='cache/'+clave+'.mp4'
   const reused=existsSync(path(file)) && existsSync(path(file+'.sha256')) && hash(read(file))===String(read(file+'.sha256'))
