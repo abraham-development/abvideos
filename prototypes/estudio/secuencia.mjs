@@ -4,6 +4,7 @@ import {exigir} from '../motor/base.mjs'
 import {path} from '../faro/escenas.mjs'
 import {especificacionPlan} from './fal.mjs'
 import {descripciones} from './public/modelo.js'
+import {estilos} from './public/plantillas.js'
 import {cotizarPlan,disponible as habilitado} from './public/tarifas.js'
 
 const imagen=especificacionPlan.imagen.id
@@ -51,7 +52,8 @@ export function planIA({escenas,contexto},config=null,estimacion=null){
   const personaje=contexto.personajes.find(p=>p.id===contexto.planos[s.id].personaje)
   const n=piloto.get(s.id)
   const animar=n===3||n===5
-  const prompt=['Ilustración cinematográfica en acuarela, formato horizontal 16:9, sin texto.',
+  const ficha=contexto.ficha
+  const prompt=[ficha?estilos[ficha.estilo].texto+' Formato '+ficha.formato+', sin texto.':'Ilustración cinematográfica en acuarela, formato horizontal 16:9, sin texto.',
    personaje&&personaje.nombre+'. '+personaje.descripcion,
    (n||!descripciones.includes(s.descripcion))&&s.descripcion,
    s.frases.join(' ')].filter(Boolean).join(' ')

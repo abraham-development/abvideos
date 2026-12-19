@@ -1,0 +1,117 @@
+<meta charset="utf-8">
+<div class="viz-dotted-background">
+<section id="ab-rango" lang="es-419" aria-label="Maqueta de la línea de tiempo de ABVideos">
+<style>
+#ab-rango{color-scheme:light dark;--panel:light-dark(#fff,#202029);--base:light-dark(#f2f2f8,#15151d);--ink:light-dark(#232235,#f6f5ff);--tinta:light-dark(#5f3ad7,#c7baff);--borde:light-dark(#d9d8e6,#434353);--foco:light-dark(#6a45ff,#b597ff);font:14px/1.4 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--borde);border-radius:14px;overflow:hidden;container-type:inline-size}
+#ab-rango *{box-sizing:border-box}
+#ab-rango header,#ab-rango .tools,#ab-rango .ruler{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#ab-rango header{padding:11px 15px}
+#ab-rango small{font-size:12px}
+#ab-rango .stage{background:#101018;display:grid;place-items:center}
+#ab-rango .still{width:min(100%,460px);aspect-ratio:16/9}
+#ab-rango.expandido .still{width:min(100%,290px)}
+#ab-rango .tools{padding:6px 12px;background:var(--base);font-variant-numeric:tabular-nums}
+#ab-rango button{min-height:40px;font:600 13px "Segoe UI",sans-serif;background:var(--panel);color:var(--tinta);border:1px solid var(--borde);border-radius:9px;padding:0 10px}
+#ab-rango .timeline{padding:8px 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:5px;font-size:12px}
+#ab-rango .ruler{display:grid;grid-template-columns:1fr 2fr 2fr 1fr;text-align:center;gap:0}
+#ab-rango .ruler span:first-child{text-align:left}
+#ab-rango .ruler span:last-child{text-align:right}
+#ab-rango .strip{display:flex;position:relative;overflow:hidden;border-radius:6px;background:#14152a}
+#ab-rango .frame{width:10%;height:47px;opacity:.58}
+#ab-rango .frame:nth-child(3n+1){filter:hue-rotate(18deg)}
+#ab-rango .frame:nth-child(n+6){filter:hue-rotate(-25deg)}
+#ab-rango .region{position:absolute;left:33.333%;width:33.333%;top:0;bottom:0;border:3px solid #fff;border-radius:6px;box-shadow:0 0 0 2px var(--foco) inset,0 0 0 3000px #0d102540}
+#ab-rango .region:before,#ab-rango .region:after{content:"";position:absolute;background:white;height:45%;width:4px;top:28%;border-radius:4px}
+#ab-rango .region:before{left:3px}
+#ab-rango .region:after{right:3px}
+#ab-rango .barra{display:flex;align-items:center;padding:4px 8px;gap:10px;min-height:28px;border-radius:6px;background:color-mix(in srgb,var(--pista) 15%,var(--panel));border-left:3px solid var(--pista)}
+#ab-rango .barra svg{flex:1;min-width:0;height:22px;fill:var(--pista)}
+#ab-rango .pistas:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+#ab-rango .prompt{border:1px solid var(--borde);margin:4px 12px 12px;padding:10px;border-radius:12px}
+#ab-rango label{color:var(--tinta);font-weight:600;font-size:13px}
+#ab-rango textarea{display:block;resize:vertical;margin-top:5px;width:100%;color:inherit;background:transparent;border:0;font:inherit;padding:2px;min-height:48px}
+@container(max-width:430px){#ab-rango .frame{width:16.666%}#ab-rango .frame:nth-child(n+7){display:none}#ab-rango .tools{font-size:12px}#ab-rango textarea{font-size:16px;min-height:78px}}
+@media(pointer:coarse){#ab-rango button{min-height:44px}}
+</style>
+<header><strong>ABVideos　/　Editor</strong><small>El faro de arena · Maqueta</small></header>
+<div class="stage">
+<svg class="still" viewBox="0 0 640 360" role="img" aria-label="Faro sobre un acantilado frente al mar al atardecer">
+ <defs>
+  <linearGradient id="ab-cielo" x2="0" y2="1"><stop stop-color="#344068"/><stop offset=".48" stop-color="#e58a6a"/><stop offset=".68" stop-color="#ffcf83"/><stop offset="1" stop-color="#5b7b91"/></linearGradient>
+  <linearGradient id="ab-mar" x2="0" y2="1"><stop stop-color="#698c9d"/><stop offset="1" stop-color="#13243d"/></linearGradient>
+  <symbol id="ab-faro" viewBox="0 0 640 360">
+   <path fill="url(#ab-cielo)" d="M0 0H640V360H0Z"/>
+   <circle fill="#ffedac" cx="198" cy="188" r="43"/>
+   <path fill="#fff4c2" opacity=".29" d="M0 101L145 124H0ZM640 80L220 110H640ZM367 146L640 131V145Z"/>
+   <path fill="url(#ab-mar)" d="M0 219H640V360H0Z"/>
+   <path fill="#f9c583" d="M149 222H236L184 228L243 233L157 238L209 243L136 248H257L180 254L220 261H147L199 265L110 270H287L176 279L229 282H162L98 296L213 289L251 304H146L213 316H167L98 352L310 330L216 314L285 298L240 285L285 281L210 273L299 266L209 255L241 241Z"/>
+   <path fill="#574054" d="M0 183L90 198L135 215L262 219H0Z"/>
+   <path fill="#20273e" d="M640 153L547 221L522 204L475 203L422 238L351 251L291 300L442 291L640 322Z"/>
+   <path fill="#10192e" d="M640 206L584 245L506 230L401 308L301 319L235 360H640Z"/>
+   <path fill="#ffcf90" d="M459 216L469 88H498L510 216Z"/>
+   <path fill="#994345" d="M466 132H503V155H464ZM461 188H506L509 213H460Z"/>
+   <path fill="#19253e" opacity=".7" d="M484 88H499L512 216H484Z"/>
+   <path fill="#191e31" d="M462 93V84H506V93ZM461 66L483 49L507 66ZM467 65H500V86H467Z"/>
+   <path fill="#ffe196" d="M472 69H495V82H472Z"/>
+   <path fill="#fff5bf" opacity=".2" d="M473 68L60 27L32 104L473 82Z"/>
+   <path stroke="#26293d" stroke-width="3" fill="none" d="M92 138q8 -5 13 3q5 -8 15 -6M128 114q7 -3 12 4q6 -7 12 -5M290 155q8 -4 10 2q5 -6 11 -4"/>
+  </symbol>
+ </defs>
+ <use href="#ab-faro"/>
+</svg>
+</div>
+<div class="tools"><small>00:14　/　00:30</small><button type="button" class="cursor-interaction" aria-expanded="false" aria-controls="ab-pistas">Mostrar pistas</button></div>
+<div class="timeline">
+ <div class="ruler"><span>00:00</span><span>00:10</span><span>00:20</span><span>00:30</span></div>
+ <div class="strip" aria-label="Video con selección de 10 a 20 segundos"><div class="region"></div></div>
+ <div id="ab-pistas" class="pistas" hidden>
+  <div class="barra" style="--pista:#129476">Voz<svg aria-hidden="true" viewBox="0 0 500 30" preserveAspectRatio="none"></svg></div>
+  <div class="barra" style="--pista:#5382db">Música<svg aria-hidden="true" viewBox="0 0 500 30" preserveAspectRatio="none"></svg></div>
+  <div class="barra" style="--pista:#ce9140">Subtítulos　·　Elena encendía un faro…</div>
+ </div>
+</div>
+<div class="prompt"><label for="ab-peticion">Selección　00:10 – 00:20　·　10 s</label>
+<textarea id="ab-peticion" rows="2">Añade lluvia y suaviza el cambio entre los dos planos. Conserva la narración.</textarea></div>
+<script>
+(()=>{
+ const root=document.getElementById('ab-rango')
+ const tracks=root.querySelector('.pistas'),btn=root.querySelector('button')
+ const strip=root.querySelector('.strip'),svg='http://www.w3.org/2000/svg'
+ for(let i=0;i<10;i++){
+  const frame=document.createElementNS(svg,'svg')
+  frame.setAttribute('class','frame')
+  frame.setAttribute('aria-hidden','true')
+  frame.setAttribute('viewBox',[(i*41)%200,30,420,300].join(' '))
+  frame.setAttribute('preserveAspectRatio','xMidYMid slice')
+  const use=document.createElementNS(svg,'use')
+  use.setAttribute('href','#ab-faro')
+  use.setAttribute('width','640')
+  use.setAttribute('height','360')
+  frame.append(use)
+  strip.insertBefore(frame,strip.lastElementChild)
+ }
+ root.querySelectorAll('.barra svg').forEach((el,j)=>{
+  for(let i=0;i<125;i++){
+   const rect=document.createElementNS(svg,'rect')
+   const h=2+Math.round(24*Math.abs(Math.sin(i*.4+j)*Math.cos(i*.11+j)))
+   for(const [k,v] of Object.entries({x:i*4,y:15-h/2,width:2.5,height:h}))rect.setAttribute(k,v)
+   el.append(rect)
+  }
+ })
+ function mostrar(multi){
+  root.classList.toggle('expandido',multi)
+  btn.setAttribute('aria-expanded',String(multi))
+  btn.textContent=multi?'Ocultar pistas':'Mostrar pistas'
+  tracks.hidden=!multi
+ }
+ const restaurar=s=>mostrar(s?.privateContent?.multi===true)
+ restaurar(window.openai?.widgetState)
+ window.addEventListener('openai:set_globals',e=>{if(e.detail?.globals?.widgetState)restaurar(e.detail.globals.widgetState)})
+ btn.onclick=()=>{
+  mostrar(tracks.hidden)
+  window.openai?.setWidgetState?.({modelContent:null,privateContent:{multi:!tracks.hidden}})?.catch(()=>{})
+ }
+})()
+</script>
+</section>
+</div>

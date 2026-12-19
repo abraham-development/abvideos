@@ -26,7 +26,8 @@ try{
   if(id===2){
    const catalog=result.data.map(x=>[x.name,x.serverInfo?.version,Object.keys(x.tools).length,x.toolsError])
    console.log(catalog)
-   for(const name of ['rea','devtools','playwright'])assert.ok(catalog.some(([n,v,count,error])=>n===name&&v&&count&&!error))
+   for(const name of ['rea','devtools','playwright','abvideos'])assert.ok(catalog.some(([n,v,count,error])=>n===name&&v&&count&&!error))
+   assert.ok(result.data.find(x=>x.name==='abvideos').tools.editar_clip)
    ok=true
    break
   }

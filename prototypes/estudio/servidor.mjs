@@ -13,6 +13,8 @@ import {verificarFal,estimarPlanFal} from './fal.mjs'
 import {planIA,exigirPrecio,tarifasFal} from './secuencia.mjs'
 import {leerPanel} from '../motor/administracion.mjs'
 import {operacionesAgente} from './agente.mjs'
+import {operaciones} from './operaciones.mjs'
+import {canalProduccion} from './eventos.mjs'
 import {path,put,json} from '../faro/escenas.mjs'
 
 const publicDir=resolve(import.meta.dirname,'public')
@@ -24,6 +26,7 @@ const paginas={'/':'/index.html','/admin':'/admin.html','/cuenta':'/cuenta.html'
 rutas.add('/portada.js')
 rutas.add('/secciones.js')
 rutas.add('/secciones.css')
+rutas.add('/conexion.js')
 const muestras=resolve(publicDir,'../../../.tools/estudio/muestras')
 const worker=fileURLToPath(new URL('./medios.mjs',import.meta.url))
 const host='127.0.0.1'
@@ -34,13 +37,16 @@ const errores={
 
 export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?verificarFal:null,estimar=lab==='estudio'?estimarPlanFal:null){
  let consultaFal,cotizacionFal
- const motor=new Motor(lab)
  const db=abrir(lab,'motor.sqlite')
+ const motor=new Motor(lab,Date.now,db)
+ const eventos=canalProduccion()
  const prov=new ProveedorLocal(lab)
  const cola=new Trabajador(lab,prov)
  const org=db.prepare('SELECT org FROM organizaciones LIMIT 1').get()?.org ??
    motor.crearOrganizacion('Estudio local','local',1000)
  const ses=motor.sesion(org,'local')
+ ses.miembro('produccion-local','autor')
+ const autor=motor.sesion(org,'produccion-local')
  ses.panel()
  if(!ses.proyectos().length){
   const p=ejemplo()
@@ -54,7 +60,12 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
    org TEXT NOT NULL, cotizacion TEXT NOT NULL, PRIMARY KEY(org,cotizacion),
    FOREIGN KEY(org,cotizacion) REFERENCES cotizaciones
  ) STRICT`)
+ db.exec(`CREATE TABLE IF NOT EXISTS etapas_render(
+   org TEXT NOT NULL, trabajo TEXT NOT NULL, etapa TEXT NOT NULL, PRIMARY KEY(org,trabajo),
+   FOREIGN KEY(org,trabajo) REFERENCES trabajos
+ ) STRICT`)
  const consulta=db.prepare(`SELECT r.*,c.proyecto,c.revision,t.creado,
+   COALESCE((SELECT etapa FROM etapas_render e WHERE e.org=r.org AND e.trabajo=r.trabajo),'video') etapa,
    EXISTS(SELECT 1 FROM ensayos_render e WHERE e.org=t.org AND e.cotizacion=t.cotizacion) AS ensayo
    FROM renders r JOIN trabajos t USING(org,trabajo)
    JOIN cotizaciones c USING(org,cotizacion) WHERE r.org=? ORDER BY t.rowid DESC`)
@@ -78,9 +89,13 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
  function procesar(){
   if(hijo)return
   // Un único ejecutor secuencial evita saturar el equipo local.
-  const pendientes=consulta.all(org).filter(r=>['espera','montaje'].includes(r.estado))
+  const pendientes=consulta.all(org).filter(r=>['espera','montaje'].includes(r.estado)&&!produccion.control(r.proyecto)?.pausa)
   const r=pendientes.at(-1)
-  if(!r)return
+  if(!r){
+   // Aun en pausa se deben conciliar los recibos ya enviados.
+   if(db.prepare("SELECT 1 FROM tareas WHERE org=? AND estado IN ('conciliando','enviando')").get(org))cola.paso(org)
+   return
+  }
   const id=r.trabajo
   const job=ses.trabajo(id)
   if(job.estado==='en curso'||job.estado==='cancelando'){
@@ -91,6 +106,7 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
   }
   if(job.estado!=='listo')return progreso(id,job.estado,'Proceso detenido',0)
   const p=ses.abrir(r.proyecto,r.revision)
+  p.etapa=r.etapa
   if(r.ensayo)p.planIA=planIA(p)
   const key='web-'+id
   put(key+'.pedido.json',JSON.stringify(p))
@@ -103,7 +119,8 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
   hijo.on('error',()=>console.error('No se pudo iniciar el proceso de montaje.'))
   hijo.once('close',codigo=>{
    if(ocupado===id){
-    if(codigo===0 && existsSync(path(key+'.mp4')))progreso(id,'listo','Video listo',100)
+    if(codigo===0 && r.etapa!=='video')progreso(id,'preparado','Recursos preparados',100)
+    else if(codigo===0 && existsSync(path(key+'.mp4')))progreso(id,'listo','Video listo',100)
     else progreso(id,'fallido',errores.proceso,0)
    }
    hijo=null
@@ -123,9 +140,24 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
   return p
  }
  const agente=operacionesAgente(ses,()=>leerPanel(db,org))
+ function encolar(id,etapa){
+  db.prepare('INSERT INTO etapas_render VALUES(?,?,?)').run(org,id,etapa)
+  db.prepare("INSERT INTO renders VALUES(?,?,'espera','En cola',0)").run(org,id)
+ }
+ const produccion=operaciones({db,org,ses,agente:autor,salidas,encolar,cancelar:trabajo=>ejecutar('cancelar',{trabajo})})
  function ejecutar(op,d){
-  if(Object.hasOwn(agente,op))return agente[op](d)
+  if(Object.hasOwn(agente,op)){
+   const r=agente[op](d)
+   if(r.presupuesto){
+    const {video,voz,imagen,caracteres}=r.presupuesto
+    const linea=x=>x&&({cantidad:x.cantidad,creditos:x.creditos})
+    r.presupuesto={video:video.map(linea),voz:linea(voz),imagen:linea(imagen),incompleto:!video.length||!imagen||!!(caracteres&&!voz)}
+   }
+   return r
+  }
   switch(op){
+   case 'estado-produccion':return produccion.estado(ses.abrir(d.proyecto))
+   case 'control-produccion':return produccion.editarControl(d)
    case 'inicio':return resumen()
    case 'panel':return ses.panel(d)
    case 'abrir':return ses.abrir(d.proyecto,d.revision)
@@ -147,17 +179,23 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
     const p=preparar(d)
     return ses.guardar(d.proyecto,d.revision,p.escenas,p.contexto)
    }
-   case 'plan-ia':return planIA(comprobar(d),leerPanel(db,org))
+   case 'plan-ia':{
+    if(produccion.control(d.proyecto)?.acceso){
+     const {tomas,disponible}=planIA(comprobar(d))
+     return {tomas,disponible,compartido:true}
+    }
+    return planIA(comprobar(d),leerPanel(db,org))
+   }
    case 'cotizar':{
     const p=comprobar(d)
     const mudos=p.escenas.filter(s=>!s.frases.length).length
-    exigir(!mudos,`Completa la narración de ${mudos===1?'1 clip':mudos+' clips'} antes de exportar.`)
+    exigir(!mudos||p.contexto.ficha?.voz==='ninguna',`Completa la narración de ${mudos===1?'1 clip':mudos+' clips'} antes de exportar.`)
     if(d.modo==='fal')exigirPrecio(planIA(p,leerPanel(db,org)))
     exigir(d.modo===undefined||d.modo==='ensayo','La generación externa está desactivada.')
     if(d.modo==='ensayo')exigir(planIA(p).disponible,'Faltan recursos de El faro de arena.')
     const q=ses.cotizar(d.proyecto)
     if(d.modo==='ensayo')db.prepare('INSERT INTO ensayos_render VALUES(?,?)').run(org,q.cotizacion)
-    return {...q,saldo:ses.saldo()}
+    return {...q,detalle:q.detalle.map(({escena,tipo,estimado,reserva,reutilizar})=>({escena,tipo,estimado,reserva,reutilizar})),saldo:ses.saldo()}
    }
    case 'confirmar':{
     const q=db.prepare('SELECT proyecto,revision FROM cotizaciones WHERE org=? AND cotizacion=?').get(org,d.cotizacion)
@@ -213,6 +251,15 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
   try{
    const camino=req.url.replace(/\?.*$/s,'')
    const ruta=paginas[camino]||camino
+   if(req.method==='GET'&&ruta==='/eventos-produccion'){
+    const id=new URL(req.url,'http://'+local).searchParams.get('proyecto')
+    const leer=()=>{
+     const p=db.prepare('SELECT proyecto,titulo,revision FROM proyectos WHERE org=? AND proyecto=?').get(org,id)
+     exigir(p,'Proyecto inexistente.')
+     return produccion.estado(p)
+    }
+    return eventos.conectar(res,id,leer)
+   }
    const muestra=ruta.match(/^\/muestras\/(general|biblica)\.(mp4|jpg)$/)
    if(muestra&&['GET','HEAD'].includes(req.method)){
     const file=resolve(muestras,muestra[1]+'.'+muestra[2])
@@ -234,6 +281,19 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
     if(cuerpo.length>(ruta==='/api/guardar'?4000000:200000))return res.writeHead(413).end()
    }
    const d=JSON.parse(cuerpo)
+   if(ruta.startsWith('/api/produccion/')){
+    if(req.headers['x-abvideos-cliente']!=='mcp')return res.writeHead(403).end()
+    const nombre=ruta.slice('/api/produccion/'.length)
+    const r=produccion.llamar(nombre,d)
+    if(r.proyecto)r.estudio='http://'+local+'/?proyecto='+r.proyecto
+    if(nombre==='consultar_entregas')for(const t of r.items){
+     t.mp4='http://'+local+t.mp4
+     t.srt='http://'+local+t.srt
+    }
+    res.setHeader('Content-Type','application/json; charset=utf-8')
+    return res.end(JSON.stringify(r))
+   }
+   if(req.headers['x-abvideos-cliente'])return res.writeHead(403).end()
    if(ruta==='/api/verificar-fal'){
     ses.panel({accion:'ver'})
     exigir(verificar && d?.confirmar===true && Object.keys(d).length===1,'Verificación de fal.ai no habilitada.')
@@ -269,7 +329,8 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
    res.setHeader('Content-Type','application/json; charset=utf-8')
    res.end(JSON.stringify(result))
   }catch(e){
-   const error=e.constructor===Error&&!e.code&&e.message.length<120?e.message:
+   const interno=req.url.startsWith('/api/produccion/')&&/fal\.ai|elevenlabs|apimart|proveedor|USD|modelo pausado/i.test(e.message)
+   const error=!interno&&e.constructor===Error&&!e.code&&e.message.length<120?e.message:
     req.url==='/api/escuchar'?'No se pudo sintetizar la voz de Windows.':'No se pudo completar la operación. Revisa los datos.'
    res.writeHead(400,{'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify({error}))
   }
@@ -282,10 +343,12 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
   reloj=setInterval(()=>{try{procesar()}catch{console.error('Error al consultar la cola local.')}},250)
   console.log('ABVideos en http://'+host+':'+server.address().port)
  })
+ const cerrar=server.close.bind(server)
+ server.close=(...args)=>{eventos.cerrar();return cerrar(...args)}
  server.on('close',()=>{
   clearInterval(reloj)
   if(hijo){ocupado=null;hijo.kill()}
-  cola.cerrar();prov.cerrar();db.close();motor.cerrar()
+  cola.cerrar();prov.cerrar();motor.cerrar()
  })
  return server.listen(puerto,host)
 }

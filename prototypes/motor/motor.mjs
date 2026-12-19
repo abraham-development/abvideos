@@ -16,8 +16,8 @@ export function movimiento(db, org, tarea, tipo, cantidad, fecha) {
 export class Motor {
   #db
   #ahora
-  constructor(laboratorio, ahora=Date.now) {
-    this.#db = abrir(laboratorio, 'motor.sqlite')
+  constructor(laboratorio, ahora=Date.now, conexion=null) {
+    this.#db = conexion ?? abrir(laboratorio, 'motor.sqlite')
     this.#db.exec(esquema)
     this.#ahora = ahora
   }
@@ -44,12 +44,14 @@ export class Motor {
     const todos = (sql,...args) => db.prepare(sql).all(org,...args)
     const guardar = (sql,...args) => db.prepare(sql).run(org,...args)
     function ejecutar(permiso, fn) {
-      return transaccion(db, () => {
+      // Una operación compuesta puede tener ya una transacción de escritura.
+      const operar = () => {
         const rol = uno('SELECT rol FROM miembros WHERE org=? AND usuario=?',usuario)?.rol
         exigir(rol==='administrador' || (rol==='autor' && permiso!=='administrar') ||
           (rol==='lector' && ['leer','propio'].includes(permiso)), acceso)
         return fn()
-      }, permiso!=='leer')
+      }
+      return db.isTransaction ? operar() : transaccion(db,operar,permiso!=='leer')
     }
     function proyectoActual(proyecto) {
       const p = uno('SELECT * FROM proyectos WHERE org=? AND proyecto=?',proyecto)
@@ -177,11 +179,12 @@ export class Motor {
         return versionar(proyecto,esperada+1,escenas,contexto)
       }),
       saldo: () => ejecutar('leer',saldo),
-      cotizar: proyecto => ejecutar('editar',()=>{
+      cotizar: (proyecto,recurso=null) => ejecutar('editar',()=>{
         const p = cargar(proyecto)
         const config=leerPanel(db,org),tarifa=versionPanel(config)
         const detalle = planificar(proyecto,p.escenas,clave =>
           !!uno('SELECT 1 FROM recursos WHERE org=? AND huella=?',clave),config)
+          .filter(x=>(!recurso||x.tipo===recurso) && !(x.tipo==='voz' && p.contexto?.ficha?.voz==='ninguna'))
         const maximo = detalle.reduce((sum,x)=>sum+x.reserva,0)
         const cotizacion = id(), vence = ahora()+300_000
         guardar('INSERT INTO cotizaciones VALUES(?,?,?,?,?,?,?,?)',
@@ -203,6 +206,13 @@ export class Motor {
         exigir(c.tarifa===versionPanel(config) && c.vence>ahora() && proyectoActual(c.proyecto).revision===c.revision,
           'Cotización vencida o desactualizada')
         exigir(c.maximo<=tope,'El costo supera el presupuesto')
+        const control=uno('SELECT * FROM produccion WHERE org=? AND proyecto=?',c.proyecto)
+        if(control?.acceso){
+          exigir(!control.pausa,'Producción en pausa.')
+          exigir(control.limite!==null && control.vence>ahora(),'Autoriza el presupuesto en el estudio.')
+          const uso=uno('SELECT * FROM consumo_proyecto WHERE org=? AND proyecto=?',c.proyecto)
+          exigir((uso?.consumido??0)+(uso?.reservado??0)+c.maximo<=control.limite,'Presupuesto del proyecto insuficiente.')
+        }
         exigir(c.maximo<=saldo().disponible,'Saldo insuficiente')
         const trabajo = id(), fecha = ahora()
         const detalle=JSON.parse(c.detalle)

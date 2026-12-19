@@ -1,0 +1,30 @@
+// Un aviso por estado distinto. Cada reconexión recibe una instantánea completa.
+export function canalProduccion(){
+ const clientes=new Set()
+ let secuencia=0
+ function notificar(){
+  const estados=new Map()
+  for(const c of clientes){
+   if(c.res.writableNeedDrain)continue
+   if(!estados.has(c.id))estados.set(c.id,JSON.stringify(c.leer()))
+   const dato=estados.get(c.id)
+   if(dato!==c.ultimo){
+    c.ultimo=dato
+    c.res.write('id: '+(++secuencia)+'\ndata: '+dato+'\n\n')
+   }
+  }
+ }
+ const reloj=setInterval(notificar,750)
+ reloj.unref()
+ return {
+  conectar(res,id,leer){
+   leer()
+   res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-store'})
+   const c={res,id,leer}
+   clientes.add(c)
+   res.once('close',()=>clientes.delete(c))
+   notificar()
+  },
+  cerrar(){clearInterval(reloj);for(const c of clientes)c.res.end()}
+ }
+}

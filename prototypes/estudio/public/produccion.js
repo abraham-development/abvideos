@@ -115,7 +115,7 @@ export function presupuesto(ficha,config){
  const video=usables('video').map(m=>linea(m,ficha.segundos)).sort((a,b)=>a.costo-b.costo)
  const voz=caracteres&&preferido('voz')?linea(preferido('voz'),caracteres):null
  const imagen=preferido('imagen')?linea(preferido('imagen'),hojas):null
- const base=video[0]?video[0].costo+(voz?.costo||0)+(imagen?.costo||0):null
+ const base=video[0]&&imagen&&(!caracteres||voz)?video[0].costo+(voz?.costo||0)+imagen.costo:null
  return {segundos:ficha.segundos,caracteres,hojas,video,voz,imagen,base,reserva:base===null?null:Math.ceil(base*1.3)}
 }
 

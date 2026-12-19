@@ -1,6 +1,10 @@
-# Estado al 18 de diciembre de 2026
+# Estado al 19 de diciembre de 2026
+
+El [MCP local de producción](decisions/017-mcp-produccion.md) expone 36 herramientas de la API de ABVideos. Se implementó el recorrido local de las [cinco fases](product/CONEXION_AGENTES_FASES.md) con créditos simulados. Codex descubrió las herramientas y dos clientes de prueba completaron el traspaso. Claude Code detectó la configuración y espera aprobación. Quedan pendientes el traspaso entre aplicaciones reales y la activación autorizada de proveedores.
 
 [Guion, Personajes, Audio e Historial](decisions/016-secciones-estudio.md) ya ocupan el área principal del estudio y permiten volver a la vista desde su enlace. Se mantienen los diálogos de acciones puntuales.
+
+Se prepararon [dos muestras de 10 s en fase de guion](product/muestras/00-Guia.md) con prompts y estimaciones. Están pendientes de generación. Las tarjetas aún muestran los clips locales de 5 y 6 s.
 
 Para retomar el desarrollo, consulta el [traspaso de la última sesión](../PROGRESO.md) y el [mapa del repositorio](../AGENTS.md).
 

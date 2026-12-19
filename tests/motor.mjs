@@ -184,6 +184,41 @@ test('un turno vencido no puede cobrar ni aplicar su respuesta tardía',t=>{
   assert.equal(s.saldo().disponible,100)
 })
 
+function autorizar(t,f,limite){
+ const db=abrir(f.lab,'motor.sqlite')
+ t.after(()=>db.close())
+ db.prepare('INSERT INTO produccion(org,proyecto,acceso,limite,vence) VALUES(?,?,1,?,?)')
+  .run(f.org,f.p,limite,f.ahora()+60000)
+ return db
+}
+test('dos clientes no pueden reservar más del límite común del proyecto',async t=>{
+ const f=ejemplo(t)
+ autorizar(t,f,7)
+ const ofertas=['imagen','voz'].map(tipo=>({oferta:f.s.cotizar(f.p,tipo),solicitud:tipo}))
+ const r=await simultaneos(f,ofertas)
+ assert.equal(r.filter(x=>x.dato).length,1)
+ assert.equal(r.filter(x=>/Presupuesto del proyecto/.test(x.error)).length,1)
+ assert.ok(f.s.saldo().reservado<=7)
+})
+
+test('la pausa conserva pendientes y registra el resultado tardío en su revisión',t=>{
+ const f=ejemplo(t)
+ const db=autorizar(t,f,20)
+ const trabajo=f.cola().trabajo
+ f.paso({alResponder(){
+  db.prepare("UPDATE produccion SET pausa='usuario' WHERE org=? AND proyecto=?").run(f.org,f.p)
+  f.s.guardar(f.p,1,[{...escena,descripcion:'Luna entre nubes'}])
+ }})
+ assert.equal(f.paso(),null)
+ assert.equal(f.s.trabajo(trabajo).revision,1)
+ assert.equal(f.s.abrir(f.p).escenas[0].descripcion,'Luna entre nubes')
+ assert.equal(f.s.saldo().consumido,5)
+ assert.equal(f.s.saldo().reservado,3)
+ f.s.cancelar(trabajo)
+ assert.equal(f.s.saldo().reservado,0)
+ assert.equal(f.prov.resumen(f.org).cobros,1)
+})
+
 test('la cancelación en vuelo conserva el gasto ya ocurrido y libera el resto',t=>{
   const {s,org,prov,paso,cola}=ejemplo(t)
   const job=cola()

@@ -1,4 +1,5 @@
 import {crearSecciones} from './secciones.js'
+import {conectarEstudio} from './conexion.js'
 import {icon} from './iconos.js'
 import {fondos,descripciones,escenografia,aspecto,separar,estimar} from './modelo.js'
 import {cotizarPlan} from './tarifas.js'
@@ -176,6 +177,7 @@ function montar(p,i=0){
  const distinto=proyecto?.proyecto!==p.proyecto
  if(distinto)agenteVista.olvidar()
  proyecto=p;indice=i;tiempo=0;guardado=cambios=0
+ conexion.observar(p.proyecto)
  document.title=proyecto.titulo+' · ABVideos'
  $('#title span').textContent=proyecto.titulo
  estadoGuardado('Guardado')
@@ -400,6 +402,17 @@ function creditos(){
 }
 async function revisarIA(){
  const plan=await api('plan-ia',version())
+ if(plan.compartido){
+  abrir('plan-ia','Plan de producción',plan.tomas.map((t,i)=>`<details><summary>Clip ${pad(i+1)}</summary><p>${esc(t.prompt)}</p></details>`).join('')+
+   '<div class="acciones">'+boton('exportar','Volver')+boton('descargarPlan','Guardar plan JSON','secondary','descarga')+
+   (plan.disponible?boton('exportar','Ensayar con archivos guardados','primary','video','ensayo'):'')+'</div>')
+  acciones.descargarPlan=()=>{
+   const a=document.createElement('a')
+   a.href=URL.createObjectURL(new Blob([JSON.stringify(plan)],{type:'application/json'}))
+   a.download='plan.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+  }
+  return
+ }
  const simuladas=structuredClone(plan.tarifas)
  const usd=n=>'US$ '+(n/1e6).toLocaleString('es-419',{maximumFractionDigits:6,minimumFractionDigits:2})
  const precio=x=>x.costo===null?'Costo pendiente':usd(x.costo)+' · '+x.creditos+(x.creditos===1?' crédito':' créditos')
@@ -518,7 +531,7 @@ function progreso(id){
  <p>${r.ensayo?'Ensayo con archivos guardados de El faro de arena. ':''}${r.costo} créditos simulados consumidos. Se reutilizaron ${r.reusados} recursos.</p>
  <div class="acciones"><a class="secondary btn" href="${url}.srt" download="${base}.srt">Subtítulos SRT</a>
  <a class="primary btn" href="${url}.mp4" download="${base}.mp4">${icon('descarga',18)}Descargar MP4</a></div>`:
- ['fallido','cancelado'].includes(r.estado)?`<p>${esc(r.fase)} · ${r.costo} créditos simulados consumidos.</p>${boton('historial','Ver historial')}`:
+ ['fallido','cancelado','preparado'].includes(r.estado)?`<p>${esc(r.fase)} · ${r.costo} créditos simulados consumidos.</p>${boton('historial','Ver historial')}`:
  `<div class="row"><strong>${base} · v${r.revision}</strong><strong id="porcentaje">${r.avance}%</strong></div>
  <progress value="${r.avance}" max="100" aria-label="Avance del montaje"></progress>
  <p id="fase" role="status">${esc(r.fase)}</p>
@@ -528,7 +541,7 @@ function progreso(id){
   el('fase').textContent=r.fase
   $('progress').value=r.avance
   el('porcentaje').textContent=r.avance+'%'
- }else abrir('progreso',terminado?'Video listo':r.estado==='fallido'?'No se pudo exportar':r.estado==='cancelado'?'Montaje cancelado':'Generando video',html,terminado)
+ }else abrir('progreso',terminado?'Video listo':r.estado==='preparado'?'Recursos listos':r.estado==='fallido'?'No se pudo exportar':r.estado==='cancelado'?'Montaje cancelado':'Generando video',html,terminado)
 }
 let poll
 const activos=()=>inicio.proyectos.filter(p=>!p.archivado)
@@ -552,7 +565,12 @@ async function refrescar(){
 
 const agenteVista=iniciarAgente({el,esc,boton,opcion,icon,api,abrir,ejecutar,notificar,guardar,guardarEdicion,montar,
  proyecto:()=>proyecto})
+const conexion=conectarEstudio({el,api,boton,abrir,cerrar,esc,ejecutar,notificar,refrescar,
+ proyecto:()=>proyecto,pendiente:()=>guardado!==cambios||!!espera||secciones.pendiente(),
+ ocupado:()=>modal.open||activo||document.activeElement?.matches('input,textarea,select,[contenteditable]'),
+ aplicar:p=>montar(p,Math.max(0,p.escenas.findIndex(s=>s.id===escena().id)))})
 const acciones={
+ ...conexion.acciones,
  revisarIA,
  crearIA:()=>acciones.crear('ia'),
  async descartar(){
@@ -653,14 +671,15 @@ document.addEventListener('click',e=>{
  if(!b||b.disabled||!proyecto)return
  const action=b.dataset.do
  ejecutar(async()=>{
-  if(secciones.pendiente()&&!['guardarPersona','cancelarFicha','cerrar','ayuda'].includes(action)){
+  const control=['conexion','controlProyecto','compararBorrador','cargarVer','cerrar'].includes(action)
+  if(secciones.pendiente()&&!control&&!['guardarPersona','cancelarFicha','cerrar','ayuda'].includes(action)){
    notificar('Guarda o descarta los cambios de la ficha antes de continuar.')
    return
   }
   if(el('error'))el('error').hidden=true
   b.disabled=true
   try{
-   if(!['cerrar','guardar','mute','full','ayuda','descartar'].includes(action))await guardar()
+   if(!control&&!['guardar','mute','full','ayuda','descartar'].includes(action))await guardar()
    await acciones[action](b.dataset.id||'')
   }finally{b.disabled=false}
  })

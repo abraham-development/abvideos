@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "abvideos": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "prototypes/mcp/servidor.mjs"
+      ]
+    }
+  }
+}

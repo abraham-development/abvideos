@@ -1,4 +1,12 @@
 @import url('/secciones.css');
+#conexion{border:1px solid var(--line);padding:8px 11px;font-size:13px;white-space:nowrap;max-width:190px}
+#conexion span{width:8px;height:8px;border-radius:50%;background:#a2a6b9;flex:none}
+#conexion b{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+#conexion[data-estado="activo"] span{background:#14815b}
+#conexion[data-estado="aviso"]{color:#824200;background:#fff6de;border-color:#ecd59f}
+#conexion[data-estado="aviso"] span{background:#b86309}
+.comparacion{max-height:38vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+@media(max-width:850px){#conexion{font-size:12px;max-width:96px;padding:7px}.right{flex-shrink:0}}
 *{box-sizing:border-box}
 :root{--violet:#6845ec;--dark:#1c1d2b;--muted:#686b7e;--line:#e3e4ec;--pale:#f0ecff;--accent:#6040da;--side:92px;--top:72px;--gap:clamp(20px,2vw,34px);font:15px/1.45 "Segoe UI",system-ui,sans-serif;color:var(--dark);background:#f7f8fb}
 body,h1,h2,h3,p{margin:0}

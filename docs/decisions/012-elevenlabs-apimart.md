@@ -14,10 +14,10 @@ Afirmación comercial del proveedor, salvo la fila medida. Ninguna se verificó 
 |Partida|fal|APIMART|ElevenLabs directo|
 |---|---|---|---|
 |Voz Multilingual v2, por 1000 caracteres|0,10 ([ADR 005](005-agregadores.md))|No ofrece|[0,08](https://elevenlabs.io/pricing/api)|
-|Clip MiniMax H3 Max de 5 s a 768P|**0,40 medido** con la [estimación de cuenta](011-estimacion-fal-escenas.md) (0,08 por segundo)|[0,0377 por segundo](https://apimart.ai/pricing) en nivel Gold, unos 0,19 por 5 s|No ofrece|
+|Clip MiniMax H3 Max de 5 s a 768P|**0,40 medido** con la [estimación de cuenta](011-estimacion-fal-escenas.md) (0,08 por segundo)|[0,05712 por segundo](https://apimart.ai/model/minimax-h3-max) en nivel Gold, 0,2856 por 5 s|No ofrece|
 |Imagen FLUX.2 Klein 4B|0,005 por MP, sin estimación de cuenta|No lo lista. Tiene FLUX.3 Image Klein a 0,008 y FLUX.2 Pro a 0,03|No ofrece|
 
-Inferencia propia: para 4250 caracteres de voz, ElevenLabs directo cuesta 0,34 frente a 0,425 en fal. En el clip, la tarifa pública de APIMART es menos de la mitad de la medida en fal, pero sin una solicitud real no se sabe si el modelo, la resolución y la duración son idénticos. FLUX.3 Image Klein es otro modelo, así que no sustituye a FLUX.2 Klein 4B sin una prueba de calidad.
+Para 4250 caracteres de voz, ElevenLabs directo cuesta 0,34 frente a 0,425 en fal. Corrección del 18/12/2026 según el desglose de la ficha de H3 Max. La tarifa anterior de 0,0377 corresponde a 480P. A 768P el ahorro teórico de APIMart Gold en video es del 28,6 %. La equivalencia de calidad sigue sin verificarse. El catálogo simulado conserva su valor anterior. Ver el [presupuesto de las dos muestras](../product/muestras/00-Guia.md). FLUX.3 Image Klein es otro modelo, así que no sustituye a FLUX.2 Klein 4B sin una prueba de calidad.
 
 ## Condiciones y riesgos
 

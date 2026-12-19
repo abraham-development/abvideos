@@ -22,6 +22,10 @@ export class Trabajador {
       const ahora = this.#ahora()
       const x = db.prepare(`SELECT * FROM tareas WHERE org=? AND disponible<=?
         AND estado IN ('pendiente','enviando','conciliando')
+        AND (estado!='pendiente' OR NOT EXISTS(
+          SELECT 1 FROM trabajos j JOIN cotizaciones c USING(org,cotizacion)
+          JOIN produccion p USING(org,proyecto)
+          WHERE j.org=tareas.org AND j.trabajo=tareas.trabajo AND p.pausa!=''))
         ORDER BY estado='pendiente',disponible,rowid LIMIT 1`).get(org,ahora)
       if (!x) return null
       const turno = randomUUID()

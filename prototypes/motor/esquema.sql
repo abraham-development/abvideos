@@ -177,3 +177,22 @@ WITH totales AS (
   FROM organizaciones o LEFT JOIN movimientos USING(org) GROUP BY o.org
 )
 SELECT org,inicial,inicial-comprometido disponible,comprometido-consumido reservado,consumido FROM totales;
+
+-- Extensión aditiva. Sin fila, el proyecto anterior sigue siendo privado.
+CREATE TABLE IF NOT EXISTS produccion (
+  org TEXT NOT NULL, proyecto TEXT NOT NULL,
+  acceso INTEGER NOT NULL DEFAULT 0, pausa TEXT NOT NULL DEFAULT '',
+  limite INTEGER CHECK(limite>=0), solicitado INTEGER NOT NULL DEFAULT 0,
+  aprobado_por TEXT, aprobado_en INTEGER, vence INTEGER,
+  PRIMARY KEY(org,proyecto), FOREIGN KEY(org,proyecto) REFERENCES proyectos
+) STRICT;
+CREATE TABLE IF NOT EXISTS solicitudes_agente (
+  org TEXT NOT NULL, solicitud TEXT NOT NULL, proyecto TEXT NOT NULL,
+  huella TEXT NOT NULL, resultado TEXT NOT NULL CHECK(json_valid(resultado)),
+  PRIMARY KEY(org,solicitud), FOREIGN KEY(org,proyecto) REFERENCES proyectos
+) STRICT;
+CREATE VIEW IF NOT EXISTS consumo_proyecto AS
+  SELECT c.org,c.proyecto, SUM(t.costo) consumido,
+    SUM(CASE WHEN t.estado IN ('pendiente','enviando','conciliando') THEN t.reserva ELSE 0 END) reservado
+  FROM tareas t JOIN trabajos j USING(org,trabajo) JOIN cotizaciones c USING(org,cotizacion)
+  GROUP BY c.org,c.proyecto;

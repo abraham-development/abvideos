@@ -83,6 +83,13 @@ function subtitulos(cues){
 
 export async function exportar(p,version,informar){
  const {contexto:c,escenas}=p
+ if(p.etapa==='voz'){
+  for(const [i,s] of escenas.entries()){
+   informar('Preparando narración',i)
+   await locucion(s.frases,c.ritmo)
+  }
+  return
+ }
  const imagenes=p.planIA?await ensayar(p.planIA):escenas.map(s=>{
    const visual=aspecto(s,c)
    const ruta=path('cache/'+hash(JSON.stringify([estilo,visual]))+'.jpg')
@@ -90,15 +97,19 @@ export async function exportar(p,version,informar){
  })
  informar('Preparando ilustraciones',0)
  if(!p.planIA)await crearLaminas(imagenes.filter(x=>!existsSync(x.ruta)))
+ if(p.etapa==='imagen')return
  const timeline=[]
  let position=0,voice
  for(const [i,s] of escenas.entries()){
   informar('Narrando escena '+(i+1)+' de '+escenas.length,i)
-  const {frames,cues,audioFile,audioHash,nombre}=await locucion(s.frases,c.ritmo)
+  const {frames,cues,audioFile,audioHash,nombre}=c.ficha?.voz==='ninguna'?
+   silencio(c.planos[s.id].duracion??c.ficha.clipMax):await locucion(s.frases,c.ritmo)
   voice=nombre
   const {ruta,video,corte}=imagenes[i]
   const origen=p.planIA?hash(readFileSync(ruta)):null
-  const clave=hash(JSON.stringify([origen?['piloto-1',origen,corte]: 'zoom-1',ruta,frames,c.subtitulos&&cues]))
+  const formato=c.ficha?.formato??'16:9'
+  const tamano=formato==='9:16'?'720:1280':formato==='1:1'?'720:720':'1280:720'
+  const clave=hash(JSON.stringify([tamano,origen?['piloto-1',origen,corte]: 'zoom-1',ruta,frames,c.subtitulos&&cues]))
   const file='cache/'+clave+'.mp4'
   const reused=existsSync(path(file)) && existsSync(path(file+'.sha256')) && hash(read(file))===String(read(file+'.sha256'))
   if(!reused){
@@ -110,8 +121,8 @@ export async function exportar(p,version,informar){
     'trim=start_frame='+corte+',settb=AVTB,setpts=(PTS-STARTPTS)*'+(frames*24/((124-corte)*30))+
      ',fps=30,tpad=stop_mode=clone:stop_duration=2,scale=1280:-2,crop=1280:720,setsar=1':
     "scale=3840:2160,zoompan=z='1+0.08*on/"+frames+"':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d="+frames+":s=1280x720:fps=30"
-   const filtro=movimiento+
-    (c.subtitulos?",subtitles="+sub+":force_style='FontName=Segoe UI,Fontsize=13,Bold=1,BorderStyle=3,OutlineColour=&H55081720,Outline=2,Shadow=0,MarginV=21'":"")
+   const filtro=movimiento+(tamano==='1280:720'?'':',scale='+tamano+':force_original_aspect_ratio=increase,crop='+tamano+',setsar=1')+
+    (c.subtitulos&&cues.length?",subtitles="+sub+":force_style='FontName=Segoe UI,Fontsize=13,Bold=1,BorderStyle=3,OutlineColour=&H55081720,Outline=2,Shadow=0,MarginV=21'":"")
    await ejecutar(ff,['-v','error','-i',ruta,'-an','-vf',filtro,'-frames:v',String(frames),'-c:v','libx264','-threads','6','-preset','veryfast','-pix_fmt','yuv420p','-crf','17','-video_track_timescale','30000',temporal],{cwd:dir,windowsHide:true,timeout:240000})
    if(+inspect(temporal).streams[0].nb_frames!==frames)throw Error('Duración de video inesperada')
    renameSync(path(temporal),path(file))
@@ -122,7 +133,14 @@ export async function exportar(p,version,informar){
  }
  informar('Mezclando audio y verificando MP4',escenas.length)
  put(version+'.plan.json',JSON.stringify({version,voice,frames:position,seconds:position/30,timeline}))
- assemble(version,p.titulo,c.musica)
+ if(p.etapa!=='clips')assemble(version,p.titulo,c.musica)
+}
+
+function silencio(segundos){
+ const frames=segundos*30,audio=Buffer.alloc(frames*samples*2)
+ const audioHash=hash(audio),audioFile='cache/'+audioHash+'.pcm'
+ put(audioFile,audio)
+ return {frames,cues:[],audioHash,audioFile,nombre:'Sin voz'}
 }
 
 if(import.meta.main){

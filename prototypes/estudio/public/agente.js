@@ -8,7 +8,6 @@ import {desdeProyecto,validar,lineaTiempo,componerClip,componerHoja,textoPrompts
 const pasos={entrevista:'Entrevista',ficha:'Ficha',estructura:'Estructura',biblia:'Biblia',guion:'Guion',entrega:'Entrega'}
 const pestanas={ficha:'Ficha',estructura:'Estructura',biblia:'Biblia',revision:'Revisión',entrega:'Entrega'}
 const niveles={error:'Errores',aviso:'Avisos',pendiente:'Pendientes'}
-const usd=n=>n===null||n===undefined?'—':'US$ '+(n/1e6).toLocaleString('es-419',{minimumFractionDigits:2,maximumFractionDigits:2})
 const numero=n=>n.toLocaleString('es-419')
 const paso=f=>f==='concepto'?'entrevista':f
 
@@ -180,12 +179,12 @@ export function iniciarAgente(d){
    ['Música',f.musica],['Duración',`${f.minutos} min · ${numero(f.segundos)} s`],['Clip máximo',f.clipMax+' s'],
    ['Clips estimados',numero(f.clips)],['Tomas por clip',f.tomas],['Prompts','En inglés, con exclusiones integradas']]
   const p=r.presupuesto
-  const linea=(tipo,x)=>x?`<tr><td data-label="Recurso">${tipo}</td><td data-label="Modelo">${esc(x.modelo)}<small>${esc(x.proveedor)}</small></td><td data-label="Cantidad">${numero(x.cantidad)}</td><td data-label="Proveedor">${usd(x.costo)}</td><td data-label="Créditos">${numero(x.creditos)}</td></tr>`:''
+  const linea=(tipo,x)=>x?`<tr><td data-label="Recurso">${tipo}</td><td data-label="Cantidad">${numero(x.cantidad)}</td><td data-label="Créditos">${numero(x.creditos)}</td></tr>`:''
   return `<dl class="ficha">${filas.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
   ${f.historia?`<p class="historia">${esc(f.historia)}</p>`:''}
-  ${p?`<h3>Costo estimado</h3><table><thead><tr><th scope="col">Recurso</th><th scope="col">Modelo</th><th scope="col">Cantidad</th><th scope="col">Proveedor</th><th scope="col">Créditos</th></tr></thead><tbody>
-  ${p.video.map(x=>linea('Video (s)',x)).join('')}${linea('Voz (caracteres)',p.voz)}${linea('Hojas de referencia',p.imagen)}</tbody></table>
-  <p class="nota">Con el video más económico: ${usd(p.base)}. Con una reserva del 30 % para regeneraciones: ${usd(p.reserva)}. Son tarifas simuladas de Administración de IA. Nada se envía ni se cobra.</p>`:''}`
+  ${p?`<h3>Costo estimado</h3><table><thead><tr><th scope="col">Recurso</th><th scope="col">Cantidad</th><th scope="col">Créditos</th></tr></thead><tbody>
+  ${p.video.map((x,i)=>linea('Video · opción '+(i+1)+' (s)',x)).join('')}${linea('Voz (caracteres)',p.voz)}${linea('Hojas de referencia',p.imagen)}</tbody></table>
+  <p class="nota">${p.incompleto?'Estimación incompleta. Revisa los recursos pendientes.':'Elige una opción de video al presupuestar.'} Créditos simulados. Nada se envía ni se cobra.</p>`:''}`
  }
  function verEstructura(){
   const pr=prod()
