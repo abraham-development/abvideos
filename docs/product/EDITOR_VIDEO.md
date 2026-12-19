@@ -96,6 +96,8 @@ Iniciar el montaje desde escenas con medios existentes o desde archivos importad
 
 **Prueba.** Abrir un proyecto anterior y otro sin guion. Dividir, mover y recortar un clip. Guardar y reabrir. Comprobar posiciones, vínculos, originales intactos y rechazo de recursos de otro proyecto.
 
+**Estado: hecha el 19/12/2026.** Decisiones, API y límites en la [ADR 018](../decisions/018-montaje-recursos.md). Prueba en `tests/editor.mjs`. Dos precisiones respecto de este plan: una operación que superpondría clips se rechaza en lugar de desplazar los demás, y los subtítulos no se parten al dividir.
+
 ### 2. Vista previa y exportación
 
 Usar la misma descripción del montaje para la vista previa por intervalos y el procesamiento con FFmpeg. Incluir transiciones, mezcla, volumen y subtítulos. Para videos largos, preparar miniaturas por tramos y reutilizar las vistas previas que no cambiaron.

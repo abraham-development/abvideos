@@ -4,6 +4,7 @@ import {texto} from '../motor/plan.mjs'
 import {historia} from '../faro/pintar.mjs'
 import {fondos,descripciones,escenografia,aspecto,separar} from './public/modelo.js'
 import {limites,limpiar,bibliaVacia,normalizarBiblia,normalizarFicha,normalizarGrupos,normalizarDireccion} from './public/produccion.js'
+import {normalizarMontaje} from './public/montaje.js'
 
 export const ejemplo=()=>{
  const personaje={id:'elena',nombre:'Elena',color:'#c72d22',descripcion:'Guardiana del faro. Cabello oscuro, capa roja y un farol de mano.'}
@@ -25,9 +26,10 @@ export function preferencias(d={}){
 }
 export function nuevo({tipo,guion},ajustes={}){
  const {ritmo,musica,subtitulos}=preferencias(ajustes)
- if(tipo==='agente'){
+ if(tipo==='agente'||tipo==='video'){
   const id=randomUUID()
-  return preparar({escenas:[{id,frases:[],descripcion:'Clip inicial. El agente director propondrá la estructura.'}],
+  const descripcion=tipo==='video'?'Proyecto de edición. Importa tus archivos en el Editor.':'Clip inicial. El agente director propondrá la estructura.'
+  return preparar({escenas:[{id,frases:[],descripcion}],
    contexto:{ritmo,musica,subtitulos,personajes:[],planos:{[id]:escenografia('dunas',0)}}})
  }
  const base=texto(guion,2800)
@@ -67,6 +69,7 @@ export function preparar({escenas,contexto:c}){
  if(c.biblia)contexto.biblia=biblia
  if(c.ficha)contexto.ficha=normalizarFicha(c.ficha)
  if(c.grupos)contexto.grupos=normalizarGrupos(c.grupos,biblia)
+ if(c.montaje)contexto.montaje=normalizarMontaje(c.montaje)
  let longitud=0
  const items=escenas.map(s=>{
   const id=identificador(s.id),a=c.planos[id]

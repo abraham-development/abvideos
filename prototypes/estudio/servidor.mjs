@@ -15,6 +15,7 @@ import {leerPanel} from '../motor/administracion.mjs'
 import {operacionesAgente} from './agente.mjs'
 import {operaciones} from './operaciones.mjs'
 import {canalProduccion} from './eventos.mjs'
+import {operacionesEditor} from './editor.mjs'
 import {path,put,json} from '../faro/escenas.mjs'
 
 const publicDir=resolve(import.meta.dirname,'public')
@@ -27,6 +28,7 @@ rutas.add('/portada.js')
 rutas.add('/secciones.js')
 rutas.add('/secciones.css')
 rutas.add('/conexion.js')
+rutas.add('/montaje.js')
 const muestras=resolve(publicDir,'../../../.tools/estudio/muestras')
 const worker=fileURLToPath(new URL('./medios.mjs',import.meta.url))
 const host='127.0.0.1'
@@ -35,7 +37,8 @@ const errores={
  inconcluso:'La generación quedó interrumpida. Puedes volver a exportar con los recursos guardados.'
 }
 
-export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?verificarFal:null,estimar=lab==='estudio'?estimarPlanFal:null){
+export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?verificarFal:null,estimar=lab==='estudio'?estimarPlanFal:null,
+ {maximoImportacion}={}){
  let consultaFal,cotizacionFal
  const db=abrir(lab,'motor.sqlite')
  const motor=new Motor(lab,Date.now,db)
@@ -145,7 +148,9 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
   db.prepare("INSERT INTO renders VALUES(?,?,'espera','En cola',0)").run(org,id)
  }
  const produccion=operaciones({db,org,ses,agente:autor,salidas,encolar,cancelar:trabajo=>ejecutar('cancelar',{trabajo})})
+ const editor=operacionesEditor({ses,salidas})
  function ejecutar(op,d){
+  if(op!=='importar'&&Object.hasOwn(editor,op))return editor[op](d)
   if(Object.hasOwn(agente,op)){
    const r=agente[op](d)
    if(r.presupuesto){
@@ -171,7 +176,7 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
    case 'archivar':return ses.archivar(d.proyecto,d.archivado)
    case 'duplicar':{
     const p=ses.abrir(d.proyecto)
-    return ses.crear(('Copia de '+p.titulo).slice(0,90),p.escenas,p.contexto)
+    return ses.crear(('Copia de '+p.titulo).slice(0,90),p.escenas,p.contexto,d.proyecto)
    }
    case 'preferencias':return preferencias(ses.preferencias(preferencias(d)))
    case 'exportar-datos':return ses.exportar()
@@ -273,6 +278,15 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
    const match=ruta.match(/^\/medios\/([a-f0-9-]{36})\.(mp4|srt)$/)
    if(match&&['GET','HEAD'].includes(req.method))return archivo(req,res,match)
    if(req.method!=='POST'||!ruta.startsWith('/api/'))return res.writeHead(404).end()
+   if(ruta==='/api/importar'){
+    // El archivo viaja como flujo binario para admitir videos largos sin cargarlo en memoria.
+    if(req.headers.origin!=='http://'+local||req.headers['content-type']!=='application/octet-stream'||req.headers['x-abvideos-cliente'])
+     return res.writeHead(403).end()
+    const q=new URL(req.url,'http://'+local).searchParams
+    const r=await editor.importar(req,{proyecto:q.get('proyecto'),nombre:q.get('nombre')},maximoImportacion)
+    res.setHeader('Content-Type','application/json; charset=utf-8')
+    return res.end(JSON.stringify(r))
+   }
    if(req.headers.origin!=='http://'+local||req.headers['content-type']!=='application/json')return res.writeHead(403).end()
    let cuerpo=''
    req.setEncoding('utf8')
@@ -329,6 +343,7 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
    res.setHeader('Content-Type','application/json; charset=utf-8')
    res.end(JSON.stringify(result))
   }catch(e){
+   if(!req.complete)req.resume()
    const interno=req.url.startsWith('/api/produccion/')&&/fal\.ai|elevenlabs|apimart|proveedor|USD|modelo pausado/i.test(e.message)
    const error=!interno&&e.constructor===Error&&!e.code&&e.message.length<120?e.message:
     req.url==='/api/escuchar'?'No se pudo sintetizar la voz de Windows.':'No se pudo completar la operación. Revisa los datos.'

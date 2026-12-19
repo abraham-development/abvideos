@@ -191,6 +191,16 @@ CREATE TABLE IF NOT EXISTS solicitudes_agente (
   huella TEXT NOT NULL, resultado TEXT NOT NULL CHECK(json_valid(resultado)),
   PRIMARY KEY(org,solicitud), FOREIGN KEY(org,proyecto) REFERENCES proyectos
 ) STRICT;
+-- Recursos del Editor (ADR 018). Cada fila autoriza a un proyecto a usar un archivo
+-- inmutable, guardado por su huella. El mismo archivo puede pertenecer a varios proyectos.
+CREATE TABLE IF NOT EXISTS recursos_proyecto (
+  org TEXT NOT NULL, proyecto TEXT NOT NULL, recurso TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK(tipo IN ('video','imagen','audio','subtitulos')),
+  nombre TEXT NOT NULL, archivo TEXT NOT NULL, sha256 TEXT NOT NULL,
+  datos TEXT NOT NULL CHECK(json_valid(datos) AND length(datos)<=400000),
+  creado INTEGER NOT NULL,
+  PRIMARY KEY(org,proyecto,recurso), FOREIGN KEY(org,proyecto) REFERENCES proyectos
+) STRICT;
 CREATE VIEW IF NOT EXISTS consumo_proyecto AS
   SELECT c.org,c.proyecto, SUM(t.costo) consumido,
     SUM(CASE WHEN t.estado IN ('pendiente','enviando','conciliando') THEN t.reserva ELSE 0 END) reservado

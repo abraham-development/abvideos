@@ -66,7 +66,26 @@ export class Motor {
       const meta=uno('SELECT datos FROM contextos WHERE org=? AND proyecto=? AND revision=?',proyecto,r.revision)
       return {...r,titulo:p.titulo,idioma,escenas:JSON.parse(r.escenas),contexto:meta?JSON.parse(meta.datos):null}
     }
+    // Un montaje solo puede usar recursos de su proyecto y dentro de su duración.
+    function verificarMontaje(proyecto,contexto) {
+      const pistas = contexto?.montaje?.pistas
+      if (!Array.isArray(pistas)) return
+      const vistos = new Map()
+      for (const c of pistas.flatMap(p=>Array.isArray(p?.clips)?p.clips:[])) {
+        if (c?.recurso===undefined) continue
+        if (!vistos.has(c.recurso)) vistos.set(c.recurso,
+          uno('SELECT tipo,datos FROM recursos_proyecto WHERE org=? AND proyecto=? AND recurso=?',proyecto,c.recurso))
+        const r = vistos.get(c.recurso)
+        exigir(r,'Recurso inexistente o de otro proyecto.')
+        exigir(r.tipo==='imagen' || c.salida<=JSON.parse(r.datos).duracion,'El clip excede la duración del recurso.')
+      }
+    }
+    function recursos(proyecto) {
+      return todos(`SELECT recurso,tipo,nombre,archivo,sha256,datos,creado FROM recursos_proyecto
+        WHERE org=? AND proyecto=? ORDER BY rowid`,proyecto).map(r=>({...r,datos:JSON.parse(r.datos)}))
+    }
     function versionar(proyecto,revision,escenas,contexto) {
+      verificarMontaje(proyecto,contexto)
       guardar('INSERT INTO revisiones VALUES(?,?,?,?,?,?)',
         proyecto,revision,JSON.stringify(normalizar(escenas)),usuario,ahora())
       if(contexto) guardar('INSERT INTO contextos VALUES(?,?,?,?)',proyecto,revision,JSON.stringify(contexto))
@@ -113,10 +132,34 @@ export class Motor {
         guardar(`INSERT INTO miembros VALUES(?,?,?)
           ON CONFLICT(org,usuario) DO UPDATE SET rol=excluded.rol`,nuevo,rol)
       }),
-      crear: (titulo,escenas,contexto) => ejecutar('editar',()=>{
+      // Al duplicar, «origen» comparte sus recursos con la copia para que el montaje siga siendo válido.
+      crear: (titulo,escenas,contexto,origen) => ejecutar('editar',()=>{
         const proyecto = id()
         guardar('INSERT INTO proyectos VALUES(?,?,?,1)',proyecto,texto(titulo))
+        if (origen!==undefined) {
+          proyectoActual(origen)
+          db.prepare(`INSERT INTO recursos_proyecto SELECT org,?,recurso,tipo,nombre,archivo,sha256,datos,creado
+            FROM recursos_proyecto WHERE org=? AND proyecto=?`).run(proyecto,org,origen)
+        }
         return versionar(proyecto,1,escenas,contexto)
+      }),
+      recursos: proyecto => ejecutar('leer',()=>{
+        proyectoActual(proyecto)
+        return recursos(proyecto)
+      }),
+      // El llamador analiza el archivo. El motor aísla por proyecto y limita los metadatos.
+      registrarRecurso: (proyecto,{tipo,nombre,archivo,sha256,datos}) => ejecutar('editar',()=>{
+        proyectoActual(proyecto)
+        exigir(['video','imagen','audio','subtitulos'].includes(tipo),'Tipo de recurso inválido')
+        exigir(typeof archivo==='string' && /^(recursos|cache)\/[a-f0-9]{64}(\.[a-z0-9]{2,4})?$/.test(archivo),'Archivo de recurso inválido')
+        exigir(typeof sha256==='string' && /^[a-f0-9]{64}$/.test(sha256),'Huella inválida')
+        exigir(datos && typeof datos==='object' && (tipo!=='video'&&tipo!=='audio' || Number.isSafeInteger(datos.duracion)&&datos.duracion>0),'Datos de recurso inválidos')
+        const existente = uno('SELECT recurso FROM recursos_proyecto WHERE org=? AND proyecto=? AND archivo=?',proyecto,archivo)
+        if (existente) return recursos(proyecto).find(r=>r.recurso===existente.recurso)
+        const recurso = id()
+        guardar('INSERT INTO recursos_proyecto VALUES(?,?,?,?,?,?,?,?,?)',proyecto,recurso,tipo,texto(nombre,120),archivo,sha256,
+          JSON.stringify(datos),ahora())
+        return recursos(proyecto).find(r=>r.recurso===recurso)
       }),
       proyectos: () => ejecutar('leer',()=>todos(`SELECT p.*,
           EXISTS(SELECT 1 FROM archivados a WHERE a.org=p.org AND a.proyecto=p.proyecto) archivado,
@@ -168,7 +211,8 @@ export class Motor {
           ...p,
           archivado:!!uno('SELECT 1 FROM archivados WHERE org=? AND proyecto=?',p.proyecto),
           actual:cargar(p.proyecto),
-          agente:agente(p.proyecto).datos
+          agente:agente(p.proyecto).datos,
+          recursos:recursos(p.proyecto).map(({recurso,tipo,nombre,sha256})=>({recurso,tipo,nombre,sha256}))
         })),
         movimientos:movimientos()
       })),

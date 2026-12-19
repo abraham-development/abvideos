@@ -51,6 +51,8 @@ Se añadió el [panel de usuario «Mi cuenta»](decisions/013-panel-usuario.md) 
 
 El proyecto pasó a ser la base de la aplicación. Dentro de cada proyecto están Agente, Escenas, Guion, Personajes, Audio e Historial. El [agente director](decisions/014-agente-director.md) entrevista, propone ideas y organiza videos de hasta 60 minutos en escenas, clips y tomas con las plantillas general y bíblica. Compone prompts en inglés y valida continuidad y reglas. Escribe en las mismas revisiones que el editor manual, así que la persona puede tomar el control y volver al agente cuando quiera. El agente es simulado: no hay modelo de lenguaje real, envíos ni gasto.
 
+El 19/12/2026 el usuario aprobó empezar el [Editor de video](product/EDITOR_VIDEO.md) por la fase 1. Se implementó el [montaje por pistas y los recursos del proyecto](decisions/018-montaje-recursos.md). Se pueden importar MP4 H.264 con AAC, PNG, JPEG, WAV, MP3 y SRT, o armar el montaje desde una exportación anterior. Luego se divide, mueve, recorta y ajusta el volumen sin repetir cuadros, con vínculos y transiciones. Los originales quedan intactos y el motor rechaza recursos de otro proyecto. Aún no hay vista del Editor ni exportación del montaje (fases 2 y 3).
+
 El resto del paso 4 del [plan](PLAN_IMPLEMENTACION.md) requiere autorización, presupuesto, derechos y condiciones aprobadas. Mantener bloqueadas la implementación integral, los gastos, la nube, otros envíos y el lanzamiento hasta autorización expresa.
 
 Los riesgos principales siguen siendo deriva de identidad y voz, costo de reintentos, límites de proveedores, términos por modelo y licencias multimedia. El laboratorio no demuestra calidad de video ni rentabilidad.
