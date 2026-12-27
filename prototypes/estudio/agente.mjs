@@ -40,7 +40,7 @@ function siguienteRonda(e){
  }
  const f=e.ficha=armarFicha(e.plantilla,e.respuestas)
  e.fase='ficha'
- decir(e,'agente',`Esta es la ficha: ${f.minutos} min, es decir, ${f.segundos} s. Con clips de hasta ${f.clipMax} s son ${clips(f.clips)} de ${f.tomas} tomas cada uno. Revisa el costo estimado. Al confirmar organizaré las escenas y los clips en este proyecto. La versión actual quedará en Versiones y exportaciones del Editor.`)
+ decir(e,'agente',`Este es el resumen del plan: ${f.minutos} min, es decir, ${f.segundos} s. Con clips de hasta ${f.clipMax} s son ${clips(f.clips)} de ${f.tomas} tomas cada uno. Revisa el costo estimado. Al confirmar organizaré las escenas y los clips en este proyecto. La versión actual quedará en Versiones y exportaciones del Editor.`)
 }
 
 export const agenteSimulado={
@@ -65,9 +65,9 @@ export const agenteSimulado={
       exigir(agentes.some(a=>a.id===entrada.agente&&a.disponible),'Ese agente aún no está disponible.')
       const ficha=fichaGuiada(entrada)
       Object.assign(e,{plantilla:ficha.plantilla,agente:entrada.agente,fase:'ficha',ficha,ronda:0,respuestas:{},
-       guia:{...ficha,idea:ficha.historia,duracion:ficha.minutos,clip:ficha.clipMax,agente:entrada.agente}})
-      decir(e,'usuario',ficha.historia)
-      decir(e,'agente',`Preparé tu ficha de ${ficha.minutos} min en ${ficha.formato}. Revisa los ${ficha.clips} clips y el presupuesto antes de organizar las escenas.`)
+       guia:{...ficha,historia:undefined,idea:ficha.historia,duracion:ficha.minutos,clip:ficha.clipMax,agente:entrada.agente}})
+      decir(e,'usuario',ficha.historia.length>2800?'Guion de '+ficha.historia.length+' caracteres.':ficha.historia)
+      decir(e,'agente',`Preparé el plan de tu video de ${ficha.minutos} min en ${ficha.formato}. Revisa los ${ficha.clips} clips y el presupuesto antes de organizar las escenas.`)
       break
      }
      delete e.guia
@@ -121,19 +121,25 @@ export const agenteSimulado={
     break
    }
    case 'ficha':{
-    exigir(tipo==='confirmar','Confirma la ficha o vuelve a la entrevista.')
+    exigir(tipo==='confirmar','Confirma el plan o vuelve a la entrevista.')
     const c=proyecto.contexto
     const biblia={...bibliaVacia(),...c.biblia}
     if(e.ficha.presetEstilo){
      const f=e.ficha
-     Object.assign(biblia,{estilo:estilos[f.estilo].texto,paleta:f.paleta,narrador:f.voz==='ninguna'?'':f.perfil,exclusiones:f.evitar})
+     Object.assign(biblia,{estilo:f.estiloLibre||estilos[f.estilo].texto,paleta:f.paleta,narrador:f.voz==='ninguna'?'':f.perfil,exclusiones:f.evitar})
     }
     biblia.estilo||=estilos[e.ficha.estilo].texto
     if(e.plantilla==='biblica')biblia.narrador||='Deep, solemn male narrator, unhurried pace, grave and reverent, never theatrical.'
     const grupos=esqueleto(e.ficha)
-    cambios=aplicarEsqueleto({...c,ficha:e.ficha,biblia},grupos,escenografia,fondos)
+    const personajes=[...c.personajes]
+    for(const p of e.ficha.reparto??[]){
+     if(!personajes.some(x=>x.nombre.localeCompare(p.nombre,'es',{sensitivity:'base'})===0)){
+      personajes.push({...p,id:crypto.randomUUID(),color:'#6845ec'})
+     }
+    }
+    cambios=aplicarEsqueleto({...c,personajes,ficha:e.ficha,biblia},grupos,escenografia,fondos)
     e.fase='estructura'
-    decir(e,'usuario','Confirmo la ficha.')
+    decir(e,'usuario','Confirmo el plan.')
     decir(e,'agente',`Organicé ${grupos.length} escenas y ${clips(e.ficha.clips)} según el peso dramático. El gancho y el cierre son breves. La tensión y el clímax reúnen más clips y más tomas. Las tomas rotan tamaño, ángulo y movimiento para no repetir encuadres seguidos. Ya los ves en el storyboard. Puedes renombrar las escenas aquí o en Escenas. Luego aprueba la estructura.`)
     break
    }
@@ -142,33 +148,33 @@ export const agenteSimulado={
     e.fase='biblia'
     decir(e,'usuario','Apruebo la estructura.')
     decir(e,'agente',e.plantilla==='biblica'?
-     'Ahora la biblia de producción. Crea en Personajes una ficha solo para quienes se repiten, entre 1 y 6. Nunca crees una para Dios Padre: su presencia se muestra con luz, viento, fuego o silencio. Escribe las descripciones en inglés. Se copiarán palabra por palabra en cada prompt.':
-     'Ahora la biblia de producción: estilo, personajes (idealmente de 2 a 6), lugares (de 4 a 10) y objetos clave. Escribe las descripciones en inglés y con detalle. Se copiarán palabra por palabra en cada prompt para mantener la continuidad.')
+     'Ahora las referencias visuales. Crea en Personajes una referencia solo para quienes se repiten, entre 1 y 6. Nunca crees una para Dios Padre: su presencia se muestra con luz, viento, fuego o silencio. Escribe las descripciones en inglés. Se copiarán palabra por palabra en cada prompt.':
+     'Ahora las referencias visuales: estilo, personajes (idealmente de 2 a 6), lugares (de 4 a 10) y objetos clave. Escribe las descripciones en inglés y con detalle. Se copiarán palabra por palabra en cada prompt para mantener la continuidad.')
     break
    }
    case 'biblia':{
-    exigir(tipo==='confirmar','Confirma la biblia para continuar.')
+    exigir(tipo==='confirmar','Confirma las referencias para continuar.')
     const prod=desdeProyecto(proyecto)
     const b=prod.biblia
     exigir(e.plantilla==='biblica'?b.personajes.length>0:b.personajes.length+b.lugares.length>0,
      e.plantilla==='biblica'?'Agrega al menos un personaje recurrente.':'Agrega al menos un personaje o un lugar.')
     exigir(!validar(prod).items.some(x=>x.nivel==='error'&&!prod.escenas.some(s=>s.clips.some(c=>c.id===x.lugar))),
-     'Corrige los errores de la biblia antes de continuar.')
+     'Corrige los errores de las referencias antes de continuar.')
     e.fase='guion'
-    decir(e,'usuario','Confirmo la biblia.')
+    decir(e,'usuario','Confirmo las referencias.')
     decir(e,'agente',`Ahora el guion, clip por clip: narración, acciones de cada toma, personajes y continuidad. Hazlo aquí o en Guion y Escenas. Valido cada cambio: palabras por duración, tomas por clip, encuadres repetidos, narraciones duplicadas y que cada clip empiece donde terminó el anterior.${e.plantilla==='biblica'?' Indica la base bíblica de cada clip y no inventes versículos.':''}`)
     break
    }
    case 'guion':{
-    exigir(tipo==='confirmar','Confirma el guion para preparar la entrega.')
+    exigir(tipo==='confirmar','Confirma el guion para preparar la producción.')
     const v=validar(desdeProyecto(proyecto))
-    exigir(!v.errores,`Hay ${v.errores} errores por corregir antes de la entrega.`)
+    exigir(!v.errores,`Hay ${v.errores} errores por corregir antes de preparar la producción.`)
     e.fase='entrega'
-    decir(e,'usuario','Preparar la entrega.')
-    decir(e,'agente',`Entrega lista: ${clips(v.clips)} y ${reloj(v.duracion)} en total.${v.pendientes?` Quedan ${v.pendientes} pendientes. Puedes descargar ahora y completarlos después.`:''} Primero genera y aprueba las hojas de referencia. Luego genera cada clip con sus hojas adjuntas. La narración se graba aparte y se monta encima.`)
+    decir(e,'usuario','Preparar la producción.')
+    decir(e,'agente',`Producción lista: ${clips(v.clips)} y ${reloj(v.duracion)} en total.${v.pendientes?` Quedan ${v.pendientes} pendientes. Puedes descargar ahora y completarlos después.`:''} Primero genera y aprueba las hojas de referencia. Luego genera cada clip con sus hojas adjuntas. La narración se graba aparte y se monta encima.`)
     break
    }
-   default:throw Error('La entrega ya está lista. Vuelve al guion para seguir editando.')
+   default:throw Error('La producción ya está lista. Vuelve al guion para seguir editando.')
   }
   return {estado:e,cambios}
  }

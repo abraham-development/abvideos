@@ -1,3 +1,4 @@
+import {marcar} from './marco.js'
 import {icon} from './iconos.js'
 import {tipos,calcular,disponible} from './tarifas.js'
 
@@ -250,3 +251,4 @@ document.addEventListener('click',async e=>{
  }
 })
 enviar()
+marcar('admin')

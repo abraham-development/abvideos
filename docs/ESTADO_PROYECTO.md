@@ -1,8 +1,40 @@
-# Estado al 19 de diciembre de 2026
+# Estado al 27 de diciembre de 2026
+
+**27/12/2026 · main e1a8f9b · Administración en preview 6lsilibdwj.** Panel del propietario y migración de invitaciones, pausas y abonos publicados. Sesión del propietario verificada en Chrome. Sin invitados ni abonos reales. Alta de autenticación separada por CLI, sin registro abierto. Pruebas de invitado solo locales por decisión del propietario. Ver [ADR 029](decisions/029-piloto-aws.md).
+
+**27/12/2026 · main e1a8f9b · Aislamiento de lectura verificado en preview.** Dos cuentas sintéticas guardaron y leyeron sus proyectos por separado. Cada consulta cruzada por ID devolvió cero filas. Ambas bajas verificadas y política temporal retirada. Ver [ADR 029](decisions/029-piloto-aws.md).
+
+**27/12/2026 · main e1a8f9b · Sesión real verificada en preview.** Tras la recuperación de contraseña, se reinició Chrome con restauración de pestañas. La nueva ventana mostró Mis proyectos y la sesión guardada de la misma cuenta sin pedir credenciales. Se abrió Prueba AWS · Atardecer en Miraflores con cinco escenas, seis clips, 9:16 y un minuto. Sin editar ni duplicar el proyecto.
+
+**26/12/2026 · main e1a8f9b · Sesión persistente.** Se renovó el rol limitado y se publicó z4qqv1rwc8 (archivos de acceso versionados tras una carga incompleta de 3n8lu411xo) en preview. Los cuatro archivos públicos modificados coinciden por HTTPS con el paquete local. Pasaron tests/aws.mjs, tests/aws-preview.mjs y tests/aws-cuenta.mjs con API simulada y reinicio real de Chrome aislado. Se corrigió una carrera al mostrar el formulario durante la carga. Sin cambios en producción, sin procesos nuevos activos ni commit. Ver [ADR 029](decisions/029-piloto-aws.md).
+
+**23/12/2026 · main e1a8f9b · Acceso por invitación en [preview](https://preview-b23q--web-abraham-abvideos.amplify.app/).** La CLI local y AWS Core principal confirmaron por STS la sesión de abraham_1 con despliegue-abraham-abvideos. IAM confirmó la confianza exclusiva con MFA. IAM confirmó la eliminación definitiva de operador-abraham-abvideos. Se verificó el rol por CLI tras la eliminación. Alta inicial comprobada por CLI en preview/source-upload. Se descartó la contraseña inicial y se solicitó un OTP real. IAM eliminó la política temporal de Connect antes del límite de 15 minutos. Tras un intervalo en que la lectura siguió funcionando, la consulta directa de la rama devolvió denegación de Connect. Se confirmó el ingreso de la cuenta verificada y la lectura inicial de la biblioteca vacía. En preview se guardó una sola versión de «Prueba AWS · Atardecer en Miraflores» y se reabrió desde Mis proyectos. Coincidieron el nombre, la ficha y el contenido de las cinco escenas con seis clips de un minuto en total. Amplify Basic en us-east-1 aplicó la migración de proyectos privados en 5ppyncxkjc y publicó el acceso en 4xyarl1djb. Sin cambios en producción.
+
+**Autenticación en preparación.** Formulario de invitación, OTP, recuperación y proyectos privados con migración PostgreSQL en infra/aws/piloto. Prueba de interfaz simulada correcta. AWS rechazó UpdateApp al intentar activar el backend desde el operador. Sigue vigente el piloto con llave local.
+
+**Primer preview en Amplify Basic.** Aplicación web-abraham-abvideos en us-east-1, despliegue 2n2es05tcb confirmado por CLI y consola. Producción vacía. El piloto permite preparar y descargar un plan de escenas con un guion propio. El acceso al contenido depende de un archivo local. Faltan identidad por invitación, OTP, API remota, almacenamiento y generación. Ver [ADR 029](decisions/029-piloto-aws.md).
+
+**Registro bloqueado por etiquetado.** La CLI se renovó desde el operador y STS confirmó el rol. CreateApp devolvió AccessDeniedException para amplifygen3:TagResource sobre la aplicación. GetApp confirmó que no existe. Se preparó la corrección local. No se publicaron archivos.
+
+**Lecturas de Amplify.** Con el rol asumido desde el operador en us-east-1, desapareció la denegación de ListApps. La consola todavía muestra un error al consultar el plan. Se probó localmente la preparación de CreateApp con roles existentes. Registro pendiente.
+
+**Sesión de despliegue.** Se amplió el máximo del rol de 1 a 12 horas. IAM confirmó 12 horas en ambos campos de duración al recargar. Falta comprobar la vigencia efectiva de la próxima conexión de la CLI y de AWS Core.
+
+**AWS Core y permisos de preview.** STS verificó la CLI local 2.44.5 con el rol exclusivo. Excepción temporal de MFA hasta el 22/12/2026 a las 10:26:49 UTC. Roles y política de prueba creados en IAM. Amplify confirmó que todavía no existe la aplicación en us-east-1.
+
+**Preparación del piloto AWS ([ADR 029](decisions/029-piloto-aws.md)).** Inicio vacío optativo, separación de sesión y voz locales, inventario web, validaciones de cuenta y costos.
+
+**Reconfiguración hacia extensión visual para agentes externos ([ADR 028](decisions/028-extension-agente-externo.md)).** ABVideos pasó a operar como estudio visual, motor de producción y puente **MCP + CLI** subordinado al agente externo del usuario (**Codex** o **Claude Code**). Se retiró el chat Director IA interno de la UI principal y se reemplazó la sección Agente por un centro de conexión con tarjetas interactivas bidireccionales (`pedir_decision` / `consultar_decision`), buzón de pedidos granulares desde las cinco subsecciones (`leer_pedidos_usuario` / `resolver_pedido_usuario`), CLI local ([abvideos.mjs](../prototypes/cli/abvideos.mjs)) con `init` y `--esperar`, y skill portable ([SKILL.md](../skills/abvideos-director/SKILL.md)). Total actual: 50 herramientas MCP locales sin gasto externo.
+
+El paso 7 anterior ofrecía «Tengo un guion» y «Ayúdame a construir mi guion». La redacción con IA admite correcciones por parte, edición manual y aprobación antes de Personajes. El límite de texto del plan es de 60 000 caracteres.
+
+El [Agente y sus subsecciones](decisions/027-agente-subsecciones.md) comparten la navegación y la edición por selección. La guía tiene nueve pasos. Admite respuestas escritas junto con las opciones interactivas y pregunta por personajes después del guion. El Director requiere confirmación de uso y la propuesta se revisa antes de aplicar. Se verificó con transporte simulado.
+
+La [guía interactiva](decisions/026-formato-primero.md) filtra los estilos por formato. En vertical se ofrecen únicamente Shorts y Reels, Marketing y ventas y Estilo libre. Las cinco herramientas muestran avances del borrador durante la guía. Se confirma la duración antes de público, objetivo, voz y guion. La última pantalla es el plan. La portada inicia únicamente la guía de nueve pasos. Las entrevistas antiguas se pueden retomar desde su fase guardada.
 
 El [Director IA](decisions/025-director-ia.md) está disponible bajo demanda en el onboarding. Se validó una consulta real con una idea inventada. Los cambios de ficha requieren intervención humana.
 
-La [guía del Agente](decisions/024-agente-guiado.md) conserva la caja de chat y añade seis estilos, intervalos con ajuste exacto, sugerencias, ficha reversible y narración continua. Al continuar, la configuración se pliega y puede reabrirse desde el chat. Se mantiene la entrevista clásica.
+La [guía del Agente](decisions/024-agente-guiado.md) conservó la caja de chat e introdujo seis estilos, intervalos con ajuste exacto, sugerencias, ficha reversible y narración continua. Al continuar, la configuración se pliega y puede reabrirse desde el chat. Se mantiene la entrevista clásica.
 
 Se agregó [Vercel AI Gateway y un piloto manual de edición con fal.ai](decisions/023-gateway-piloto.md). Con autorización expresa se envió una sola vez la muestra de Belén de 5 s a 480p. El resultado conserva la escena y añade lluvia. Queda pendiente confirmar el cobro real en la cuenta. Cualquier generación adicional requiere nueva autorización.
 

@@ -1,0 +1,39 @@
+[hidden]{display:none!important}
+main{margin:4vh auto}
+#acceso{padding:clamp(20px,4vw,36px)}
+#acceso h1{margin-top:12px}
+label,#rotulo{display:block;color:#252340;font-size:15px;font-weight:600;text-align:left}
+input{margin-top:6px;font-weight:400}
+form button{width:100%}
+#recordar{display:flex;align-items:center;gap:9px;margin:14px 0;font-size:14px;font-weight:500}
+#persistir{width:18px;height:18px;margin:0;accent-color:#5637c2;flex:none}
+.enlaces,.fila{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:12px}
+.enlaces button,.fila button{border:0;font-size:14px;color:#5637c2;padding:8px 3px}
+button:disabled{opacity:.65;cursor:wait}
+#codigo{letter-spacing:.4em;font-size:20px}
+#mensaje{text-align:center;color:#4e388e;font-weight:600}
+#mensaje:not(:empty){padding:12px;background:#f3efff;border-radius:12px}
+#panel{padding:14px 24px 24px}
+#panel [hidden]{display:none!important}
+#panel .fila{align-items:center}
+#gestionar,#saldo{background:#f1eeff;border-radius:12px;color:#5133bc;padding:8px 12px;font-weight:600}
+#saldo{margin-top:16px}
+#admin{overflow-wrap:anywhere}
+#admin h2{font-size:18px;margin:20px 0 12px}
+#totales{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:24px 0}
+#totales div{padding:14px;background:#f6f5fc;border-radius:16px}
+#totales strong{font-size:24px;color:#5031bb}
+#admin .registro,#admin article form{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+#admin input{flex:1 1 160px;margin:0;min-width:0}
+#admin small{flex-basis:100%}
+#admin .nota,#movimientos,#admin small{color:#59607a;font-size:14px;line-height:1.5}
+#aviso{color:#5133bc;font-weight:600}
+#admin article{padding:12px 16px 16px;border:1px solid #e1dfef;border-radius:16px;margin-bottom:10px}
+#admin article .fila{margin:0 0 14px}
+#admin article button{padding:9px 12px;font-size:14px}
+#admin article b,#movimientos strong{color:#5133bc}
+#movimientos div{border-top:1px solid #eeeaf7;padding:10px 0}
+#movimientos strong{float:right}
+@media(max-width:520px){#panel{padding:12px}#totales div{padding:9px}#totales span{font-size:12px}#totales strong{font-size:19px}}
+#lista button{display:block;margin:10px 0;text-align:left;width:100%;overflow-wrap:anywhere}
+@media(max-width:520px){.enlaces{justify-content:center}.cinta{height:50px;transform:scale(.75) rotate(-6deg)}}

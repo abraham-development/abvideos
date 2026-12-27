@@ -1,3 +1,4 @@
+import {marcar,perfil as mostrarPerfil} from './marco.js'
 import {icon} from './iconos.js'
 
 const $=id=>document.getElementById(id)
@@ -67,6 +68,8 @@ function pintar(){
  const nombre=preferencias.nombre||'Perfil local'
  $('iniciales').textContent=iniciales(preferencias.nombre)
  $('perfil').textContent=`${nombre} · ${roles[perfil.rol]} de ${perfil.organizacion}`
+ mostrarPerfil(preferencias.nombre)
+ marcar(seccion)
  const archivados=proyectos.filter(p=>p.archivado).length
  const listos=salidas.filter(s=>s.estado==='listo')
  $('resumen').innerHTML=`<div class="metric"><b>Créditos disponibles</b><i>${icon('credito',19)}</i>

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es-419">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self' __ORIGEN__; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<title>ABVideos · Acceso al estudio</title>
+<link rel="icon" href="./logo.svg">
+<link rel="stylesheet" href="./estudio.css">
+<link rel="stylesheet" href="./cuenta.css?v=20261227">
+<header><img src="./logo.svg" alt="" width="34" height="34">ABVideos <small>Prueba privada</small></header>
+<main>
+ <section id="acceso" hidden>
+  <div class="cinta" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <h1 id="titulo">Entra a tu estudio</h1>
+  <p id="ayuda">Acceso exclusivo para cuentas invitadas.</p>
+  <form id="formulario" method="post">
+   <label>Correo electrónico<input id="correo" type="email" autocomplete="username" required maxlength="254" placeholder="nombre@correo.com"></label>
+   <label hidden id="grupoCodigo">Código de 6 dígitos<input id="codigo" autocomplete="one-time-code" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" required disabled></label>
+   <label id="grupoClave"><span id="rotulo">Contraseña</span><input id="clave" type="password" autocomplete="current-password" maxlength="128" required></label>
+   <label id="grupoRepetir" hidden>Confirma tu contraseña<input id="repetir" type="password" autocomplete="new-password" maxlength="128" required disabled></label>
+   <label id="recordar"><input id="persistir" type="checkbox" checked> Mantener mi sesión iniciada en este equipo</label>
+   <button class="accion" id="enviar" disabled>Iniciar sesión</button>
+  </form>
+  <div class="enlaces">
+   <button id="activar">Activar mi invitación</button>
+   <button id="recuperar">Olvidé mi contraseña</button>
+   <button id="reenviar" hidden>Reenviar código</button>
+   <button id="volver" hidden>Volver al inicio de sesión</button>
+  </div>
+ </section>
+ <section id="panel" hidden>
+  <div class="fila"><button id="misPlanes">Mis proyectos</button><button id="gestionar" hidden>Administración</button><button id="salir">Cerrar sesión</button></div>
+  <div id="admin" hidden>
+   <h1>Invitados y créditos</h1>
+   <p>Los créditos se conservan hasta agotarse. La generación de pago sigue desactivada.</p>
+   <div id="totales"></div>
+   <form id="alta">
+    <label for="destino">Correo del invitado</label>
+    <div class="registro"><input id="destino" type="email" required maxlength="254" autocomplete="off" placeholder="nombre@ejemplo.com"><button class="accion">Registrar invitación</button></div>
+   </form>
+   <p class="nota">Después de registrar el correo, da de alta la cuenta en AWS. El invitado podrá solicitar su código en «Activar mi invitación». Este panel no envía correos.</p>
+   <div id="aviso" role="status"></div>
+   <div class="fila"><h2>Invitados</h2><button id="actualizar">Actualizar</button></div>
+   <div id="personas"></div>
+   <h2>Últimos abonos</h2><div id="movimientos"></div>
+  </div>
+  <div id="saldo" hidden></div>
+  <div id="biblioteca">
+   <h1>Mis proyectos</h1>
+   <p id="usuario"></p>
+   <button id="nuevo" class="accion">Crear proyecto</button>
+   <div id="lista"></div>
+  </div>
+ </section>
+ <p role="status" id="mensaje" aria-live="polite">Cargando el acceso a tu estudio…</p>
+ <section id="estudio" hidden></section>
+</main>
+<script type="module" src="./cuenta.js?v=20261227b"></script>
+</html>

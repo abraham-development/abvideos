@@ -1,0 +1,20 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ListarAplicacionesEnVirginia",
+      "Effect": "Allow",
+      "Action": "amplifygen3:ListApps",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": { "aws:RequestedRegion": "us-east-1" }
+      }
+    },
+    {
+      "Sid": "ConsultarPlanActual",
+      "Effect": "Allow",
+      "Action": "user-subscriptions:GetCurrentPlanDetails",
+      "Resource": "*"
+    }
+  ]
+}

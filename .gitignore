@@ -2,6 +2,9 @@ node_modules/
 .tools/*
 !.tools/scripts/
 .env*
+.secrets/
+.aws/
+amplify.local.json
 *.log
 *.pem
 *.key

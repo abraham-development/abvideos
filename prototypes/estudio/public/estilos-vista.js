@@ -1,5 +1,7 @@
 // Ilustraciones originales. Se reproducen solo bajo pedido.
 const dibujos={
+ redes:['#321878','#ab44cf','#ff9189',`<g transform="rotate(-14 160 85)"><rect x="111" y="10" width="98" height="164" rx="18" fill="#241640"/><rect x="117" y="16" width="86" height="152" rx="13" fill="#fc8376"/><circle cx="160" cy="86" r="37" fill="#ffc550"/><path d="M117 138L145 97 165 116 203 69V154Q203 168 189 168H128Q117 168 117 154Z" fill="#8728db"/><rect x="145" y="21" width="30" height="7" rx="4" fill="#241640"/></g><g fill="#fff"><path d="M65 30l6 19 19 6-19 6-6 19-6-19-19-6 19-6Z"/><path d="M250 70l4 15 16 5-16 4-4 16-5-16-15-4 15-5Z"/></g>`],
+ producto:['#072d40','#147f84','#a2e5cf',`<circle cx="157" cy="77" r="70" fill="#b4edd2"/><ellipse cx="166" cy="146" rx="104" ry="19" fill="#408982"/><ellipse cx="156" cy="140" rx="97" ry="16" fill="#f8ead1"/><g transform="rotate(12 164 80)"><rect x="141" y="14" width="38" height="33" rx="6" fill="#11394a"/><rect x="125" y="40" width="70" height="98" rx="15" fill="#ee7946"/><path d="M133 52h7v74h-7Z" fill="#ffaf69"/><circle cx="161" cy="88" r="26" fill="#ffe5ab"/></g><path d="M76 127Q18 27 98 97Z M225 120Q303 30 266 111Z" fill="#105951"/>`],
  epico:['#552657','#ed7444','#ffdc89',`<circle cx="239" cy="82" r="61" fill="#ffe8a8"/>
  <path fill="#be533a" d="M0 80L53 61 128 96 230 79 320 68V180H0"/>
  <path fill="#722e38" d="M0 100L90 95 180 139 320 91V180H0"/>

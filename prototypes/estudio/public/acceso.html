@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es-419">
+<head>
+ <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>Acceso · ABVideos</title>
+ <link rel="icon" href="/logo.svg"><link rel="stylesheet" href="/estudio.css">
+ <link rel="stylesheet" href="/marco.css"><link rel="stylesheet" href="/acceso.css">
+ <script src="/arte.js" defer></script><script type="module" src="/acceso.js"></script>
+</head>
+<body data-pagina="acceso">
+<header>
+ <a class="marca" href="/" aria-label="ABVideos, volver al estudio"><img src="/logo.svg" alt=""><span>ABVideos</span></a>
+ <div class="right"></div>
+</header>
+<main class="acceso">
+ <section class="formularios">
+  <div class="selector" role="tablist" aria-label="Tipo de acceso">
+   <button type="button" role="tab" id="tab-entrar" aria-controls="entrar">Iniciar sesión</button>
+   <button type="button" role="tab" id="tab-crear" aria-controls="crear">Crear cuenta</button>
+  </div>
+  <form id="entrar" role="tabpanel" aria-labelledby="tab-entrar">
+   <h1>Inicia sesión</h1>
+   <label>Correo electrónico<input type="email" name="correo" autocomplete="username" required maxlength="254" placeholder="nombre@correo.com"></label>
+   <label>Contraseña<input type="password" name="clave" autocomplete="current-password" required maxlength="128"></label>
+   <label class="casilla"><input type="checkbox" name="recordar">Mantener mi sesión en este equipo</label>
+   <button class="primary" type="submit">Iniciar sesión</button>
+  </form>
+  <form id="crear" role="tabpanel" aria-labelledby="tab-crear" hidden>
+   <h1>Crea tu cuenta</h1>
+   <label>Nombre<input name="nombre" autocomplete="name" required maxlength="42" placeholder="Ana Quispe"></label>
+   <label>Correo electrónico<input type="email" name="correo" autocomplete="username" required maxlength="254" placeholder="nombre@correo.com"></label>
+   <label>Contraseña<input type="password" name="clave" autocomplete="new-password" required minlength="12" maxlength="128" aria-describedby="regla"></label>
+   <small id="regla">Usa al menos 12 caracteres.</small>
+   <label>Confirma tu contraseña<input type="password" name="repetir" autocomplete="new-password" required maxlength="128"></label>
+   <button class="primary" type="submit">Crear cuenta</button>
+  </form>
+  <p id="resultado" role="status" hidden></p>
+  <div class="aviso-local">
+   <p>Las cuentas aún no están conectadas en esta versión local. Este formulario no envía ni guarda tus datos.</p>
+   <a href="/">Continuar al estudio sin cuenta</a>
+  </div>
+ </section>
+ <section class="muestra-acceso" aria-hidden="true">
+  <canvas id="arte-principal" width="1280" height="720"></canvas>
+  <div class="tira"><canvas width="480" height="270"></canvas><canvas width="480" height="270"></canvas><canvas width="480" height="270"></canvas></div>
+  <p>De una historia a un video largo, escena por escena.</p>
+ </section>
+</main>
+</body></html>

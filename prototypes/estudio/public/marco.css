@@ -1,0 +1,128 @@
+/* Marco de la aplicación: barra superior, barra lateral y botones de acceso (ADR 030). Se carga al final. */
+:root{--tinta:#13141f;--tinta-2:#1d1f2e;--tinta-linea:#ffffff14;--tinta-texto:#b4b8cc;--top:64px;--side:72px;--ancho-menu:252px;background:#f5f5f8}
+@media(min-width:1100px){:root{--side:var(--ancho-menu)}:root.plegada{--side:72px}}
+
+/* Barra superior */
+header{position:sticky;top:0;z-index:20;height:var(--top);padding:0 20px 0 0;gap:14px;background:white}
+.marca{width:var(--side);height:calc(100% + 1px);align-self:flex-start;flex:none;justify-content:flex-start;gap:11px;padding:0 0 0 19px;border-radius:0;background:var(--tinta);color:white;
+ font-size:20px;letter-spacing:-.6px;font-weight:700;overflow:hidden;container:marca/inline-size}
+.marca:hover{color:white}
+.marca:focus-visible{outline-offset:-4px}
+.marca img{width:34px;height:34px;flex:none}
+@container marca (max-width:100px){.marca span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}}
+#alternar-lateral{width:38px;height:38px;flex:none;color:#5b5f74}
+#alternar-lateral:hover{background:#f1f1f6;color:var(--dark)}
+header .miga{border:0;padding:0;gap:9px;font-size:14px;flex:0 1 auto}
+#title{max-width:300px}
+header .right{gap:8px;flex:none}
+#saved{font-size:12.5px;padding:5px 8px;gap:6px;flex:none}
+.acciones-proyecto,.acceso-cuenta{display:flex;align-items:center;gap:8px}
+#pedir-ayuda,#conexion,#export,.acceso-cuenta .btn{min-height:38px;padding:8px 14px;font-size:13.5px}
+.acceso-cuenta{padding-left:14px;margin-left:6px;border-left:1px solid var(--line)}
+.acceso-cuenta .btn{white-space:nowrap;font-weight:600}
+.acceso-cuenta .entrar:hover{background:#f1f1f6;color:var(--dark)}
+.acceso-cuenta .registrarse{background:var(--tinta);color:white}
+.acceso-cuenta .registrarse:hover{background:#30334a;color:white}
+
+/* Barra lateral */
+.layout{grid-template-columns:var(--side) minmax(0,1fr)}
+.marco-listo .layout{transition:grid-template-columns .2s ease}
+.marco-listo .marca,.marco-listo #lateral{transition:width .2s ease}
+#lateral{position:sticky;top:var(--top);z-index:15;width:var(--side);height:calc(100dvh - var(--top));display:flex;flex-direction:column;gap:14px;
+ padding:14px 12px 12px;background:var(--tinta);color:var(--tinta-texto);overflow:hidden;container:lateral/inline-size}
+#lateral :is(a,button){display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-height:40px;padding:0 14px;border-radius:9px;
+ color:inherit;font-size:14px;font-weight:500;text-decoration:none;text-align:left;white-space:nowrap;position:relative;flex:none}
+#lateral :is(a,button):hover{background:var(--tinta-2);color:white}
+#lateral :is(a,button):focus-visible{outline:2px solid #a996ff;outline-offset:-2px}
+#lateral [aria-current]{background:#6845ec;color:white;font-weight:600}
+#lateral [aria-current]:hover{background:#7452f2}
+#lateral .etiqueta{overflow:hidden;text-overflow:ellipsis;min-width:0}
+#lateral .nuevo-nav{background:var(--tinta-2);color:white;font-weight:600;border:1px solid var(--tinta-linea)}
+#lateral .nuevo-nav:hover{background:#2a2d41}
+.grupos-nav{flex:1;min-height:0;overflow:hidden auto;scrollbar-width:thin;scrollbar-color:#3a3d52 transparent;display:flex;flex-direction:column;gap:12px}
+.grupo-nav{flex:none}
+.lista-nav,.pie-nav{display:grid;gap:2px}
+#lateral .titulo-grupo{min-height:30px;font-size:12px;font-weight:600;color:#888da6;justify-content:space-between}
+#lateral .titulo-grupo:hover{background:none;color:white}
+.titulo-grupo svg{transition:transform .15s}
+.cerrado .titulo-grupo svg{transform:rotate(-90deg)}
+[data-avance]::after{content:"";margin-left:auto;width:6px;height:6px;border-radius:50%;background:#a18cff;flex:none}
+[data-avance][aria-current]::after{background:white}
+.pie-nav{flex:none;border-top:1px solid var(--tinta-linea);padding-top:10px}
+#lateral .perfil-nav{min-height:50px;padding-left:7px;margin-top:2px}
+.avatar{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#e7dfff;color:#4a2fb0;font-size:13px;font-weight:700;flex:none}
+.perfil-nav b,.perfil-nav small{display:block;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+.perfil-nav b{font-size:13.5px;font-weight:600;color:white}
+.perfil-nav small{font-size:12px;color:inherit}
+/* Contraída a iconos. El texto sigue disponible para lectores de pantalla. */
+@container lateral (max-width:110px){
+ #lateral .etiqueta{position:absolute;clip-path:inset(50%);width:1px;height:1px}
+ #lateral .titulo-grupo{display:none}
+ .grupo-nav+.grupo-nav{border-top:1px solid var(--tinta-linea);padding-top:12px}
+ [data-avance]::after{position:absolute;right:7px;top:7px}
+}
+@container lateral (min-width:111px){.cerrado .lista-nav{display:none}}
+#velo{display:none}
+
+/* Entre 851 y 1099 px el menú se abre sobre el contenido. */
+@media(max-width:1099px){
+ .menu-abierto #lateral{width:var(--ancho-menu);box-shadow:12px 0 40px #0f102033}
+ .menu-abierto #velo{display:block;position:fixed;inset:var(--top) 0 0;background:#12131f73;z-index:14}
+}
+
+/* Lienzo de trabajo */
+main{padding-top:26px}
+#panel,#espacio .manuscrito,.metric,.box{border-radius:14px}
+.stage{border-radius:14px}
+#notice{z-index:30}#job{z-index:12}
+.indice-guion,.versiones,.biblioteca{top:calc(var(--top) + 20px);max-height:calc(100dvh - var(--top) - 40px)}
+.charla{top:calc(var(--top) + 12px)}
+.pasaje{scroll-margin:calc(var(--top) + 20px)}
+.sin-proyecto main>:not(#bienvenida),.sin-proyecto .grupo-proyecto,.sin-proyecto .acciones-proyecto,.sin-proyecto header .miga{display:none!important}
+#bienvenida:not([hidden]){padding-top:clamp(24px,12vh,130px)}
+
+@media(max-width:1380px){#pedir-ayuda span{display:none}#pedir-ayuda{padding:8px 11px}}
+@media(max-width:1240px){header .folder,header .miga>i{display:none}#title{max-width:210px}}
+@media(max-width:1020px){#saved{font-size:0;gap:0}#title{max-width:140px}.dupla button{padding-inline:10px;gap:6px}}
+@media(min-width:851px) and (max-height:860px){
+ :root{--top:58px}
+ main{padding-top:16px}
+ #lateral{gap:10px;padding-block:10px}
+ #lateral :is(a,button){min-height:36px}
+ #lateral .titulo-grupo{min-height:26px}
+ #lateral .perfil-nav{min-height:44px}
+ .grupos-nav{gap:8px}
+}
+@media(max-width:850px){
+ :root{--top:58px;--side:0px}
+ header{padding:0 12px;gap:8px}
+ #alternar-lateral{order:-1}
+ .marca{width:auto;height:auto;align-self:center;padding:0;background:none;container-type:normal}
+ .marca img{width:30px;height:30px}
+ .marca span,#pedir-ayuda span,.acciones-proyecto #conexion b{display:none}
+ header .miga{flex:1 1 0}
+ #title i{display:none}
+ #saved{display:none}
+ .acciones-proyecto{gap:5px}
+ #conexion{padding:12px;min-height:0}
+ #export{font-size:0;gap:0;padding:8px 10px;min-height:36px}
+ #pedir-ayuda{min-height:36px;padding:7px 9px}
+ .acceso-cuenta{margin:0;padding:0;border:0}
+ .acceso-cuenta .btn{min-height:36px;padding:7px 11px;font-size:13px}
+ body:not([data-pagina=acceso]) .registrarse,header .lab{display:none}
+ body:not([data-pagina=acceso]) .entrar{background:var(--tinta);color:white}
+ #lateral{position:fixed;inset:auto 0 0;width:auto;height:auto;display:none;transition:none!important}
+ [data-pagina=estudio]:not(.sin-proyecto) #lateral{display:block;padding:5px 6px calc(5px + env(safe-area-inset-bottom))}
+ :root:not(.menu-abierto) #lateral :is(.nuevo-nav,.pie-nav,.titulo-grupo,.grupo-espacio,.grupo-administracion){display:none}
+ :root:not(.menu-abierto) #lateral .lista-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
+ :root:not(.menu-abierto) #lateral [data-do]{flex-direction:column;justify-content:center;gap:4px;min-height:54px;padding:0 1px;font-size:clamp(9.5px,2.75vw,12px)}
+ :root:not(.menu-abierto) #lateral .etiqueta{max-width:100%}
+ :root:not(.menu-abierto) #lateral [data-avance]::after{position:absolute;right:7px;top:6px;margin:0}
+ .menu-abierto #lateral,.menu-abierto [data-pagina=estudio] #lateral{display:flex;inset:var(--top) auto 0 0;width:min(290px,84vw);padding:14px 12px calc(12px + env(safe-area-inset-bottom))}
+ .menu-abierto #lateral :is(a,button){min-height:44px}
+ .menu-abierto #lateral .titulo-grupo{min-height:34px}
+}
+@media(max-width:850px) and (min-width:560px){body:not([data-pagina=acceso]) .registrarse{display:inline-flex}
+ body:not([data-pagina=acceso]) .entrar{background:none;color:inherit}}
+@media(max-width:430px){header #volver{display:none}}
+@media(max-width:359px){header .marca,#pedir-ayuda{display:none}}

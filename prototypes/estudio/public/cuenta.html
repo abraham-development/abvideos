@@ -4,15 +4,15 @@
  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
  <title>Mi cuenta · ABVideos</title>
  <link rel="icon" href="/logo.svg"><link rel="stylesheet" href="/estudio.css">
- <link rel="stylesheet" href="/admin.css"><link rel="stylesheet" href="/cuenta.css"><script type="module" src="/cuenta.js"></script>
+ <link rel="stylesheet" href="/admin.css"><link rel="stylesheet" href="/cuenta.css"><link rel="stylesheet" href="/marco.css"><script type="module" src="/cuenta.js"></script>
 </head>
-<body>
+<body data-pagina="cuenta">
 <header>
- <a class="marca" href="/" aria-label="ABVideos"><img src="/logo.svg" alt="">ABVideos</a>
+ <a class="marca" href="/" aria-label="ABVideos"><img src="/logo.svg" alt=""><span>ABVideos</span></a>
  <div class="miga">Mi cuenta</div>
  <div class="right"><span class="lab">Estudio local</span><a href="/" class="btn secondary" id="volver">Volver al estudio</a></div>
 </header>
-<main>
+<div class="layout"><nav id="lateral" aria-label="Principal"></nav><main>
  <div class="line intro"><div class="perfil"><span id="iniciales" aria-hidden="true">AB</span><div><h1>Mi cuenta</h1>
  <p id="perfil">Cargando tu perfil…</p></div></div>
  <a class="btn primary" href="/?nuevo" id="crear">Nuevo proyecto</a></div>
@@ -21,7 +21,7 @@
  <div id="errorGeneral" class="error" role="alert" hidden></div>
  <section id="contenido" aria-label="Contenido de la sección"></section>
  <footer>Datos guardados solo en este equipo · Créditos simulados, sin cobros · Hora de Lima</footer>
-</main>
+</main></div>
 <dialog aria-labelledby="encabezado"></dialog>
 <div id="mensaje" role="status"></div>
 </body></html>

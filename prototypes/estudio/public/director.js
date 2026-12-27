@@ -3,15 +3,15 @@ import {presetsEstilo} from './plantillas.js'
 const ayuda={
  inicio:'Ayúdame a elegir un estilo y una historia. Hazme una pregunta para empezar.',
  entrevista:'¿Cómo respondo esta ronda?',concepto:'¿Qué concepto elegirías y por qué?',
- ficha:'¿Qué conviene ajustar antes de confirmar esta ficha?',
+ ficha:'¿Qué conviene ajustar antes de confirmar este plan?',
  estructura:'¿Cómo puedo mejorar el ritmo y el gancho de esta estructura?',
- biblia:'Propón una ficha visual para un personaje o lugar recurrente.',
+ biblia:'Propón una referencia visual para un personaje o lugar recurrente.',
  guion:'Ayúdame a resolver el primer pendiente del guion.',
  entrega:'¿Qué debo revisar antes de producir el video?'
 }
 
 export function crearDirector(raiz,d){
- let autorizado=null
+ let autorizado=null,refrescar
  function conectar(r,inicio){
   const ia=r.director
   if(!ia?.disponible&&!ia?.turno)return
@@ -19,7 +19,7 @@ export function crearDirector(raiz,d){
   const form=el('form-inicio'),selector=el('i-agente')
   const panel=document.createElement(inicio?'section':'details')
   panel.className='director-ia'
-  if(inicio)form.before(panel)
+  if(inicio)raiz.querySelector('.hilo-inicio').append(panel)
   else{
    el('interaccion').after(panel)
    panel.open=!!ia.turno
@@ -31,20 +31,23 @@ export function crearDirector(raiz,d){
    <div class="acciones-ia">
     <label class="tope-ia">Límite por proyecto <select aria-label="Límite de consultas">${[5,10,20].map(n=>`<option value="${n}">${n} consultas</option>`).join('')}</select></label>
     <small class="uso-ia"></small>
-    <button type="button" class="secondary preguntar-ia">${inicio?'Guíame paso a paso':'Consultar'}</button>
-    ${inicio?'<button type="button" class="secondary preparar-ia">Continuar a la ficha</button>':''}
+    <button type="button" class="secondary preguntar-ia">${inicio?'Pedir consejo':'Consultar'}</button>
+
    </div>
-   <label class="permiso-ia"><input type="checkbox"> Autorizo enviar mi mensaje, ajustes, resumen del proyecto y chat reciente a una IA externa. Cada consulta puede generar un cargo real. El límite queda fijo desde el primer envío.</label>`
+   <label class="permiso-ia"><input type="checkbox"> Autorizo enviar mi mensaje, ajustes, borrador, resumen del proyecto y chat reciente a una IA externa. Cada consulta puede generar un cargo real. El límite queda fijo desde el primer envío.</label>`
   const buscar=s=>panel.querySelector(s),historial=buscar('.turnos-ia'),estado=buscar('.estado-ia')
   const texto=inicio?el('i-idea'):buscar('textarea'),limite=buscar('select'),permiso=buscar('input')
-  const enviar=buscar('.preguntar-ia'),preparar=buscar('.preparar-ia')
+  const enviar=buscar('.preguntar-ia')
   permiso.checked=autorizado===proyecto
   function pintar(){
    historial.innerHTML=ia.historial.map((x,i)=>{
+    if(x.fase==='edicion'||x.fase==='redaccion')return ''
     const p=inicio&&x.propuesta
-    return `<p class="pregunta-ia">${esc(x.pregunta)}</p><div class="respuesta-ia">${esc(x.respuesta)}${p?`<div class="propuesta-ia"><strong>${esc(presetsEstilo[p.presetEstilo].nombre)} · ${p.duracion} min · ${p.formato}</strong><p>${esc(p.idea)}</p><button class="secondary" type="button" data-propuesta="${i}">Usar propuesta</button></div>`:''}</div>`
-   }).join('')||`<p>¿Por dónde empezamos? ${inicio?'Cuéntame tu idea en el chat o pulsa «Guíame paso a paso».':esc(ayuda[fase])}</p>`
+    const guion=inicio&&x.guion?`<pre>${esc(x.guion)}</pre><button type="button" class="secondary" data-borrador="${i}">Usar borrador de guion</button>`:''
+    return `<p class="pregunta-ia">${esc(x.pregunta)}</p><div class="respuesta-ia">${esc(x.respuesta)}${guion}${p?`<div class="propuesta-ia"><strong>${esc(presetsEstilo[p.presetEstilo].nombre)} · ${p.duracion} min · ${p.formato}</strong><p>${esc(p.idea)}</p><button class="secondary" type="button" data-propuesta="${i}">Usar propuesta</button></div>`:''}</div>`
+   }).join('')||`<p>¿Por dónde empezamos? ${inicio?'Pulsa «Pedir consejo» para recibir una recomendación sobre este paso.':esc(ayuda[fase])}</p>`
    historial.scrollTop=historial.scrollHeight
+   if(inicio){const hilo=panel.parentElement;if(!panel.classList.contains("en-guion"))hilo.scrollTop=hilo.scrollHeight;inicio.actualizar()}
    if(ia.limite)limite.value=ia.limite
    buscar('.tope-ia').hidden=!!ia.limite
    buscar('.uso-ia').textContent=ia.limite?`${ia.turno} de ${ia.limite} consultas utilizadas`:''
@@ -53,73 +56,94 @@ export function crearDirector(raiz,d){
     enviar.disabled?'Consultas de IA no disponibles. Puedes seguir en modo local.':'')
   }
   historial.onclick=e=>{
+   const aplicar=e.target.closest('[data-borrador]')
+   if(aplicar&&inicio){
+    if(inicio.pendiente()!=='Guion'){estado.textContent='Completa los pasos previos para usar este guion.';return}
+    if(!texto.value.trim()||confirm('¿Reemplazar el texto del chat con este borrador?'))inicio.usarGuion(ia.historial[+aplicar.dataset.borrador].guion)
+    return
+   }
    const b=e.target.closest('[data-propuesta]')
    if(!b||!inicio)return
+   if(inicio.pendiente()!=='Estilo'){estado.textContent='Para cambiar la propuesta, vuelve a la selección de estilo.';return}
    if(texto.value.trim()&&!confirm('¿Reemplazar el texto del chat y ajustar el estilo, la duración y el formato?'))return
    inicio.aplicar(ia.historial[+b.dataset.propuesta].propuesta)
-   estado.textContent='Propuesta aplicada. Revisa el texto y pulsa «Continuar a la ficha».'
+   estado.textContent='Estilo aplicado. Confirma la duración para continuar.'
   }
   let ocupado=false
-  async function preguntar(){
+  async function preguntar(escritura,mensaje,necesarias){
    if(ocupado)return
+   if(escritura){
+    const disponibles=+limite.value-ia.turno
+    if(ia.incierto||disponibles<necesarias){
+     estado.textContent=ia.incierto?'Hay una consulta pendiente de verificar.':
+      `Para terminar necesitas al menos ${necesarias} consultas y quedan ${disponibles}. ${ia.limite?'Puedes completar el texto manualmente en «Tengo un guion».':'Elige un límite mayor antes de enviar.'}`
+     estado.scrollIntoView({block:'nearest'})
+     return
+    }
+   }
    if(enviar.disabled){
-    estado.textContent='Consultas agotadas o desactivadas. Puedes continuar a la ficha sin otra consulta.'
+    estado.textContent='Consultas agotadas o desactivadas. Puedes continuar al plan sin otra consulta.'
     return
    }
    if(!permiso.checked){
     estado.textContent='Confirma el uso de IA externa antes de enviar.'
     permiso.focus()
+    permiso.scrollIntoView({block:'nearest'})
     return
    }
    autorizado=proyecto
-   const pregunta=texto.value.trim()||ayuda[fase]
+   const pregunta=mensaje||texto.value.trim()||(inicio?`Ayúdame a decidir. Mi paso actual es ${inicio.pendiente()}.`:ayuda[fase])
    ocupado=true
    estado.textContent='El director está preparando una respuesta…'
    enviar.disabled=texto.readOnly=true
-   if(preparar)preparar.disabled=selector.disabled=true
+   if(inicio)selector.disabled=true
    try{
     const resultado=await d.api('director',{proyecto,version:r.version,revision:d.proyecto().revision,
-     pregunta,ajustes:inicio?.ajustes(),confirmar:true,turno:ia.turno,limite:+limite.value})
+     pregunta,escritura,ajustes:inicio?.ajustes(),confirmar:true,turno:ia.turno,limite:+limite.value})
     if(!panel.isConnected||d.proyecto().proyecto!==proyecto)return
     Object.assign(ia,resultado,{error:resultado.error})
-    if(!ia.error&&texto.value.trim()===pregunta)texto.value=''
+    if(!ia.error&&texto.value.trim()===pregunta&&(!inicio||inicio.pendiente()!=='Guion'))texto.value=''
     pintar()
+    if(escritura&&ia.error)estado.scrollIntoView({block:'nearest'})
+    if(escritura&&!ia.error)return ia.historial.at(-1)
    }catch(e){
     estado.textContent=e.message+' No se reenviará automáticamente.'
+    estado.scrollIntoView({block:'nearest'})
     enviar.disabled=false
    }finally{
     ocupado=false
     texto.readOnly=false
-    if(preparar)preparar.disabled=selector.disabled=false
+    if(inicio)selector.disabled=false
    }
   }
+  refrescar=pintar
   permiso.onchange=()=>{if(!permiso.checked)autorizado=null}
-  enviar.onclick=preguntar
+  enviar.onclick=()=>preguntar()
   if(inicio){
+   inicio.taller.conectar(preguntar)
    const local=form.onsubmit
    const cambiar=()=>{
-    panel.hidden=selector.value!=='modelo'
+    inicio.actualizar()
     if(!panel.hidden){
      historial.scrollTop=historial.scrollHeight
-     el('clasica').disabled=true
-     if(el('clasica').checked){el('clasica').checked=false;el('clasica').onchange()}
-    }else el('clasica').disabled=false
+    }
    }
+   form.addEventListener('cambio-guia',actualizarAccion)
+   function actualizarAccion(){
+    const taller=inicio.pendiente()==='Guion'&&inicio.ajustes().modo==='idea'
+    panel.classList.toggle('en-guion',taller)
+    panel.hidden=selector.value!=='modelo'||(inicio.pendiente()==='Guion'&&!taller)
+    enviar.hidden=taller
+    historial.hidden=taller
+   }
+   actualizarAccion()
    selector.onchange=cambiar
-   if(ia.turno&&ia.disponible&&!el('clasica').checked)selector.value='modelo'
+   if(ia.historial.some(x=>x.fase!=='edicion')&&ia.disponible)selector.value='modelo'
    cambiar()
    form.onsubmit=e=>{
     if(panel.hidden)return local(e)
     e.preventDefault()
-    preguntar()
-   }
-   preparar.onclick=()=>{
-    if(!texto.value.trim()){
-     estado.textContent='Elige una propuesta o escribe la historia que quieres llevar a la ficha.'
-     texto.focus()
-     return
-    }
-    inicio.continuar()
+    if(!inicio.responder())preguntar()
    }
   }else{
    texto.onkeydown=e=>{
@@ -129,5 +153,5 @@ export function crearDirector(raiz,d){
   }
   pintar()
  }
- return {conectar,olvidar(){autorizado=null}}
+ return {conectar,actualizar(){refrescar?.()},olvidar(){autorizado=null;refrescar=null}}
 }

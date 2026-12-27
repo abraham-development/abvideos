@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="es-419">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' blob:; connect-src 'self'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<title>ABVideos · Estudio de prueba</title>
+<link rel="icon" href="./logo.svg">
+<link rel="stylesheet" href="./estudio.css">
+<header><img src="./logo.svg" alt="" width="34" height="34">ABVideos <small>Entorno de prueba</small></header>
+<main>
+ <section id="acceso">
+  <div class="cinta" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <h1>Tu estudio privado</h1>
+  <p>Selecciona el archivo de acceso de ABVideos para abrir el planificador de escenas.</p>
+  <label class="accion">Seleccionar archivo .abv<input type="file" accept=".abv" id="llave"></label>
+  <p role="status" id="estado">El archivo se lee en este dispositivo.</p>
+ </section>
+ <section id="estudio" hidden></section>
+</main>
+<script type="module" src="./acceso.js"></script>
+</html>

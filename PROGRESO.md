@@ -1,6 +1,159 @@
 # ABVideos · Traspaso de desarrollo
 
-**19/12/2026 · Fase 5 y gateway sobre 9619cef, en un commit posterior.** Codex dejó el trabajo sin confirmar. El usuario decidió confirmarlo en un solo commit tras verificarlo. Ese commit es el primero después de `9619cef`.
+**27/12/2026 · main e1a8f9b · Políticas RLS verificadas en PostgreSQL 17.4 portátil y `tests/director.mjs` actualizado a la ADR 028.** Con autorización del propietario se descargó PostgreSQL 17.4-1 portátil de EnterpriseDB en `.tools/pg/pgsql/bin` (SHA-256 del zip `80BB49E80DF0100DD52E7B3C647896F8D8CFDE760B6473E5180819C8DF4B23C4`, ignorado por Git, sin instalación global) y se ejecutó `tests/aws-politicas.mjs` en instancia desechable local. Además, en `tests/director.mjs` se retiraron las interacciones de navegador con la guía interna eliminada en [ADR 028](docs/decisions/028-extension-agente-externo.md) y se verificó el contrato completo de `/api/director` y `director.mjs` por API HTTP con transporte simulado.
+
+Pasaron `tests/aws-politicas.mjs` (con `ABVIDEOS_PG_BIN=D:\Proyectos\abvideos\.tools\pg\pgsql\bin`), `node tests/director.mjs`, `node --test tests/agente.mjs tests/credenciales.mjs tests/cuenta.mjs tests/motor.mjs tests/panel.mjs tests/secuencia.mjs tests/fal.mjs` (56/56), `tests/aws.mjs`, `tests/aws-preview.mjs`, `tests/aws-alta.mjs` (7/7), `tests/cli.mjs`, `tests/abvideos-mcp.mjs` y `git diff --check`. Omitidas: `tests/aws-aislamiento.mjs` (remota, requiere autorización) y pruebas de navegador ya aprobadas en el tramo anterior. Sin operaciones en AWS, gastos ni commit. Sin procesos nuevos activos. Cambios locales sin confirmar. Pendiente de autorización: permiso/despliegue del servicio de alta y commit en Git. Siguiente acción verificable: revisión visual de la nueva interfaz local ([ADR 030](docs/decisions/030-marco-interfaz.md)), adaptador de identidades en `infra/aws/servicio-alta.mjs` o commit en Git.
+
+## Nueva interfaz local
+
+**27/12/2026 · main e1a8f9b · Nueva interfaz local.** Barra lateral contraíble con grupos independientes, compartida por estudio, cuenta y administración. Iniciar sesión y Crear cuenta arriba a la derecha, con página /acceso que todavía no se conecta a ningún servicio de cuentas. Ver [ADR 030](docs/decisions/030-marco-interfaz.md).
+
+Pasaron interfaz-web, estudio, secciones-web, agente-web, cuenta-web, panel-web, editor-web, inicio-vacio, produccion-en-vivo, aws, aws-preview y aws-cuenta. En agente-web se actualizó el selector del menú. Sin operaciones en AWS ni commit. El piloto publicado conserva su interfaz anterior. Estudio activo en 127.0.0.1:4173. Siguiente acción, revisión visual del propietario.
+
+## Abonos y servicio de alta
+
+**27/12/2026 · main e1a8f9b · Abonos sin duplicados y servicio de alta, solo en local.** El [panel](infra/aws/piloto/invitados.js) conserva el UUID de un abono sin confirmar, consulta si llegó a registrarse y reintenta con el mismo identificador. La protección vive en la memoria de la página: tras recargar hay que revisar los últimos abonos antes de repetir. El [servicio de alta](infra/aws/servicio-alta.mjs) valida al titular y la invitación activa, evita duplicados y recupera fallos parciales. No está conectado al panel ni desplegado y le falta el adaptador de identidades de AWS.
+
+Pasaron tests/aws.mjs, aws-preview.mjs, aws-cuenta.mjs (respuesta perdida, reintento, invitado en pausa y reanudación con saldo), aws-alta.mjs, inicio-vacio.mjs, cli.mjs, abvideos-mcp.mjs, agente-web.mjs y produccion-en-vivo.mjs. tests/aws-politicas.mjs está escrita, pero **no se ejecutó** por falta de PostgreSQL. Falla tests/director.mjs: busca la guía interna que la [ADR 028](docs/decisions/028-extension-agente-externo.md) retiró de la vista Agente, y por eso tampoco llega a sus comprobaciones del servidor. No se ejecutó la suite completa.
+
+Sin operaciones en AWS, correos, gastos ni commit. Los cambios del panel no están publicados. Pendiente de autorización: un PostgreSQL portátil en .tools, el permiso de AWS para el servicio de alta y su despliegue. Siguiente acción, ejecutar tests/aws-politicas.mjs con ABVIDEOS_PG_BIN. Sin procesos nuevos activos.
+
+## Traspaso anterior
+
+**27/12/2026 · main e1a8f9b · [Traspaso a Cursor](TRASPASO_CURSOR.md).** Se documentaron el panel de preview 6lsilibdwj, el alta manual, las restricciones de permisos y las pruebas pendientes. Se revisaron Git, exclusiones de secretos, enlaces y diferencias. Sin cambios funcionales, pruebas de aplicación repetidas ni operaciones remotas durante el traspaso. Sin errores bloqueantes. No se encontraron psql ni Docker en PATH. Solo pruebas locales autorizadas para el invitado. Siguiente acción, repetir tests/aws-cuenta.mjs y ampliar los casos de pausa y abonos duplicados. Sin procesos nuevos activos. Cambios locales sin confirmar, incluidos archivos esenciales sin seguimiento.
+
+## Último despliegue
+
+**27/12/2026 · main e1a8f9b · Panel privado en preview 6lsilibdwj.** Publicados el panel y la migración de invitaciones, pausa de proyectos y abonos exclusivos del administrador. Backend READY y web 200. Se abrió Administración en Chrome del propietario con cero invitados y abonos. Registro público cerrado. El alta de identidad requiere un paso aparte por [CLI](infra/aws/alta-invitado.mjs). No se habilitó Connect ni se crearon cuentas. Sin producción ni gastos de IA. Pasaron tests/aws-cuenta.mjs (contrato SQL y API simulada en Chrome, tras corregir un espacio en la expresión de prueba), comprobaciones de sintaxis y enlaces. Sin suite completa ni prueba negativa real de abonos por decisión del propietario. No ejecutar pruebas en AWS sin nueva autorización. Siguiente paso local, probar las políticas en PostgreSQL aislado cuando esté disponible. Sin procesos nuevos activos ni commit. Ver [ADR 029](docs/decisions/029-piloto-aws.md).
+
+## Antecedentes del piloto
+
+**23/12/2026 · main e1a8f9b · Acceso por invitación en [preview](https://preview-b23q--web-abraham-abvideos.amplify.app/).** La CLI local y AWS Core principal confirmaron por STS la sesión de abraham_1 con despliegue-abraham-abvideos. IAM confirmó la confianza exclusiva con MFA. IAM confirmó la eliminación definitiva de operador-abraham-abvideos. Se verificó el rol por CLI tras la eliminación. Alta inicial comprobada por CLI en preview/source-upload. Se descartó la contraseña inicial y se solicitó un OTP real. IAM eliminó la política temporal de Connect antes del límite de 15 minutos. Tras un intervalo en que la lectura siguió funcionando, la consulta directa de la rama devolvió denegación de Connect. Se confirmó el ingreso de la cuenta verificada y la lectura inicial de la biblioteca vacía. En preview se guardó una sola versión de «Prueba AWS · Atardecer en Miraflores» y se reabrió desde Mis proyectos. Coincidieron el nombre, la ficha y el contenido de las cinco escenas con seis clips de un minuto en total. Amplify Basic en us-east-1 aplicó la migración de proyectos privados en 5ppyncxkjc y publicó el acceso en 4xyarl1djb. Sin cambios en producción.
+
+Pasaron tests/aws.mjs, tests/aws-cuenta.mjs, tests/aws-preview.mjs y registro.mjs validar. En AWS, salud y web 200, lectura anónima 401 y /.env 403. La ruta de acceso dio 504 durante las pruebas y luego 400 con cuerpo vacío, igual que ambas rutas OTP. La CLI omitió el valor publicable en backend info. [Preview](infra/aws/preview.mjs) resuelve la única clave publicable activa de la rama verificada. No repetir activar. Sin procesos nuevos activos. Cambios sin confirmar.
+
+**23/12/2026 · Primer ingreso confirmado.** Tras el primer intento fallido, el propietario completó el acceso. Se comprobó Mis proyectos en Chrome sin abrir Gmail, reenviar códigos ni recargar la pestaña. La sesión termina al recargar. La prueba real de guardado y reapertura pasó en la misma sesión. La interfaz reconstruye las escenas desde la ficha leída de AWS. No se probó una sesión nueva ni se renderizó video. Pendientes recuperación y aislamiento entre cuentas. Sin nuevas ejecuciones de pruebas locales en esta comprobación visual. Sin procesos nuevos. Cambios sin confirmar. Ver [ADR 029](docs/decisions/029-piloto-aws.md).
+
+## Antecedentes
+
+**23/12/2026 · main e1a8f9b · Permisos del backend aplicados.** IAM confirmó backend-abraham-abvideos y las cuatro políticas anteriores. No volver a solicitar estas cinco acciones. La comprobación preview.mjs devolvió sesión CLI vencida. Se verificó en IAM que el operador no tiene MFA y la excepción venció el 22/12. Falta resolver con el propietario la autenticación del operador, renovar la CLI desde el perfil indicado con el rol exclusivo y ejecutar preview.mjs antes de activar el backend según [ADR 029](docs/decisions/029-piloto-aws.md). No se alteró la confianza del rol ni se desplegó en ningún entorno. Último preview conocido 2n2es05tcb.
+
+Pasaron node tests/aws.mjs, node tests/aws-cuenta.mjs con API simulada y node tests/aws-preview.mjs. Faltan migración real, OTP de correo e aislamiento con dos cuentas en AWS. Sin correos enviados ni cuentas creadas. Sin procesos nuevos activos. Archivos sin confirmar.
+
+**21/12/2026 · main e1a8f9b · Preview publicado.** [Piloto](https://preview-b23q--web-abraham-abvideos.amplify.app/) en Amplify Basic, us-east-1. IAM confirmó cuatro políticas tras agregar etiqueta-abraham-abvideos. El operador registró la app y desplegó 2n2es05tcb solo en preview. Consola sin despliegues de producción. ListEnvironments denegado, corregido el control previo con GetEnvironment. Ver [ADR 029](docs/decisions/029-piloto-aws.md) antes de retomar. No recrear ni volver a pedir permisos ya aplicados.
+
+Pasaron tests/aws.mjs, tests/aws-preview.mjs, registro.mjs validar, previo.mjs, preview.mjs y git diff --check. Se verificaron los cinco archivos por HTTPS en ambas direcciones y se descifró el paquete localmente con la llave correcta. .env devolvió 403, llave, api/inicio y admin devolvieron 404 en la versión. Prueba local de acceso, nueve pasos, vista móvil y exportación del plan. Sin pruebas de medios, MCP ni generación real. Sin procesos locales nuevos activos. Cambios sin confirmar.
+
+Próximo paso, validar el planificador con el propietario y preparar registro por invitación con OTP y API remota aislada antes de habilitar invitados. La interfaz inicial es pública y los módulos del planificador están cifrados. Sin acceso a datos del estudio local. No desplegar producción ni generar gastos adicionales sin autorización.
+
+**21/12/2026 · main e1a8f9b · CLI renovada y alta bloqueada.** Autenticación en el perfil solicitado con el operador, STS y ListApps correctos. El registro por API con roles existentes falló por falta de amplifygen3:TagResource. GetApp confirmó que la aplicación no existe. No se subió código. Pasaron node tests/aws.mjs, node infra/aws/registro.mjs validar y git diff --check. Sin pruebas de medios ni procesos nuevos activos. Cambios sin confirmar. Pendiente aplicar con administrador la declaración de etiquetado según autorización y continuar con la CLI del operador solo en preview. Ver [ADR 029](docs/decisions/029-piloto-aws.md).
+
+**21/12/2026 · main e1a8f9b · Rol verificado tras aplicar las lecturas.** La consola permite iniciar la creación en us-east-1, pero no muestra el plan tras recargar. No se subieron archivos ni se registró la aplicación. Se probó [prepararRegistro](infra/aws/registro.mjs) sin red. Pasó node tests/aws.mjs. Sin pruebas de medios ni procesos locales activos, cambios sin confirmar. Pendiente resolver el canal de registro y confirmar Basic antes de publicar. Ver [ADR 029](docs/decisions/029-piloto-aws.md).
+
+**21/12/2026 · main e1a8f9b · Lecturas aplicadas.** IAM confirmó la creación de [lectura-consola-abraham-abvideos](infra/aws/lectura-consola-abraham-abvideos.json) en despliegue-abraham-abvideos y mostró las tres políticas. Siguiente paso en el perfil solicitado, ingresar como operador, asumir el rol y verificar ListApps en us-east-1 y el plan Basic antes del registro según [ADR 029](docs/decisions/029-piloto-aws.md). Sin cambios adicionales de IAM autorizados. Pasaron node tests/aws.mjs y git diff --check. Sin pruebas de medios ni despliegue. Sin procesos locales activos. Cambios sin confirmar.
+
+**21/12/2026 · main e1a8f9b · Registro de preview pendiente.** Se consultó el asistente de Amplify Gen 3 en us-east-1 con la sesión administrativa previa. Sin creación, carga ni publicación. Continuar en el perfil indicado únicamente con operador-abraham-abvideos y asumir despliegue-abraham-abvideos. Verificar identidad y plan Basic antes de registrar con los roles existentes y la etiqueta de [ADR 029](docs/decisions/029-piloto-aws.md). El paquete local carece de autenticación y API. Pasó node tests/aws.mjs (30 archivos). La prueba inicio-vacio falló al iniciar Chrome de pruebas en el entorno aislado. Sin procesos de prueba activos. Cambios sin confirmar.
+
+**21/12/2026 · main e1a8f9b · Duración del rol actualizada.** Tras verificar perfil de Chrome, administrador y cuenta, se amplió el máximo de `despliegue-abraham-abvideos` de 1 a 12 horas con autorización. Al recargar, IAM mostró 12 horas tanto en Maximum session duration como en Sign-in duration. Sin cambios a permisos ni a la excepción temporal de MFA. Próximo paso al retomar el despliegue con el operador, verificar identidad y vigencia efectiva de la nueva sesión de CLI. AWS Core sigue sin identidad confirmada. Evitar solicitudes repetidas de acceso. Sin despliegue ni pruebas de aplicación en este ajuste de IAM. Sin procesos locales iniciados. Cambios locales sin confirmar.
+
+## Conexión inicial
+
+**21/12/2026 · main e1a8f9b · CLI conectada.** Se verificó el operador en Chrome y se asumió el rol de ABVideos. El primer intento abrió otra ventana y se canceló. El modo remoto fue rechazado por requerir una terminal. Se completó el flujo web con retorno a localhost en el perfil indicado. La CLI guardó la autorización pero terminó sin configuración. Se vinculó el rol esperado en la configuración local ignorada y STS confirmó la identidad.
+
+**Verificación.** Pasaron node tests/aws.mjs y git diff --check. La prueba real de [previo](infra/aws/previo.mjs) devolvió 2, cuenta y rol correctos, aplicación inexistente. Sin pruebas de medios ni MCP en este cambio. Sin procesos activos, cambios sin confirmar. Siguiente paso, revalidar sesión y revisar Basic y costos antes de autorizar el registro. No publicar el paquete local. No copiar la carpeta de sesión.
+
+## Preparación de permisos
+
+**21/12/2026 · main e1a8f9b · IAM aplicado en consola.** El administrador autorizó ambos roles de ejecución y la política integrada de preview. Verificado en IAM. No crear una pila duplicada. Ver [ADR 029](docs/decisions/029-piloto-aws.md). Pasaron node tests/aws.mjs y node infra/aws/cli.mjs. El registro de la aplicación y la publicación no se ejecutaron. Sin pruebas de medios ni cambios de código. Documentación sin confirmar. Pendiente verificar la sesión de CLI con el rol, sin usar la identidad administradora.
+
+## Verificaciones anteriores
+
+**21/12/2026 · main e1a8f9b · Verificación administrativa.** La consola del perfil indicado muestra la cuenta correcta, una identidad IAM con AdministratorAccess sin límite de permisos configurado y ocho roles. De ABVideos solo existe el rol de consulta. Sin cambios remotos, pruebas de aplicación ni procesos nuevos. Documentación sin confirmar. Pendiente confirmar en el momento de aplicar los permisos mediante la consola y verificar el resultado. La excepción de MFA para asumir el rol vence el 22/12/2026 a las 10:26:49 UTC. No publicar la aplicación.
+
+**21/12/2026 · main e1a8f9b · Fase 2 parcial.** AWS CLI 2.44.5 en .tools/aws sin instalación global. [Lanzador](infra/aws/cli.mjs) y [plantilla de permisos](infra/aws/permisos.mjs) documentados en [ADR 029](docs/decisions/029-piloto-aws.md). STS confirmó el rol correcto. GetApp confirmó que falta la aplicación. El rol no puede modificar IAM.
+
+**Pruebas.** Tras bloqueo de red y error 1601 de Windows Installer se repitió con permisos de ejecución. Firma y hash comprobados. Pasaron node infra/aws/cli.mjs, node tests/aws.mjs y comprobación local de argumentos CloudFormation. Previo se detuvo por falta de credenciales locales. No se validó la plantilla en la nube ni se ejecutaron pruebas de medios o MCP. Sin procesos activos, cambios sin confirmar. Sin escrituras en AWS esta sesión.
+
+**Siguiente paso.** El usuario autorizó instalar y preparar los permisos de despliegue. Se necesita sesión administradora autorizada para revisar y aplicar la plantilla IAM, luego iniciar la CLI con el rol y verificar STS. No publicar ni registrar la app todavía. Revisar la excepción temporal de MFA antes de habilitar escrituras.
+
+## Conexión anterior
+
+**21/12/2026 · main e1a8f9b · AWS Core con rol de consulta verificado.** Tras autorización expresa se habilitaron OAuth para AWS MCP y la excepción de MFA para el operador hasta el 22/12/2026 a las 10:26:49 UTC. Verificadas ambas políticas. Añadir otra conexión dejó activa la raíz. Al reconectar la principal, STS confirmó la cuenta esperada y el rol despliegue-abraham-abvideos. La interfaz mostró otra conexión sin verificar ni revocar. No usar raíz para desplegar.
+
+**Siguiente paso.** Revalidar STS antes de operar. El rol solo consulta la aplicación prevista. Faltan CLI, revisión de Basic y costos y autorización de escrituras antes de desplegar. Tras el vencimiento se exige MFA para nuevas sesiones del rol. Sin cambios de código, pruebas locales de aplicación ni procesos iniciados. Cambios de documentación sin confirmar.
+
+## Antecedentes de configuración IAM
+
+**21/12/2026 · main e1a8f9b · Fase 2 parcial.** Autorizado IAM. AWS Core sigue como raíz. Se crearon usuario operador y rol de consulta con MFA y sufijo del proyecto. Primer CreateRole falló al no reconocer al usuario recién creado. Tras verificar GetUser se completó y se comprobaron confianza, permisos, duración, etiquetas y cero claves. Sin publicación ni llamadas de pago a IA.
+
+Se reforzó [previo.mjs](infra/aws/previo.mjs). Pasó node tests/aws.mjs, incluidos rechazos de raíz y rol o cuenta incorrectos. La comprobación local se detuvo por ausencia de AWS CLI. No se repitieron las pruebas de medios ni MCP, sin cambios en esos módulos. Sin procesos activos de esta tarea. Cambios sin confirmar.
+
+**Para continuar**, activar personalmente acceso de consola y MFA, cambiar al rol y verificar STS. La CLI local sigue ausente. Previo consulta solo la aplicación prevista. Pendientes prueba efectiva del rol, plan Basic, costos y autorización antes de habilitar escrituras de despliegue. Ver [ADR 029](docs/decisions/029-piloto-aws.md).
+
+## Preparación anterior
+
+**20/12/2026 · main e1a8f9b · [Piloto AWS](docs/decisions/029-piloto-aws.md).** Cambios sin confirmar junto al trabajo previo de Cursor. Se conserva el inicio local. Prueba aislada de estudio vacío con cero créditos, creación y reapertura. Se extrajeron sesión, voz de Windows e inventario web. Paquete local de 30 archivos, reglas de nombres, cuenta y estimación en [infra/aws](infra/aws/).
+
+**Verificación.** 54 pruebas locales aprobadas en dos tandas, detalladas en la matriz del ADR. Windows bloqueó inicialmente Chrome y MCP dentro del entorno restringido. Pasaron al repetirlas con permisos para procesos de prueba. Se repitió tests/aws.mjs con las comprobaciones de costo. Sin procesos iniciados por esta tarea en ejecución. No se ejecutó la suite completa, el render de una hora, pruebas de IA real ni pruebas remotas.
+
+**Próximo paso de la preparación local.** Continuar con la verificación de AWS descrita arriba. Mantener los cambios locales y grokbot/.
+
+## Antecedente del agente externo
+
+**20/12/2026 · Base main e1a8f9b (sin confirmar en Git).** Se implementó [ADR 028](docs/decisions/028-extension-agente-externo.md): ABVideos ahora funciona como **extensión visual y motor MCP/CLI subordinado al agente externo del usuario (Codex o Claude Code)**, con interacción bidireccional en vivo. Conservar `grokbot/`.
+
+## Estado actual
+
+- **Protocolo bidireccional (Fase 1):** tablas aditivas `decisiones_agente` y `pedidos_usuario` en [esquema.sql](prototypes/motor/esquema.sql); cuatro herramientas nuevas en [herramientas.mjs](prototypes/mcp/herramientas.mjs) y [operaciones.mjs](prototypes/estudio/operaciones.mjs) (`pedir_decision`, `consultar_decision`, `leer_pedidos_usuario`, `resolver_pedido_usuario`, llegando a 50 herramientas MCP); rutas web `/api/responder-decision`, `/api/crear-pedido-agente` y `/api/descartar-pedido-agente`; emisión SSE automática en `estado(p)`.
+- **Centro de agente externo y subsecciones (Fase 2):** [centro-agente.js](prototypes/estudio/public/centro-agente.js) reemplazó la portada del Director IA interno en [agente.js](prototypes/estudio/public/agente.js). Incluye conexión MCP en 1 clic, prompt/comando copiables, tarjetas interactivas de clic en vivo por SSE, mapa del video y bandeja de pedidos. [asistencia.js](prototypes/estudio/public/asistencia.js) envía pedidos granulares con IDs exactos al buzón del agente externo (y conserva edición manual). [app.js](prototypes/estudio/public/app.js) y [conexion.js](prototypes/estudio/public/conexion.js) muestran un banner global en subsecciones cuando el agente espera respuesta. El Director IA interno quedó desactivado por defecto en [servidor.mjs](prototypes/estudio/servidor.mjs) para `lab==='estudio'`.
+- **CLI local (Fase 3):** [prototypes/cli/abvideos.mjs](prototypes/cli/abvideos.mjs) (registrado en `bin` de [package.json](package.json)) con `proyectos`, `abrir`, `estado`, `pedidos`, `decision pedir`, `decision leer --esperar`, `tool`, `tools` e `init [carpeta]`.
+- **Skill portable (Fase 4):** [skills/abvideos-director/SKILL.md](skills/abvideos-director/SKILL.md) con el flujo paso a paso (Formato primero → Estilo según formato → Duración → Público/Objetivo/Voz → Guion → Personajes → Escenas → Audio → Editor).
+
+## Verificación y límites
+
+Pasaron: `node tests/abvideos-mcp.mjs`, `node tests/cli.mjs`, `node --test tests/agente.mjs tests/credenciales.mjs`, `node tests/agente-web.mjs`, `node tests/secciones-web.mjs` y `node tests/editor-web.mjs`. Sin llamadas a proveedores de pago ni modificaciones fuera del repositorio. Capturas revisadas en escritorio y móvil (`assets/centro-externo-*.png`).
+
+**Siguiente acción verificable.** Probar un recorrido real desde una carpeta externa inicializada con `node prototypes/cli/abvideos.mjs init <carpeta>` conectando Codex o Claude Code al estudio local, y decidir cuándo confirmar en Git los cambios acumulados sobre `e1a8f9b`.
+
+---
+
+## Antecedente (traspaso previo del 20/12/2026)
+
+**20/12/2026 · Base main e1a8f9b.** Hay cambios locales de Cursor y Codex sin confirmar, incluidos archivos nuevos. Conservar grokbot. Revisar [Estado](docs/ESTADO_PROYECTO.md), [mapa](AGENTS.md), [ADR 027](docs/decisions/027-agente-subsecciones.md) y diferencias locales.
+
+## Estado actual
+
+El [estudio local](http://127.0.0.1:4173/#agente) quedó activo con PID 24424. Se verificaron los trabajos pendientes antes del reinicio y la portada respondió 200. Si la pestaña ya estaba abierta, recargar tras guardar el trabajo. No reiniciar con consultas u operaciones en curso.
+
+El paso 7 permite pegar un guion de hasta 60 000 caracteres o construirlo con el Director IA desde una explicación libre. Hay revisión por partes, ajustes, recuperación de la versión previa y aprobación antes de Personajes. Se separan la intención, la puesta en escena y la narración. Las notas de dirección se muestran en la revisión. **Recuperación de borradores (20/12/2026):** el borrador de la guía de 9 pasos (formato, estilo, duración, público, objetivo, voz, guion/pedido, personajes y partes del taller) se guarda por proyecto en `localStorage` (`abvideos.guia.<id>`), se restaura automáticamente al recargar antes del plan y se limpia al confirmar/iniciar el plan. La disponibilidad local del Director se verificó sin consultas externas.
+
+## Verificación y límites
+
+Pasaron 13 pruebas con node --test tests/agente.mjs tests/credenciales.mjs, además de node tests/agente-web.mjs --muestras y node tests/director.mjs en Chrome. Se probaron el guion largo, el cambio entre las dos opciones, el borrador en dos partes, ajuste, recuperación y aprobación con IA simulada. No se repitieron MCP ni exportaciones. Sin errores pendientes en esas pruebas.
+
+No se usaron proveedores de pago. La autorización anterior para una prueba real ya se consumió. No hay autorización para enviar otra consulta ni para el piloto fal.ai. Mantener las credenciales fuera de Git y del navegador. La edición visual cambia indicaciones para producción, sin generar medios nuevos.
+
+**Siguiente comprobación propuesta.** Evaluar guardar aparte las notas visuales por escena y confirmar en Git los cambios locales cuando el usuario lo apruebe. La conciliación de cobros sigue pendiente antes de abrir a clientes.
+
+---
+
+## Registro de Cursor anterior a la nueva guía
+
+**19/12/2026 · Entrevista del Agente como formulario de clic (sin confirmar en Git).** Las preguntas de la entrevista ya no son un formulario de campos. Cada pregunta aparece como burbuja del agente seguida de opciones pulsables (`.chip`), con la sugerida marcada y «Otra opción» cuando aplica. Las respuestas quedan como burbujas que se pueden tocar para cambiarlas, y al completar la ronda aparece «Listo.» con el botón Continuar. Los estilos de concepto también son chips. Código: `prototypes/estudio/public/agente.js` (`entrevistaChat`, `pintarEntrevista`, `elegirOpcion`, `volverPregunta`, `enviarCampo`), `public/agente.css` (estilos de chat al final) y `tests/agente-web.mjs`.
+
+**Pruebas.** `npm.cmd run test:agente` pasó, incluidas las capturas nuevas `entrevista` y `entrevista-movil`. `node tests/director.mjs` pasó. `git diff --check` no reporta errores (solo advertencias de fin de línea CRLF). La prueba de la ruta bíblica ahora cambia la historia y la duración desde las burbujas respondidas. Las capturas se revisaron en escritorio y en móvil.
+
+**Guía de pasos (19/12/2026, tarde).** La portada muestra «Paso X de 5» con la instrucción siguiente. Se actualiza al elegir estilo, al abrir el formato, al escribir la idea y al continuar en el chat. El chat del agente muestra «Paso X de N · fase» con lo que sigue (N es 5 en la ruta con plantilla y 6 en la entrevista). Código: `public/portada.js` (`pintarSiguiente`), `public/agente.js` (`guiaPaso`, `siguientePaso`) y `public/agente.css` (clase `.siguiente`). `npm.cmd run test:agente` pasó con las nuevas comprobaciones. Capturas en `assets/guia-paso-*.png`.
+
+**Flujo minimalista secuencial (19/12/2026, tarde).** El inicio del Agente ahora divide la configuración en pasos de uno en uno: **Estilo → Formato (16:9, 9:16, Cine, Cuadrado) → Duración (chips rápidos `1`, `5`, `10`, `20`, `30`, `45 min` o minutos exactos) → Idea o guion → Producción**. Al elegir un formato pasa directo a duración, y los campos secundarios (idioma, público, voz, alcance, máximo por clip y personalización) quedan plegados bajo «Ajustes avanzados». Código: `prototypes/estudio/public/portada.js`, `public/agente.js`, `public/agente.css` y `tests/agente-web.mjs`. `npm.cmd run test:agente` y `node tests/director.mjs` pasaron.
+
+**Pendiente de autorización.** No se confirmó ningún commit de este cambio; se decide al revisarlo. `grokbot/` sigue sin rastrear y no se modificó.
+
+**Propuesta anterior.** Revisar en el navegador la entrevista con una persona real (escritorio y móvil) y decidir si la vista posterior al inicio (charla y tablero) también pasa a chat. Antes de cambiarla, preguntar.
+
+---
+
+**Antecedente (commit e1a8f9b).** **19/12/2026 · Fase 5 y gateway sobre 9619cef, en un commit posterior.** Codex dejó el trabajo sin confirmar. El usuario decidió confirmarlo en un solo commit tras verificarlo. Ese commit es el primero después de `9619cef`.
 
 **Qué quedó.**
 - **Fase 5 local del Editor** ([ADR 022](docs/decisions/022-analisis-editor.md)): detección de cortes y silencios, estimación de color, transcripción en español con voz de Windows, estéreo aproximado y comparación de variantes con aplicar, descartar o recuperar. La lluvia, la noche y el blanco y negro son simulaciones locales. El MCP tiene 46 herramientas.

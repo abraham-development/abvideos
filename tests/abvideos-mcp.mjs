@@ -111,7 +111,31 @@ async function probar(){
   assert.equal((await web('abrir',{proyecto:plan.proyecto})).escenas.length,60)
   assert.equal((await a('revisar_produccion',{proyecto:plan.proyecto})).clips,60)
   assert.ok((await b('leer_entregable',{proyecto:plan.proyecto,tipo:'prompts'})).texto.length>100)
-  console.log('Dos clientes MCP, edición, historial, aislamiento, presupuesto y recuperación correctos.')
+
+  // Interacción bidireccional con decisiones y pedidos desde la web (ADR 028).
+  const dec=await a('pedir_decision',{proyecto:plan.proyecto,revision:plan.revision,solicitud:randomUUID(),
+   paso:'formato',titulo:'¿Qué formato prefieres?',mensaje:'Elige primero la proporción.',tipo:'opciones',
+   opciones:[{id:'16:9',titulo:'Horizontal · 16:9',sugerida:true},{id:'9:16',titulo:'Vertical · 9:16'}]})
+  assert.equal(dec.estado,'pendiente')
+  assert.equal((await b('consultar_decision',{proyecto:plan.proyecto,decision:dec.decision})).decision.estado,'pendiente')
+  await web('responder-decision',{proyecto:plan.proyecto,decision:dec.decision,valor:'9:16',etiqueta:'Vertical · 9:16',nota:'Para Reels'})
+  const leida=await b('consultar_decision',{proyecto:plan.proyecto,decision:dec.decision})
+  assert.equal(leida.decision.estado,'respondida')
+  assert.equal(leida.decision.respuesta.valor,'9:16')
+  assert.equal(leida.decision.respuesta.nota,'Para Reels')
+  await assert.rejects(web('responder-decision',{proyecto:plan.proyecto,decision:dec.decision,valor:'16:9'}),/ya fue respondida/)
+
+  const ped=await web('crear-pedido-agente',{proyecto:plan.proyecto,seccion:'escenas',objetivo:{clip:'c01'},mensaje:'Cambia la luz a amanecer'})
+  const listaPed=await a('leer_pedidos_usuario',{proyecto:plan.proyecto,estado:'pendiente'})
+  assert.equal(listaPed.items.length,1)
+  assert.equal(listaPed.items[0].pedido,ped.pedido)
+  assert.equal(listaPed.items[0].mensaje,'Cambia la luz a amanecer')
+  await b('resolver_pedido_usuario',{proyecto:plan.proyecto,revision:plan.revision,solicitud:randomUUID(),pedido:ped.pedido,nota:'Actualizado en c01'})
+  assert.equal((await a('leer_pedidos_usuario',{proyecto:plan.proyecto,estado:'pendiente'})).items.length,0)
+  assert.equal((await a('leer_pedidos_usuario',{proyecto:plan.proyecto,estado:'resuelto'})).items.length,1)
+  await assert.rejects(a('leer_pedidos_usuario',{proyecto:p.proyecto}),/no compartido/)
+
+  console.log('Dos clientes MCP, edición, historial, aislamiento, presupuesto, decisiones y recuperación correctos.')
  }finally{a.cerrar();b.cerrar();server.close()}
 }
 if(import.meta.main)await probar()

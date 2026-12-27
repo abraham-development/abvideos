@@ -136,7 +136,7 @@ test('la plantilla bíblica respeta fuente, duraciones, diálogos y la regla de 
   assert.match(prompt,/SOUND: No music, no narration, no voice-over\.\nDuration: 10 seconds$/)
   assert.ok(!prompt.includes(largo),'La narración no entra en el prompt de video')
   avanzar({tipo:'confirmar'})
-  assert.throws(()=>avanzar({tipo:'confirmar'}),/Corrige los errores de la biblia/)
+  assert.throws(()=>avanzar({tipo:'confirmar'}),/Corrige los errores de las referencias/)
 })
 
 test('la portada inicia el agente con duración, idea y agente elegidos',t=>{
@@ -223,7 +223,7 @@ test('guía por estilo, ficha reversible y guion sincronizado sin perder palabra
  const {avanzar,s,proyecto}=laboratorio(t)
  const idea='La luna iluminó el valle. Un zorro levantó la mirada. Las estrellas bailaron en silencio.'
  const entrada={tipo:'iniciar',agente:'simulado',presetEstilo:'animacion2d',estilo:'acuarela',idea,modo:'guion',
-  formato:'2.39:1',duracion:1,clip:10,paleta:'Azules y rojos'}
+  reparto:[{nombre:'Zorro',descripcion:'Pelaje rojizo'}],formato:'2.39:1',duracion:1,clip:10,paleta:'Azules y rojos'}
  const antes=s.abrir(proyecto).revision
  assert.equal(avanzar(entrada).estado.fase,'ficha')
  assert.equal(s.abrir(proyecto).revision,antes)
@@ -231,6 +231,10 @@ test('guía por estilo, ficha reversible y guion sincronizado sin perder palabra
  avanzar(entrada)
  const p=avanzar({tipo:'confirmar'}).proyecto
  assert.equal(p.contexto.biblia.paleta,entrada.paleta)
+ const zorro=p.contexto.personajes.find(x=>x.nombre==='Zorro')
+ assert.ok(zorro)
+ for(const x of p.escenas)assert.equal(p.contexto.planos[x.id].personas.includes(zorro.id),x.frases.join(' ').includes('zorro'))
+ assert.throws(()=>fichaGuiada({...entrada,reparto:[...entrada.reparto,...entrada.reparto]}),/repetidos/)
  assert.equal(p.contexto.ficha.estilo,'acuarela')
  assert.equal(p.escenas.length,6)
  assert.equal(narracionContinua(desdeProyecto(p)).texto,idea)
@@ -249,4 +253,30 @@ test('los seis estilos respetan el tiempo elegido y rechazan ajustes inválidos'
  const base={presetEstilo:'documental',idea:'El mar',rangoDuracion:'30-40'}
  assert.equal(fichaGuiada(base).minutos,35)
  for(const x of [{duracion:0},{duracion:61},{idea:' '},{clip:0},{formato:'otro'},{presetEstilo:'constructor'}])assert.throws(()=>fichaGuiada({...base,...x}))
+})
+
+test('estilo libre vertical conserva la descripción en la ficha, las referencias y los clips',t=>{
+ const {avanzar,s,proyecto}=laboratorio(t)
+ const estiloLibre='Collage de papel con sombras suaves'
+ const entrada={tipo:'iniciar',agente:'simulado',presetEstilo:'libre',formato:'9:16',duracion:1,modo:'guion',idea:'Una ola avanza sobre la arena.'}
+ assert.throws(()=>fichaGuiada(entrada),/Describe el estilo/)
+ assert.throws(()=>fichaGuiada({...entrada,estiloLibre:'x'.repeat(901)}),/900/)
+ avanzar({...entrada,estiloLibre})
+ avanzar({tipo:'confirmar'})
+ const prod=desdeProyecto(s.abrir(proyecto))
+ assert.equal(prod.ficha.estiloLibre,estiloLibre)
+ assert.equal(prod.biblia.estilo,estiloLibre)
+ for(const e of prod.escenas)for(const clip of e.clips)assert.ok(componerClip(prod,e,clip,1).includes(estiloLibre))
+})
+
+test('un guion largo conserva el final al revisar y confirmar el plan',t=>{
+ const {avanzar}=laboratorio(t)
+ const idea='El cielo sobre el mar cambia de color. '.repeat(1450)+'Termina el viaje.'
+ const entrada={tipo:'iniciar',agente:'simulado',presetEstilo:'documental',duracion:60,modo:'guion',idea}
+ const plan=avanzar(entrada)
+ assert.equal(plan.estado.ficha.historia,idea)
+ assert.equal(plan.estado.guia.idea,idea)
+ const p=avanzar({tipo:'confirmar'}).proyecto
+ assert.equal(narracionContinua(desdeProyecto(p)).texto,idea)
+ assert.throws(()=>fichaGuiada({...entrada,idea:'x'.repeat(60001)}),/60000/)
 })

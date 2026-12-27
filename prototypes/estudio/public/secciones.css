@@ -61,9 +61,6 @@
 #espacio .exportaciones .separado{margin-top:26px}
 .acciones.izquierda{margin-left:0;flex-wrap:wrap;gap:8px}
 .registro a:hover{text-decoration:underline}
-@media(min-width:851px){
- .layout:has(#espacio:not([hidden]))>nav{position:sticky;top:0;height:calc(100dvh - var(--top));overflow:auto}
-}
 @media(max-width:1050px){
  .reparto,.registro{grid-template-columns:190px minmax(0,1fr)}
  .destino,.exportaciones{grid-column:2}

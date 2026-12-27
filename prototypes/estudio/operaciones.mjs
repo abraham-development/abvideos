@@ -1,3 +1,4 @@
+import {randomUUID} from 'node:crypto'
 import {exigir,huella,transaccion} from '../motor/base.mjs'
 import {comprobarHerramienta} from '../mcp/herramientas.mjs'
 import {crearContenido,editar} from './edicion.mjs'
@@ -24,6 +25,13 @@ export function operaciones({db,org,ses,agente,salidas,encolar,cancelar,editor})
   return {compartido:!!c?.acceso,pausa:c?.pausa||'',solicitado:!!c?.solicitado,limite,consumido,reservado,saldo,
    margen:Math.max(0,Math.min(saldo,(limite??0)-consumido-reservado)),simulado:true}
  }
+ const mapDecision=x=>x?{decision:x.decision,paso:x.paso,estado:x.estado,pregunta:JSON.parse(x.pregunta_json),
+  respuesta:x.respuesta_json?JSON.parse(x.respuesta_json):null,creado:x.creado,respondido:x.respondido}:null
+ const decisionActual=id=>mapDecision(uno("SELECT * FROM decisiones_agente WHERE org=? AND proyecto=? AND estado IN ('pendiente','respondida') ORDER BY creado DESC LIMIT 1",id))
+ const mapPedido=x=>({pedido:x.pedido,seccion:x.seccion,objetivo:JSON.parse(x.objetivo_json),mensaje:x.mensaje,estado:x.estado,nota:x.nota||'',creado:x.creado,resuelto:x.resuelto})
+ const listarPedidos=(id,est='pendiente')=>(est==='todos'
+  ?db.prepare('SELECT * FROM pedidos_usuario WHERE org=? AND proyecto=? ORDER BY creado DESC').all(org,id)
+  :db.prepare('SELECT * FROM pedidos_usuario WHERE org=? AND proyecto=? AND estado=? ORDER BY creado DESC').all(org,id,est)).map(mapPedido)
  function estado(p){
   const trabajos=db.prepare(`SELECT r.trabajo,c.revision,r.estado,r.fase,r.avance,
    COALESCE(e.etapa,'video') etapa,
@@ -31,7 +39,8 @@ export function operaciones({db,org,ses,agente,salidas,encolar,cancelar,editor})
    FROM renders r JOIN trabajos j USING(org,trabajo) JOIN cotizaciones c USING(org,cotizacion)
    LEFT JOIN etapas_render e USING(org,trabajo)
    WHERE r.org=? AND c.proyecto=? ORDER BY r.rowid DESC LIMIT 10`).all(org,p.proyecto)
-  return {...identidad(p),presupuesto:presupuesto(p.proyecto),trabajos}
+  return {...identidad(p),presupuesto:presupuesto(p.proyecto),trabajos,
+   decision:decisionActual(p.proyecto),pedidosPendientes:listarPedidos(p.proyecto,'pendiente').slice(0,10)}
  }
  function revisado(s,d){
   const p=s.abrir(d.proyecto)
@@ -117,6 +126,31 @@ export function operaciones({db,org,ses,agente,salidas,encolar,cancelar,editor})
    case 'estado_montaje':return {...identidad(p),trabajos:editor.ops['estado-montaje']({proyecto:id})}
    case 'resultados_tramo':return editor.ensayos.listar(d)
    case 'consultar_estado':return estado(p)
+   case 'consultar_decision':{
+    const fila=d.decision
+     ?mapDecision(uno('SELECT * FROM decisiones_agente WHERE org=? AND proyecto=? AND decision=?',id,d.decision))
+     :decisionActual(id)
+    return {...identidad(p),decision:fila}
+   }
+   case 'leer_pedidos_usuario':
+    return {...identidad(p),...pagina(listarPedidos(id,d.estado??'pendiente'),d)}
+   case 'pedir_decision':{
+    if(d.tipo==='opciones')exigir(Array.isArray(d.opciones)&&d.opciones.length>=2,'Indica al menos dos opciones.')
+    const decId=randomUUID()
+    const pregunta={titulo:d.titulo,mensaje:d.mensaje||'',tipo:d.tipo,opciones:d.opciones||[],
+     vista:d.vista||'agente',minimo:d.minimo??null,maximo:d.maximo??null}
+    escribir("UPDATE decisiones_agente SET estado='cancelada' WHERE org=? AND proyecto=? AND estado='pendiente'",id)
+    db.prepare("INSERT INTO decisiones_agente(org,proyecto,decision,paso,estado,pregunta_json,creado) VALUES(?,?,?,?,'pendiente',?,?)")
+     .run(org,id,decId,d.paso,JSON.stringify(pregunta),Date.now())
+    return {...identidad(p),decision:decId,paso:d.paso,estado:'pendiente'}
+   }
+   case 'resolver_pedido_usuario':{
+    const fila=uno('SELECT * FROM pedidos_usuario WHERE org=? AND proyecto=? AND pedido=?',id,d.pedido)
+    exigir(fila,'Pedido no encontrado en este proyecto.')
+    db.prepare("UPDATE pedidos_usuario SET estado='resuelto',nota=?,resuelto=? WHERE org=? AND proyecto=? AND pedido=?")
+     .run(d.nota||'',Date.now(),org,id,d.pedido)
+    return {...identidad(p),pedido:d.pedido,estado:'resuelto'}
+   }
    case 'consultar_presupuesto':return presupuesto(id)
    case 'consultar_entregas':return pagina(salidas().filter(t=>t.proyecto===id&&t.estado==='listo').map(t=>({
     trabajo:t.trabajo,revision:t.revision,mp4:'/medios/'+t.trabajo+'.mp4',srt:'/medios/'+t.trabajo+'.srt'})),d)
@@ -198,5 +232,45 @@ export function operaciones({db,org,ses,agente,salidas,encolar,cancelar,editor})
    return r
   })
  }
- return {llamar,editarControl,estado,control,presupuesto}
+ function responderDecision(d){
+  return transaccion(db,()=>{
+   const p=ses.abrir(d.proyecto),id=p.proyecto
+   const fila=uno("SELECT * FROM decisiones_agente WHERE org=? AND proyecto=? AND decision=? AND estado='pendiente'",id,d.decision)
+   exigir(fila,'Esta decisión ya fue respondida o reemplazada.')
+   const valor=typeof d.valor==='string'?d.valor.trim():d.valor
+   const nota=typeof d.nota==='string'?d.nota.trim().slice(0,2800):''
+   const etiqueta=typeof d.etiqueta==='string'?d.etiqueta.trim().slice(0,200):''
+   exigir((valor!==undefined&&valor!==null&&valor!=='')||nota,'Elige una opción o escribe una respuesta.')
+   if(typeof valor==='string')exigir(valor.length<=60000,'La respuesta supera el límite permitido.')
+   const resp=JSON.stringify({valor:valor??'',etiqueta,nota})
+   exigir(resp.length<=62000,'Respuesta demasiado larga.')
+   db.prepare("UPDATE decisiones_agente SET estado='respondida',respuesta_json=?,respondido=? WHERE org=? AND proyecto=? AND decision=?")
+    .run(resp,Date.now(),org,id,d.decision)
+   return estado(p)
+  })
+ }
+ function crearPedidoUsuario(d){
+  return transaccion(db,()=>{
+   const p=ses.abrir(d.proyecto),id=p.proyecto
+   const secciones=['agente','escenas','guion','personajes','audio','editor']
+   exigir(secciones.includes(d.seccion),'Sección inválida para el pedido.')
+   const mensaje=typeof d.mensaje==='string'?d.mensaje.trim():''
+   exigir(mensaje.length>=1&&mensaje.length<=2800,'Escribe qué cambio quieres pedir al agente.')
+   const objJson=JSON.stringify(d.objetivo&&typeof d.objetivo==='object'?d.objetivo:{})
+   exigir(objJson.length<=4000,'Selección demasiado grande.')
+   const pedidoId=randomUUID()
+   db.prepare("INSERT INTO pedidos_usuario(org,proyecto,pedido,seccion,objetivo_json,mensaje,estado,creado) VALUES(?,?,?,?,?,?,'pendiente',?)")
+    .run(org,id,pedidoId,d.seccion,objJson,mensaje,Date.now())
+   return {pedido:pedidoId,estado:estado(p)}
+  })
+ }
+ function descartarPedidoUsuario(d){
+  return transaccion(db,()=>{
+   const p=ses.abrir(d.proyecto),id=p.proyecto
+   db.prepare("UPDATE pedidos_usuario SET estado='descartado',resuelto=? WHERE org=? AND proyecto=? AND pedido=? AND estado='pendiente'")
+    .run(Date.now(),org,id,d.pedido)
+   return estado(p)
+  })
+ }
+ return {llamar,editarControl,estado,control,presupuesto,responderDecision,crearPedidoUsuario,descartarPedidoUsuario}
 }

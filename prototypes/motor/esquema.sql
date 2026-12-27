@@ -231,3 +231,24 @@ CREATE VIEW IF NOT EXISTS consumo_total AS
  SELECT org,proyecto,SUM(consumido) consumido,SUM(reservado) reservado FROM
  (SELECT org,proyecto,consumido,reservado FROM consumo_proyecto UNION ALL
  SELECT org,proyecto,consumido,reservado FROM uso_editor) GROUP BY org,proyecto;
+
+-- Interacción bidireccional con agentes externos (ADR 028).
+CREATE TABLE IF NOT EXISTS decisiones_agente (
+  org TEXT NOT NULL, proyecto TEXT NOT NULL, decision TEXT NOT NULL,
+  paso TEXT NOT NULL, estado TEXT NOT NULL CHECK(estado IN ('pendiente','respondida','cancelada')),
+  pregunta_json TEXT NOT NULL CHECK(json_valid(pregunta_json) AND length(pregunta_json)<=20000),
+  respuesta_json TEXT CHECK(respuesta_json IS NULL OR (json_valid(respuesta_json) AND length(respuesta_json)<=65000)),
+  creado INTEGER NOT NULL, respondido INTEGER,
+  PRIMARY KEY(org,proyecto,decision), FOREIGN KEY(org,proyecto) REFERENCES proyectos
+) STRICT;
+CREATE INDEX IF NOT EXISTS decisiones_proyecto ON decisiones_agente(org,proyecto,creado DESC);
+
+CREATE TABLE IF NOT EXISTS pedidos_usuario (
+  org TEXT NOT NULL, proyecto TEXT NOT NULL, pedido TEXT NOT NULL,
+  seccion TEXT NOT NULL CHECK(seccion IN ('agente','escenas','guion','personajes','audio','editor')),
+  objetivo_json TEXT NOT NULL CHECK(json_valid(objetivo_json) AND length(objetivo_json)<=4000),
+  mensaje TEXT NOT NULL, estado TEXT NOT NULL CHECK(estado IN ('pendiente','resuelto','descartado')),
+  nota TEXT, creado INTEGER NOT NULL, resuelto INTEGER,
+  PRIMARY KEY(org,proyecto,pedido), FOREIGN KEY(org,proyecto) REFERENCES proyectos
+) STRICT;
+CREATE INDEX IF NOT EXISTS pedidos_proyecto ON pedidos_usuario(org,proyecto,estado,creado DESC);

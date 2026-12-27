@@ -1,0 +1,32 @@
+*{box-sizing:border-box}
+body{margin:0;color:#171930;font:16px/1.5 system-ui,sans-serif;background:radial-gradient(ellipse at 50% 12%,#ebe7ff,transparent 65%),#f7f8fc;min-height:100vh}
+header{display:flex;align-items:center;gap:10px;padding:17px 4%;background:white;border-bottom:1px solid #e8e6f2;font-size:21px;font-weight:750;letter-spacing:-.7px}
+small{margin-left:auto;font-size:13px;font-weight:600;letter-spacing:0;color:#5842b4;background:#f2efff;padding:5px 12px;border-radius:25px}
+main{width:min(92%,760px);margin:clamp(36px,9vh,100px) auto;padding-bottom:40px}
+section{background:white;border:1px solid #e3e2f0;border-radius:24px;box-shadow:0 16px 50px #4234920c;padding:clamp(20px,5vw,44px)}
+#acceso{max-width:510px;margin:auto;text-align:center}
+.cinta{display:flex;gap:5px;justify-content:center;align-items:center;height:70px;transform:rotate(-6deg)}
+i{background:linear-gradient(138deg,#f3b88d,#dd748b 44%,#613b9c);width:42px;height:45px;border-radius:7px}
+i:nth-child(2n){background:linear-gradient(32deg,#17245e,#785cd6,#8cdedd);height:55px}
+i:nth-child(3){background:linear-gradient(130deg,#a287ff,#502bde);height:65px;width:86px;display:grid;place-items:center}
+i:nth-child(3):after{content:"";border-left:17px solid white;border-block:11px solid transparent}
+h1{font-size:clamp(24px,4vw,32px);line-height:1.18;letter-spacing:-1px;margin:22px 0 12px}
+p{color:#575e77;margin:10px 0 24px}
+#estado{font-size:14px;margin:16px 0 0}
+button,.accion,input,textarea{font:inherit;padding:12px 16px;border-radius:12px;border:1px solid #dcddee;color:inherit;background:white}
+button,.accion{cursor:pointer;font-weight:600}
+button:hover{border-color:#6443ed;color:#5331ce}
+.accion,.accion:hover{position:relative;display:inline-block;background:#6141e8;color:white;border-color:transparent}
+.accion:hover{background:#4d30c4}
+.accion input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+:focus-visible,.accion:focus-within{outline:3px solid #986eff;outline-offset:3px}
+textarea,input{width:100%;margin-bottom:15px}
+textarea{min-height:160px;resize:vertical}
+progress{width:100%;height:8px;accent-color:#6340ef}
+.opciones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px}
+.opciones button{text-align:left}
+span{display:block;color:#626982;font-size:14px;font-weight:400}
+footer{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+details{padding:12px 0;border-top:1px solid #e5e5f5}
+summary{cursor:pointer;font-weight:600}
+article{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0}

@@ -2,7 +2,11 @@
   "name": "abvideos-laboratorio",
   "private": true,
   "type": "module",
+  "bin": {
+    "abvideos": "./prototypes/cli/abvideos.mjs"
+  },
   "scripts": {
+    "test:cli": "node tests/cli.mjs",
     "test:analisis": "node tests/editor-analisis.mjs",
     "start": "node prototypes/estudio/servidor.mjs",
     "fal:verificar": "node prototypes/estudio/fal.mjs",

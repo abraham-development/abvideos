@@ -1,13 +1,13 @@
-import {presetsEstilo,plantillas,encuadres,cortes,estilos} from './plantillas.js'
-import {crearDirector} from './director.js'
-import {progreso,portada,conectarPortada} from './portada.js'
+import {vocesGuia,presetsEstilo,plantillas,encuadres,cortes,estilos} from './plantillas.js'
+import {progreso} from './portada.js'
+import {renderCentroAgente} from './centro-agente.js'
 import {separar} from './modelo.js'
-import {esqueleto,narracionContinua,desdeProyecto,validar,lineaTiempo,componerClip,componerHoja,textoPrompts,textoNarracion,
- textoHojas,reloj,codigo,palabras,tomasPermitidas,nombreVoz} from './produccion.js'
+import {repartirGuion,esqueleto,narracionContinua,desdeProyecto,validar,lineaTiempo,componerClip,componerHoja,textoPrompts,textoNarracion,
+ textoHojas,reloj,codigo,palabras,tomasPermitidas,nombreVoz,preguntas} from './produccion.js'
 
 // Sección Agente del proyecto y editores de dirección compartidos con el trabajo manual (ADR 014).
-const pasos={entrevista:'Entrevista',ficha:'Ficha',estructura:'Estructura',biblia:'Biblia',guion:'Guion',entrega:'Entrega'}
-const pestanas={ficha:'Ficha',estructura:'Estructura',biblia:'Biblia',revision:'Revisión',entrega:'Entrega'}
+const pasos={entrevista:'Entrevista',ficha:'Resumen del plan',estructura:'Estructura',biblia:'Referencias',guion:'Guion',entrega:'Producción'}
+const pestanas={ficha:'Resumen del plan',estructura:'Estructura',biblia:'Referencias',revision:'Revisión',entrega:'Producción'}
 const niveles={error:'Errores',aviso:'Avisos',pendiente:'Pendientes'}
 const numero=n=>n.toLocaleString('es-419')
 const paso=f=>f==='concepto'?'entrevista':f
@@ -16,14 +16,16 @@ export function iniciarAgente(d){
  const {el,esc,opcion,icon}=d
  const boton=(...a)=>d.boton(...a).replace('<button ','<button type="button" ')
  const raiz=el('agente')
- let r=null,cargado=null,pestana=null,filtro='error',ocupado=false
- const director=crearDirector(raiz,d)
- let borradorInicio=null
+ let r=null,cargado=null,pestana=null,filtro='error',ocupado=false,estadoProd=null,ultimoEstadoClave=''
 
  const prod=()=>desdeProyecto(d.proyecto())
  async function cargar(){
-  r=await d.api('agente',{proyecto:d.proyecto().proyecto})
-  cargado=d.proyecto().proyecto
+  const proyecto=d.proyecto().proyecto
+  const [datos,est]=await Promise.all([d.api('agente',{proyecto}),d.api('estado-produccion',{proyecto}).catch(()=>null)])
+  if(proyecto!==d.proyecto().proyecto)return
+  r=datos
+  if(est)estadoProd=est
+  cargado=proyecto
  }
  async function mostrar(){
   if(cargado!==d.proyecto().proyecto)await cargar()
@@ -41,7 +43,7 @@ export function iniciarAgente(d){
    const p=d.proyecto()
    const nuevo=await d.api('agente-avanzar',{proyecto:p.proyecto,version:r.version,revision:p.revision,entrada})
    if(d.proyecto().proyecto!==p.proyecto)return
-   if(entrada.tipo==='iniciar')borradorInicio=entrada
+   if(entrada.tipo==='iniciar')try{localStorage.removeItem('abvideos.guia.'+p.proyecto)}catch{}
    const cambio=nuevo.proyecto.revision!==p.revision
    r=nuevo
    pestana=pestanaPorFase()
@@ -55,25 +57,30 @@ export function iniciarAgente(d){
   }finally{ocupado=false;if(boton)boton.disabled=false}
  }
 
- // ── Conversación ─────────────────────────────────────
+ // ── Centro de agente externo y conversación heredada ───
+ function claveCentro(est){
+  const p=d.proyecto()
+  return JSON.stringify([p.proyecto,p.revision,est?.presupuesto,est?.trabajos,est?.decision,est?.pedidosPendientes])
+ }
  function pintar(){
   if(!r)return
   const e=r.estado
   if(e.fase==='inicio'){
-   if(!el('form-inicio')){
-    raiz.innerHTML=portada(r.agentes,d,r.opcionesVideo)
-    const inicio=conectarPortada(raiz,d,avanzar,e.guia??borradorInicio)
-    director.conectar(r,inicio)
-   }
+   ultimoEstadoClave=claveCentro(estadoProd)
+   renderCentroAgente(raiz,{proyecto:d.proyecto,estado:estadoProd,esc,icon,api:d.api,notificar:d.notificar,
+    refrescarEstado(nuevo){estadoProd=nuevo;ultimoEstadoClave=claveCentro(nuevo);pintar();d.onEstadoExterno?.(nuevo)}})
+   d.marcarAvance()
    return
   }
+  d.marcarAvance()
   pestana??=pestanaPorFase()
   const actual=Object.keys(pasos).indexOf(paso(e.fase))
   raiz.innerHTML=`<div class="agente">
   <section class="charla" aria-label="Conversación con el agente">
-   <div class="cabeza"><h2>${icon('magia',19)}Agente director</h2><span class="lab">${esc(r.director?.turno?'Director IA':r.agente)}</span></div>
-   ${e.ficha?.presetEstilo?progreso(({ficha:2,estructura:3,biblia:3})[e.fase]??4):`<ol class="pasos">${Object.entries(pasos).map(([k,v],i)=>`<li class="${i<actual?'hecho':i===actual?'actual':''}" ${i===actual?'aria-current="step"':''}>${v}</li>`).join('')}</ol>`}
+   <div class="cabeza"><h2>${icon('magia',19)}Agente director</h2><span class="lab">${esc(r.agente)}</span></div>
+   ${e.ficha?.presetEstilo?(e.fase==='ficha'?progreso(8):''):`<ol class="pasos">${Object.entries(pasos).map(([k,v],i)=>`<li class="${i<actual?'hecho':i===actual?'actual':''}" ${i===actual?'aria-current="step"':''}>${v}</li>`).join('')}</ol>`}
    <ol class="mensajes" role="log" aria-live="polite" aria-label="Mensajes">${e.mensajes.map(m=>`<li class="${m.rol}"><span class="visually-hidden">${m.rol==='agente'?'Agente':'Tú'}: </span>${esc(m.texto)}</li>`).join('')}</ol>
+   ${guiaPaso(e)}
    <form id="interaccion" novalidate>${interaccion(e)}</form>
    <div class="error" id="error-agente" role="alert" hidden></div>
   </section>
@@ -83,62 +90,120 @@ export function iniciarAgente(d){
   </section></div>`
   const lista=raiz.querySelector('.mensajes')
   lista.scrollTop=lista.scrollHeight
-  director.conectar(r)
-  condicionar()
+ }
+ // Guía visible: indica en qué paso va la persona y qué hacer después, sin depender de leer toda la conversación.
+ const siguientePaso={
+  entrevista:'Responde tocando una opción o escribiendo en el campo. Cuando la ronda esté completa, pulsa Continuar.',
+  concepto:'Elige el concepto que más te guste. Con él, el agente arma el plan completo.',
+  ficha:'Revisa el resumen del plan. Si algo no te convence, pulsa Cambiar respuestas. Si está bien, pulsa Confirmar plan y continuar.',
+  estructura:'Revisa las escenas y los clips en la pestaña Estructura. Cuando estén bien, pulsa Aprobar estructura.',
+  biblia:'Revisa personajes, lugares y estilo. Cuando estén listos, pulsa Confirmar referencias.',
+  guion:'Revisa los errores y pendientes en la pestaña Revisión. Cuando no queden errores, pulsa Preparar producción.',
+  entrega:'Tu video está listo para producirse. Usa la pestaña Producción para generarlo o descargarlo.'
+ }
+ function guiaPaso(e){
+  const plantilla=e.ficha?.presetEstilo
+  const nombres=Object.values(pasos)
+  const i=Object.keys(pasos).indexOf(paso(e.fase))
+  let indicacion=siguientePaso[e.fase]??''
+  if(e.fase==='biblia'){
+   const b=prod().biblia
+   if(!b.personajes.length&&(e.plantilla==='biblica'||!b.lugares.length))indicacion=e.plantilla==='biblica'?'Falta un personaje recurrente. Abre Personajes y describe su apariencia para mantenerla entre clips.':'Agrega un personaje o un lugar para mantener la continuidad entre escenas.'
+  }
+  if(['guion','entrega'].includes(e.fase)){
+   const v=validar(prod()),falta=v.items.find(x=>x.nivel==='error')??v.items.find(x=>x.nivel==='pendiente')
+   if(falta)indicacion=`Revisa ${falta.lugar||'el guion'}. ${falta.mensaje} Consulta Revisión para ver el resto.`
+  }
+  return `<p class="siguiente" aria-live="polite"><strong>${plantilla?esc(pasos[e.fase]):`Paso ${i+1} de ${nombres.length} · ${esc(nombres[i])}`}</strong>${esc(indicacion)}</p>`
  }
  function interaccion(e){
   const volver=(fase,texto)=>`<button type="button" class="secondary" data-agente="volver" data-fase="${fase}">${texto}</button>`
   const reiniciar=e.fase==='inicio'?'':`<button type="button" class="link" data-agente="volver" data-fase="inicio">Empezar con otra plantilla</button>`
-  if(e.fase==='entrevista')return plantillas[e.plantilla].rondas[e.ronda].map(q=>campo(q,e.respuestas[q.id])).join('')+
-   `<div class="acciones">${e.ronda?volver('entrevista','Volver a la ronda 1'):reiniciar}<button class="primary" type="submit">${icon('check',17)}Continuar</button></div>`
-  if(e.fase==='concepto')return `<fieldset><legend>Conceptos sugeridos</legend>${plantillas.general.conceptos.map((c,i)=>`<label class="opcion amplia"><input type="radio" name="concepto" value="${c.id}" ${i?'':'checked'}><span><strong>${esc(c.nombre)}</strong><small>${esc(c.detalle)}</small></span></label>`).join('')}</fieldset>
-   <div class="acciones">${volver('entrevista','Volver')}<button class="primary" type="submit">${icon('check',17)}Elegir concepto</button></div>`
+  if(e.fase==='entrevista')return entrevistaChat(e,reiniciar,volver)
+  if(e.fase==='concepto')return `<div class="pregunta-chat"><p class="burbuja-agente">Elige el concepto que más te guste. Con uno de estos el agente arma el plan completo.</p>
+   <div class="chips" role="group" aria-label="Conceptos sugeridos">${plantillas.general.conceptos.map(c=>`<button type="button" class="chip" data-concepto="${esc(c.id)}"><strong>${esc(c.nombre)}</strong><small>${esc(c.detalle)}</small></button>`).join('')}</div></div>
+   <div class="acciones">${volver('entrevista','Volver')}</div>`
   const n=d.proyecto().escenas.length
   if(e.fase==='ficha')return `<p class="nota">${n>1||d.proyecto().escenas[0].frases.length?`Al confirmar, los ${n} clips actuales se reemplazan por la estructura nueva. La versión actual queda en Versiones y exportaciones del Editor.`:'Al confirmar, el agente crea las escenas y los clips en tu storyboard.'}</p>
-   <div class="acciones">${volver(e.ficha?.presetEstilo?'inicio':'entrevista','Cambiar respuestas')}<button type="button" class="primary" data-agente="confirmar">${icon('check',17)}Confirmar y organizar</button></div>`
-  if(e.fase==='estructura')return `<div class="acciones">${volver('ficha','Volver a la ficha')}<button type="button" class="primary" data-agente="confirmar">${icon('check',17)}Aprobar estructura</button></div>`
-  if(e.fase==='biblia')return `<p class="nota">Edita personajes en Personajes y los lugares, objetos y estilo en la pestaña Biblia.</p>
-   <div class="acciones">${boton('personajes','Abrir Personajes','secondary','personajes')}<button type="button" class="primary" data-agente="confirmar">${icon('check',17)}Confirmar biblia</button></div>`
+   <div class="acciones">${volver(e.ficha?.presetEstilo?'inicio':'entrevista','Cambiar respuestas')}<button type="button" class="primary" data-agente="confirmar">${icon('check',17)}Confirmar plan y continuar</button></div>`
+  if(e.fase==='estructura')return `<div class="acciones">${volver('ficha','Volver al resumen del plan')}<button type="button" class="primary" data-agente="confirmar">${icon('check',17)}Aprobar estructura</button></div>`
+  if(e.fase==='biblia')return `<p class="nota">Edita personajes en Personajes y los lugares, objetos y estilo en la pestaña Referencias.</p>
+   <div class="acciones">${boton('personajes','Abrir Personajes','secondary','personajes')}<button type="button" class="primary" data-agente="confirmar">${icon('check',17)}Confirmar referencias</button></div>`
   if(e.fase==='guion'){
    const v=validar(prod())
    return `<p class="nota">${v.errores} errores · ${v.avisos} avisos · ${v.pendientes} pendientes</p>
-   <div class="acciones">${volver('biblia','Volver a la biblia')}<button type="button" class="primary" data-agente="confirmar">${icon('check',17)}Preparar entrega</button></div>`
+   <div class="acciones">${volver('biblia','Volver a referencias')}<button type="button" class="primary" data-agente="confirmar">${icon('check',17)}Preparar producción</button></div>`
   }
   return `<div class="acciones">${volver('guion','Volver al guion')}${reiniciar}</div>`
  }
- function campo(q,valor){
-  const si=q.si?` data-si='${esc(JSON.stringify(q.si))}'`:''
+ // ── Entrevista como conversación: el agente pregunta y la persona responde con un clic o un campo corto ──
+ let asistente=null
+ const respondida=q=>q.id in asistente.datos
+ function asistenteDe(e){
+  const clave=e.plantilla+':'+e.ronda
+  if(asistente?.clave!==clave){
+   const datos={}
+   for(const q of plantillas[e.plantilla].rondas[e.ronda])if(e.respuestas[q.id]!==undefined)datos[q.id]=e.respuestas[q.id]
+   asistente={clave,datos,otroEn:null}
+  }
+  return asistente
+ }
+ function etiqueta(q,v){
+  if(v&&typeof v==='object')return v.otro
+  if(q.tipo==='opcion')return q.opciones.find(o=>o.id===v)?.nombre??String(v)
+  if(v===''||v===undefined)return 'Omitida'
+  return String(v).length>120?String(v).slice(0,117)+'…':String(v)
+ }
+ function entrevistaChat(e,reiniciar,volver){
+  const a=asistenteDe(e),vis=preguntas(e.plantilla,e.ronda,a.datos)
+  const pendiente=vis.find(q=>!respondida(q)),hechas=vis.filter(respondida)
+  const burbuja=t=>`<p class="burbuja-agente">${esc(t)}</p>`
+  const historial=hechas.map((q,i)=>`${burbuja(q.texto)}<button type="button" class="respondido" data-volver-q="${i}" aria-label="Cambiar la respuesta a: ${esc(q.texto)}">${esc(etiqueta(q,a.datos[q.id]))}</button>`).join('')
+  const actual=pendiente?burbuja(pendiente.texto)+campoPregunta(pendiente):burbuja('Listo. Revisa tus respuestas. Toca una para cambiarla o continúa.')
+  const pie=`<div class="acciones">${e.ronda?volver('entrevista','Volver a la ronda 1'):reiniciar}${pendiente?'':`<button class="primary" type="submit">${icon('check',17)}Continuar</button>`}</div>`
+  return `<div class="entrevista-chat">${historial}${actual}</div>${pie}`
+ }
+ function campoPregunta(q){
   if(q.tipo==='opcion'){
-   const otro=valor&&typeof valor==='object'
-   const marcado=otro?'otro':valor??q.defecto
-   return `<fieldset${si}><legend>${esc(q.texto)}</legend><div class="opciones">${q.opciones.map(o=>`<label class="opcion"><input type="radio" name="${q.id}" value="${o.id}" ${o.id===marcado?'checked':''}><span>${esc(o.nombre)}${o.detalle?`<small>${esc(o.detalle)}</small>`:''}</span></label>`).join('')}
-   ${q.otro?`<label class="opcion"><input type="radio" name="${q.id}" value="otro" ${otro?'checked':''}><span>Otro</span></label>`:''}</div>
-   ${q.otro&&q.max?`<textarea class="otro" name="${q.id}-otro" maxlength="${q.max}" aria-label="Tu historia" rows="4">${otro?esc(valor.otro):""}</textarea>`:q.otro?`<input class="otro" name="${q.id}-otro" maxlength="160" placeholder="Escribe tu opción" aria-label="${esc(q.texto)}: otra opción" value="${otro?esc(valor.otro):''}">`:''}</fieldset>`
+   if(asistente.otroEn===q.id)return `<label class="campo-chat"><span class="visually-hidden">${esc(q.texto)}: otra opción</span><input name="${q.id}" maxlength="${q.max??160}" placeholder="Escribe tu opción" required></label>
+    <div class="acciones"><button class="primary" type="submit">${icon('check',17)}Enviar</button></div>`
+   const otro=q.otro?`<button type="button" class="chip" data-elegir-q="${q.id}" data-valor="otro"><strong>Otra opción</strong><small>La escribo yo</small></button>`:''
+   return `<div class="chips" role="group" aria-label="${esc(q.texto)}">${q.opciones.map(o=>`<button type="button" class="chip${o.id===q.defecto?' sugerida':''}" data-elegir-q="${q.id}" data-valor="${esc(o.id)}"><strong>${esc(o.nombre)}</strong>${o.detalle?`<small>${esc(o.detalle)}</small>`:''}${o.id===q.defecto?'<em>Sugerida</em>':''}</button>`).join('')}${otro}</div>`
   }
-  if(q.tipo==='numero')return `<label${si}>${esc(q.texto)}<input type="number" name="${q.id}" min="${q.min}" max="${q.max}" step="1" value="${valor??q.defecto}">${q.ayuda?`<small>${esc(q.ayuda)}</small>`:''}</label>`
-  return `<label${si}>${esc(q.texto)}<textarea name="${q.id}" rows="${q.max>600?5:2}" maxlength="${q.max}">${esc(valor??'')}</textarea></label>`
+  if(q.tipo==='numero')return `<label class="campo-chat"><span class="visually-hidden">${esc(q.texto)}</span><input type="number" name="${q.id}" min="${q.min}" max="${q.max}" step="1" value="${q.defecto}" required>${q.ayuda?`<small>${esc(q.ayuda)}</small>`:''}</label>
+   <div class="acciones"><button class="primary" type="submit">${icon('check',17)}Enviar</button></div>`
+  const omitir=q.opcional?`<button type="button" class="secondary" data-omitir-q="${q.id}">Omitir</button>`:''
+  return `<label class="campo-chat"><span class="visually-hidden">${esc(q.texto)}</span><textarea name="${q.id}" rows="${q.max>600?5:3}" maxlength="${q.max}" placeholder="Escribe aquí"></textarea></label>
+   <div class="acciones">${omitir}<button class="primary" type="submit">${icon('check',17)}Enviar</button></div>`
  }
- function respuestas(form){
-  const e=r.estado,datos={}
-  for(const q of plantillas[e.plantilla].rondas[e.ronda]){
-   if(q.tipo==='opcion'){
-    const v=form.querySelector(`[name="${q.id}"]:checked`)?.value
-    datos[q.id]=v==='otro'?{otro:form.elements[q.id+'-otro'].value}:v
-   }else datos[q.id]=form.elements[q.id].value
-  }
-  return datos
+ function responder(q,valor){
+  asistente.datos[q.id]=valor
+  asistente.otroEn=null
+  pintarEntrevista()
  }
- function condicionar(){
-  const form=el('interaccion')
-  for(const x of form.querySelectorAll('[data-si]')){
-   const si=JSON.parse(x.dataset.si)
-   x.hidden=!Object.entries(si).every(([k,v])=>v.includes(form.querySelector(`[name="${k}"]:checked`)?.value))
-  }
-  for(const o of form.querySelectorAll('input.otro,textarea.otro'))o.hidden=form.querySelector(`[name="${o.name.slice(0,-5)}"]:checked`)?.value!=='otro'
+ function elegirOpcion(t){
+  const e=r.estado,q=plantillas[e.plantilla].rondas[e.ronda].find(x=>x.id===t.dataset.elegirQ)
+  if(t.dataset.valor==='otro'){asistente.otroEn=q.id;return pintarEntrevista()}
+  responder(q,t.dataset.valor)
  }
- raiz.addEventListener('change',e=>{
-  if(e.target.closest('#interaccion'))condicionar()
- })
+ function volverPregunta(i){
+  const e=r.estado,vis=preguntas(e.plantilla,e.ronda,asistente.datos),hechas=vis.filter(respondida)
+  for(const q of vis.slice(vis.indexOf(hechas[i])))delete asistente.datos[q.id]
+  asistente.otroEn=null
+  pintarEntrevista()
+ }
+ function enviarCampo(form,b){
+  const e=r.estado,vis=preguntas(e.plantilla,e.ronda,asistente.datos),pendiente=vis.find(q=>!respondida(q))
+  if(!pendiente)return avanzar({tipo:'respuestas',datos:{...asistente.datos}},b)
+  const valor=form.elements[pendiente.id].value
+  responder(pendiente,pendiente.tipo==='opcion'?{otro:valor}:valor)
+ }
+ function pintarEntrevista(){
+  const caja=el('interaccion')
+  caja.innerHTML=interaccion(r.estado)
+  caja.scrollTop=caja.scrollHeight
+  caja.querySelector('[data-elegir-q],[data-concepto],input,textarea,[type=submit]')?.focus({preventScroll:true})
+ }
  raiz.addEventListener('keydown',e=>{
   if(e.target.id==='i-idea'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){
    e.preventDefault()
@@ -148,15 +213,16 @@ export function iniciarAgente(d){
  raiz.addEventListener('submit',e=>{
   e.preventDefault()
   const form=e.target,b=form.querySelector('[type=submit]')
-  if(form.id==='interaccion'){
-   if(r.estado.fase==='concepto')return avanzar({tipo:'concepto',id:form.querySelector('[name=concepto]:checked')?.value},b)
-   return avanzar({tipo:'respuestas',datos:respuestas(form)},b)
-  }
+  if(form.id==='interaccion'&&r.estado.fase==='entrevista')return enviarCampo(form,b)
   if(form.id==='form-biblia')d.ejecutar(()=>guardarBiblia(form))
  })
  raiz.addEventListener('click',e=>{
-  const t=e.target.closest('[data-pestana],[data-agente],[data-copiar],[data-descargar],[data-filtro],[data-quitar],[data-agregar]')
+  const t=e.target.closest('[data-pestana],[data-agente],[data-copiar],[data-descargar],[data-filtro],[data-quitar],[data-agregar],[data-elegir-q],[data-volver-q],[data-omitir-q],[data-concepto]')
   if(!t)return
+  if(t.dataset.elegirQ!==undefined)return elegirOpcion(t)
+  if(t.dataset.volverQ!==undefined)return volverPregunta(Number(t.dataset.volverQ))
+  if(t.dataset.omitirQ!==undefined)return responder(plantillas[r.estado.plantilla].rondas[r.estado.ronda].find(q=>q.id===t.dataset.omitirQ),'')
+  if(t.dataset.concepto!==undefined)return avanzar({tipo:'concepto',id:t.dataset.concepto},t)
   if(t.dataset.pestana){pestana=t.dataset.pestana;pintar();return raiz.querySelector(`[data-pestana="${pestana}"]`).focus()}
   const a=t.dataset.agente
   if(a==='plantilla')return avanzar({tipo:'plantilla',id:t.dataset.id},t)
@@ -176,19 +242,20 @@ export function iniciarAgente(d){
  // ── Tablero ──────────────────────────────────────────
  function verFicha(){
   const f=r.estado.ficha??d.proyecto().contexto.ficha
-  if(!f)return '<div class="empty">La ficha aparece al terminar la entrevista.</div>'
+  if(!f)return '<div class="empty">El resumen del plan aparece al terminar la entrevista.</div>'
   const filas=[['Título',f.titulo],['Estilo',presetsEstilo[f.presetEstilo]?.nombre??plantillas[f.plantilla].nombre],
    ...(f.plantilla==='biblica'?[['Fuente',f.fuente],['Tono',f.tono]]:[['Género',f.genero]]),
-   ['Público',f.publico],['Estilo visual',estilos[f.estilo].nombre],['Formato',f.formato],['Voz',nombreVoz(f)],['Idioma',f.idioma],
+   ['Público',f.publico],['Estilo visual',f.estiloLibre||estilos[f.estilo].nombre],['Formato',f.formato],['Voz',nombreVoz(f)],['Idioma',f.idioma],
    ['Música',f.musica],['Duración',`${f.minutos} min · ${numero(f.segundos)} s`],['Clip máximo',f.clipMax+' s'],
    ['Clips estimados',numero(f.clips)],['Tomas por clip',f.tomas],['Prompts','En inglés, con exclusiones integradas']]
-  if(f.presetEstilo)filas.push(['Modelo estimado',f.opcionVideo?'Opción '+f.opcionVideo:'Automático'],['Resolución prevista',f.resolucion],['Alcance',f.alcance],['Escenas',String(esqueleto(f).length)],['Paleta',f.paleta],['Cámara',f.camara],
+  if(f.presetEstilo)filas.push(['Objetivo',f.objetivo||'Por definir'],['Modelo estimado',f.opcionVideo?'Opción '+f.opcionVideo:'Automático'],['Resolución prevista',f.resolucion],['Alcance',f.alcance],['Escenas',String(esqueleto(f).length)],['Paleta',f.paleta],['Cámara',f.camara],
    ['Dirección',f.tono],['Perfil de voz',f.perfil],['Referencias',f.referenciasPrioritarias],
-   ['Contenido',f.modo==='guion'?'Guion dividido en clips':'Idea para desarrollar'],['Imprescindible',f.esencial||'Libre'],['Evitar',f.evitar||'Sin indicaciones'])
+   ['Contenido',f.modo==='guion'?'Guion dividido en clips':'Tema · Guion pendiente'],['Imprescindible',f.esencial||'Libre'],['Evitar',f.evitar||'Sin indicaciones'])
   const p=r.presupuesto
   const opcion=p?.video[Math.max(0,(f.opcionVideo||0)-1)]
   if(opcion&&!p.incompleto)filas.push([f.opcionVideo?'Estimación':'Desde',numero(opcion.creditos+(p.voz?.creditos||0)+(p.imagen?.creditos||0))+' créditos simulados'])
   const linea=(tipo,x)=>x?`<tr><td data-label="Recurso">${tipo}</td><td data-label="Cantidad">${numero(x.cantidad)}</td><td data-label="Créditos">${numero(x.creditos)}</td></tr>`:''
+  if(f.reparto?.length)filas.push(['Personajes',f.reparto.map(x=>x.nombre).join(', ')+' · Se conservan las fichas existentes con el mismo nombre.'])
   return `<dl class="ficha">${filas.map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
   ${f.historia?`<p class="historia">${esc(f.historia)}</p>`:''}
   ${p?`<h3>Costo estimado</h3><table><thead><tr><th scope="col">Recurso</th><th scope="col">Cantidad</th><th scope="col">Créditos</th></tr></thead><tbody>
@@ -197,7 +264,7 @@ export function iniciarAgente(d){
  }
  function verEstructura(){
   const pr=prod()
-  if(!pr.escenas.some(e=>e.id))return '<div class="empty">Este proyecto aún no tiene escenas agrupadas. El agente las crea al confirmar la ficha. También puedes trabajar a mano en Escenas.</div>'
+  if(!pr.escenas.some(e=>e.id))return '<div class="empty">Este proyecto aún no tiene escenas agrupadas. El agente las crea al confirmar el resumen del plan. También puedes trabajar a mano en Escenas.</div>'
   let t=0
   const filas=pr.escenas.map(e=>{
    const dur=e.clips.reduce((n,c)=>n+c.duracion,0),inicio=t
@@ -231,7 +298,7 @@ export function iniciarAgente(d){
   <button type="button" class="secondary" data-agregar="lugares">${icon('mas',16)}Agregar lugar</button>
   <h3>Objetos clave</h3><div data-lista="objetos">${b.objetos.map(x=>fila('objetos',x)).join('')}</div>
   <button type="button" class="secondary" data-agregar="objetos">${icon('mas',16)}Agregar objeto</button>
-  <div class="acciones"><button class="primary" type="submit">${icon('check',17)}Guardar biblia</button></div>
+  <div class="acciones"><button class="primary" type="submit">${icon('check',17)}Guardar referencias</button></div>
   <h3>Prompts de hojas de referencia</h3>${hojas('personajes')}${pr.ficha?.plantilla==='biblica'?'':hojas('lugares')+hojas('objetos')}</form>`
  }
  async function guardarBiblia(form){
@@ -247,7 +314,7 @@ export function iniciarAgente(d){
   const items=v.items.filter(x=>x.nivel===filtro)
   const clips=new Set(d.proyecto().escenas.map(s=>s.id))
   return `<div class="resumen">${Object.entries(niveles).map(([k,t])=>`<button type="button" data-filtro="${k}" aria-pressed="${k===filtro}" class="${k}"><strong>${numero(v[k==='error'?'errores':k==='aviso'?'avisos':'pendientes'])}</strong>${t}</button>`).join('')}</div>
-  <p class="nota">${numero(v.clips)} clips · ${reloj(v.duracion)}. Corrige primero los errores. Los pendientes no bloquean la entrega.</p>
+  <p class="nota">${numero(v.clips)} clips · ${reloj(v.duracion)}. Corrige primero los errores. Los pendientes no bloquean la producción.</p>
   ${items.length?`<ul class="revision">${items.slice(0,150).map(x=>`<li><span><b>${esc(codigo(x.lugar))}</b> ${esc(x.mensaje)}</span>${clips.has(x.lugar)?boton('editarClip','Editar','secondary','editar',x.lugar):''}</li>`).join('')}</ul>
   ${items.length>150?`<p class="nota">Se muestran 150 de ${numero(items.length)}.</p>`:''}`:`<div class="empty">Sin ${niveles[filtro].toLowerCase()}.</div>`}`
  }
@@ -395,6 +462,80 @@ export function iniciarAgente(d){
    return d.guardarEdicion(aplicar,indice)
   }
  }
- return {mostrar,acciones,editarClip,actualizar(){if(r&&!raiz.hidden&&cargado===d.proyecto().proyecto)pintar()},
-  olvidar(){director.olvidar();raiz.replaceChildren();borradorInicio=null;cargado=null;r=null;pestana=null}}
+ function avance(){
+  if(r?.estado.fase==='ficha'&&r.estado.ficha?.presetEstilo)return {...r.estado.ficha,paso:8}
+  return null
+ }
+ function actualizarConexion(est){
+  const decPrev=estadoProd?.decision
+  estadoProd=est
+  if(!r||raiz.hidden||cargado!==d.proyecto().proyecto||r.estado.fase!=='inicio')return
+  const clave=claveCentro(est)
+  if(clave===ultimoEstadoClave)return
+  const foco=document.activeElement
+  const escribiendo=foco&&(foco.id==='dec-valor'||foco.id==='dec-nota')&&decPrev?.decision===est?.decision?.decision&&decPrev?.estado===est?.decision?.estado
+  if(escribiendo)return
+  pintar()
+ }
+ return {mostrar,acciones,editarClip,avance,editarTexto:()=>{},
+  async consultarAvance(){
+   if(cargado!==d.proyecto().proyecto)await cargar()
+   return avance()
+  },actualizarDirector(){},actualizarConexion,actualizar(){if(r&&!raiz.hidden&&cargado===d.proyecto().proyecto)pintar()},
+  olvidar(){raiz.replaceChildren();estadoProd=null;ultimoEstadoClave='';cargado=null;r=null;pestana=null}}
+}
+
+export function mostrarAvance(raiz,nombre,f,proyecto,esc,editarTexto){
+ raiz.hidden=true
+ raiz.replaceChildren()
+ const montaje=nombre==='editor'&&!proyecto.contexto.montaje
+ const confirmado=!f&&montaje&&proyecto.contexto.ficha?.presetEstilo
+ if(confirmado)f=proyecto.contexto.ficha
+ if(!f||!['escenas','guion','personajes','audio','editor'].includes(nombre))return
+ const estilo=presetsEstilo[f.presetEstilo]
+ let titulo='',contenido=''
+ if(nombre==='editor'||nombre==='escenas'){
+  titulo=[f.formato,estilo?.nombre,f.minutos&&f.minutos+' min'].filter(Boolean).join(' · ')
+  if(f.minutos&&estilo){
+   const segundos=f.minutos*60,clips=f.clips??Math.ceil(segundos/f.clipMax)
+   const grupos=confirmado?desdeProyecto(proyecto).escenas:esqueleto({...f,segundos,clips,plantilla:estilo.plantillaBase})
+   const texto=repartirGuion(f,clips)
+   let tiempo=0,i=0
+   const tramos=grupos.map(g=>{
+    const inicio=tiempo
+    const frases=g.clips.map(c=>{
+     tiempo+=c.duracion
+     const linea=confirmado?c.narracion:texto[i]?.join(' ')
+     i++
+     return linea
+    }).filter(Boolean).join(' ')
+    return {inicio,fin:tiempo,n:g.clips.length,titulo:g.titulo,frases}
+   })
+   titulo+=` · ${grupos.length} escenas · ${i} clips`
+   if(nombre==='editor'){
+    contenido=`<div class="linea-prevista" aria-hidden="true">${tramos.map(t=>`<span style="flex:${t.fin-t.inicio}" title="${esc(t.titulo)}"></span>`).join('')}</div>
+     <p>Distribución prevista de las escenas. El montaje se crea con videos importados o con una exportación del proyecto.</p>`
+   }
+   contenido+=`<ol class="escenas-previstas">${tramos.map((t,j)=>`<li><time>${reloj(t.inicio)} – ${reloj(t.fin)}</time><b>${j+1}. ${esc(t.titulo)}</b><span>${t.n} ${t.n===1?'clip':'clips'}</span>${t.frases?`<p>${esc(t.frases)}</p>`:''}</li>`).join('')}</ol>`
+  }else contenido='<p>Al confirmar la duración verás la distribución de las escenas y los clips.</p>'
+ }else if(nombre==='guion'){
+  titulo='Guion en preparación'
+  contenido=`<p>${[f.publico,f.objetivo,vocesGuia[f.voz]].filter(Boolean).map(esc).join(' · ')||'El agente te preguntará por el público, el objetivo y la voz antes de escribir.'}</p>`
+  if(!f.redactando&&(f.paso===6||f.paso===7))contenido+=`<textarea id="texto-previsto" rows="4" maxlength="60000" aria-label="${titulo}" placeholder="Escribe aquí…">${esc(f.historia)}</textarea>`
+  else if(f.historia)contenido+=`<p class="texto-previsto">${esc(f.historia)}</p>`
+ }else if(nombre==='personajes'){
+  titulo='Reparto del video'
+  contenido=f.reparto?.length?`<ul>${f.reparto.map(x=>`<li><b>${esc(x.nombre||'Sin nombre')}</b> · ${esc(x.descripcion||'Rasgos pendientes')}</li>`).join('')}</ul>`:
+   `<p>${f.paso===8?'Sin personajes nuevos.':'Aquí aparecerán las fichas que agregues en el paso 8.'}</p>`
+ }else{
+  titulo=vocesGuia[f.voz]||'Voz por definir'
+  contenido=`${f.voz&&f.voz!=='ninguna'?`<p>Perfil de voz · ${esc(f.perfil)}</p>`:''}
+   <p>${estilo?'Música sugerida · '+esc(f.musica):'Elige un estilo para ver la propuesta musical.'}</p>`
+ }
+ raiz.innerHTML=`<div class="avance-cab"><strong>${confirmado?'Plan de escenas':f.paso===8?'Plan por confirmar':'Borrador del Agente'}</strong><button class="link" data-do="agente">${f.paso===8?'Revisar plan':'Volver al Agente'} →</button></div>
+  <h2>${esc(titulo)}</h2>${contenido}
+  ${confirmado?'':`<small>${f.paso===8?'Confirma el plan para incorporar estos cambios.':'Este borrador se guarda en este navegador hasta revisar el plan.'} Las herramientas de abajo editan el proyecto actual.</small>`}`
+ raiz.hidden=false
+ const t=raiz.querySelector('#texto-previsto')
+ if(t)t.oninput=()=>editarTexto(t.value)
 }

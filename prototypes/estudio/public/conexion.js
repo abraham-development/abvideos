@@ -1,11 +1,11 @@
-export function conectarEstudio({el,api,boton,abrir,cerrar,esc,ejecutar,notificar,refrescar,proyecto,pendiente,ocupado,aplicar}){
+export function conectarEstudio({el,api,boton,abrir,cerrar,esc,ejecutar,notificar,refrescar,proyecto,pendiente,ocupado,aplicar,onEstado}){
  const btn=el('conexion')
  let flujo,actual,estado,leyendo=false
  const pendienteRemoto=()=>estado?.revision>proyecto().revision
  function indicador(){
   const p=estado?.presupuesto
   const t=estado?.trabajos.find(t=>['espera','montaje'].includes(t.estado))
-  const aviso=pendienteRemoto()?'Ver cambios':p?.solicitado?'Aprobar créditos':p?.pausa?'En pausa':''
+  const aviso=pendienteRemoto()?'Ver cambios':estado?.decision?.estado==='pendiente'?'Responder agente':p?.solicitado?'Aprobar créditos':p?.pausa?'En pausa':''
   const texto=aviso||(p?.compartido?(t?'MCP · '+t.avance+'%':'Compartido'):'MCP')
   btn.dataset.estado=aviso?'aviso':p?.compartido?'activo':''
   btn.querySelector('b').textContent=texto
@@ -32,7 +32,9 @@ export function conectarEstudio({el,api,boton,abrir,cerrar,esc,ejecutar,notifica
    const previo=estado
    estado=dato
    indicador()
+   onEstado?.(dato)
    if(!dato.presupuesto.compartido)return
+   if(dato.decision?.estado==='pendiente'&&dato.decision.decision!==previo?.decision?.decision)notificar('Tu agente externo publicó una pregunta. Revisa Agente.')
    if(dato.presupuesto.solicitado&&!previo?.presupuesto.solicitado)notificar('El agente solicita tu aprobación. Revisa los créditos en la barra superior.')
    ejecutar(async()=>{
     await sincronizar()
@@ -82,7 +84,7 @@ export function conectarEstudio({el,api,boton,abrir,cerrar,esc,ejecutar,notifica
    if(['continuar','aprobar'].includes(accion)&&(pendiente()||pendienteRemoto()))throw Error('Revisa y guarda tus cambios antes de continuar.')
    estado=await api('control-produccion',{proyecto:actual,revision:estado.revision,accion,limite})
    if(proyecto()!==p)return
-   indicador();cerrar()
+   indicador();onEstado?.(estado);cerrar()
    notificar(({compartir:'Proyecto compartido',privado:'Acceso retirado',aprobar:'Presupuesto autorizado',revocar:'Permiso revocado',pausar:'Producción en pausa',continuar:'Producción reanudada'})[accion])
   },
   async compararBorrador(){

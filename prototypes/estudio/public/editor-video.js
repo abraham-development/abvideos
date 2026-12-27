@@ -493,7 +493,7 @@ export function crearEditor(d){
   }
  }
  return {
-  vista,acciones,
+  vista,acciones,seleccion:()=>m()&&e.sel?pedidoActual():null,
   // Atajos de teclado de la sección, fuera de los campos de texto.
   atajo(ev){
    if(ev.target.closest?.('input,textarea,select,[contenteditable]'))return null

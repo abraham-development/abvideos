@@ -1,10 +1,12 @@
+import {perfil} from './marco.js'
+import {crearAsistencia} from './asistencia.js'
 import {crearSecciones} from './secciones.js'
 import {crearEditor} from './editor-video.js'
 import {conectarEstudio} from './conexion.js'
 import {icon} from './iconos.js'
 import {fondos,descripciones,escenografia,aspecto,separar,estimar} from './modelo.js'
 import {cotizarPlan} from './tarifas.js'
-import {iniciarAgente} from './agente.js'
+import {iniciarAgente,mostrarAvance} from './agente.js'
 import {codigo} from './produccion.js'
 
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
@@ -27,7 +29,7 @@ const laminas=new Map()
 const total=()=>duraciones.reduce((x,y)=>x+y,0)
 const inicioDe=i=>duraciones.slice(0,i).reduce((x,y)=>x+y,0)
 const renderDisponible=()=>guardado===cambios&&listo()
-for(const i of $$('[data-i]'))i.innerHTML=icon(i.dataset.i,i.closest('nav')?23:i.closest('.ratio')?15:i.closest('.campo,.miga')?17:19)
+for(const i of $$('[data-i]'))i.innerHTML=icon(i.dataset.i,i.closest('.ratio')?15:i.closest('.campo,.miga')?17:19)
 
 async function api(op,body={}){
  const res=await fetch('/api/'+op,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
@@ -151,6 +153,7 @@ function tablero(){
  $$('.thumb canvas').forEach(c=>miniaturas.observe(c))
 }
 function panel(){
+ if(pagina==='escenas')asistencia.cerrar()
  const g=grupo(escena())
  el('scene-title').textContent=g?'Clip '+codigo(escena().id):'Escena '+pad(indice+1)
  el('scene-title').title=g?codigo(g.id)+' · '+g.titulo:''
@@ -173,11 +176,18 @@ function elegir(i){
  panel()
 }
 function montar(p,i=0){
+ document.body.classList.remove('sin-proyecto')
+ el('bienvenida').hidden=true
+ asistencia.cerrar()
  parar()
  const inicial=!proyecto
  const distinto=proyecto?.proyecto!==p.proyecto
- if(distinto)agenteVista.olvidar()
+ if(distinto){
+  agenteVista.olvidar()
+  el('avance-agente').hidden=true
+ }
  proyecto=p;indice=i;tiempo=0;guardado=cambios=0
+ marcarAvance()
  conexion.observar(p.proyecto)
  document.title=proyecto.titulo+' · ABVideos'
  $('#title span').textContent=proyecto.titulo
@@ -196,7 +206,38 @@ const editorVista=crearEditor({el,esc,boton,api,ejecutar,notificar,abrir,cerrar,
 const secciones=crearSecciones({el,boton,esc,opcion,campo,pad,reloj,api,ejecutar,elegir,dibujar,modificar,
  vistas:{editor:(id,raiz)=>editorVista.vista(raiz)},
  proyecto:()=>proyecto,indice:()=>indice,salidas:()=>inicio.salidas.filter(x=>x.proyecto===proyecto.proyecto)})
+let estadoExterno=null
+function pintarBannerDecision(){
+ const b=el('banner-decision')
+ if(!b)return
+ const dec=estadoExterno?.decision
+ if(dec?.estado==='pendiente'&&pagina!=='agente'){
+  b.innerHTML=`<div><strong>Tu agente espera una decisión:</strong> ${esc(dec.pregunta?.titulo||'Responder paso')}</div><button type="button" class="primary" data-do="agente">Responder en Agente →</button>`
+  b.hidden=false
+ }else b.hidden=true
+}
+function actualizarEstadoExterno(est){
+ estadoExterno=est
+ agenteVista.actualizarConexion(est)
+ pintarBannerDecision()
+}
+const asistencia=crearAsistencia({el,esc,api,guardar,guardarEdicion,editor:editorVista,
+ pagina:()=>pagina,proyecto:()=>proyecto,indice:()=>indice,pendiente:()=>secciones.pendiente(),
+ onEstadoExterno:actualizarEstadoExterno,mostrarPersona:id=>secciones.mostrar('personajes',id)})
+function marcarAvance(){
+ const f=agenteVista.avance(),c=proyecto.contexto
+ const datos=f?{escenas:f.minutos,guion:f.publico||f.historia,personajes:f.reparto?.some(x=>x.nombre),audio:f.presetEstilo,editor:f.formato}:
+  {escenas:c.grupos?.length,guion:proyecto.escenas.some(x=>x.frases.length),personajes:c.personajes.length,audio:c.ficha?.voz,editor:c.montaje||c.grupos?.length}
+ for(const b of document.querySelectorAll('.grupo-proyecto [data-do]:not([data-do=agente])')){
+  const activo=!!datos[b.dataset.do]
+  b.toggleAttribute('data-avance',activo)
+  b.title=b.dataset.nombre+(activo?(f?' · Ver borrador del Agente':' · Ver avance del proyecto'):'')
+ }
+}
 async function seccion(nombre,id){
+ el('avance-agente').hidden=true
+ asistencia.cerrar()
+ el('pedir-ayuda').hidden=['agente','historial'].includes(nombre)
  if(modal.open)cerrar()
  parar()
  pagina=nombre
@@ -204,6 +245,7 @@ async function seccion(nombre,id){
  const agente=nombre==='agente'
  if(!agente)el('agente').querySelectorAll('video').forEach(v=>v.pause())
  el('agente').hidden=!agente
+ pintarBannerDecision()
  $('.editor').hidden=nombre!=='escenas'
  el('board').hidden=nombre!=='escenas'
  secciones.mostrar(nombre,id)
@@ -216,6 +258,13 @@ async function seccion(nombre,id){
  }
  window.scrollTo(0,0)
  if(agente)await agenteVista.mostrar()
+ else if(nombre!=='historial'){
+  const actual=proyecto
+  const f=await agenteVista.consultarAvance()
+  if(actual!==proyecto||pagina!==nombre)return
+  marcarAvance()
+  mostrarAvance(el('avance-agente'),nombre,f,proyecto,esc,agenteVista.editarTexto)
+ }
 }
 window.addEventListener('hashchange',()=>ejecutar(async()=>{
  if(!proyecto||desdeURL()===pagina)return
@@ -337,7 +386,7 @@ async function proyectos(){
  if(pagina==='historial')secciones.actualizarSalidas()
  const lista=activos().toReversed()
  abrir('proyectos','Mis proyectos',`<div class="row"><p>${lista.length} proyectos en este equipo</p>${boton('nuevo','Nuevo proyecto','primary','mas')}</div>`+
- lista.map(p=>`<button data-do="abrir" data-id="${p.proyecto}" class="item ${p.proyecto===proyecto.proyecto?'current':''}">
+ lista.map(p=>`<button data-do="abrir" data-id="${p.proyecto}" class="item ${p.proyecto===proyecto?.proyecto?'current':''}">
    <canvas class="mini" width="320" height="180"></canvas><span class="cut"><strong>${esc(p.titulo)}</strong><small>${p.cantidad} ${p.cantidad===1?'escena':'escenas'} · Versión ${p.revision}</small></span>${icon('der')}</button>`).join('')+boton('cuenta','Mi cuenta: proyectos archivados, videos y preferencias','link'))
  $$('.mini').forEach((c,i)=>{const p=lista[i];dibujar(c,aspecto(p.portada,p.contexto))})
 }
@@ -405,7 +454,7 @@ function creditos(){
  const s=inicio.saldo
  abrir('creditos','Créditos del estudio',`<div class="budget">${['inicial','disponible','reservado','consumido'].map(k=>`<div class="row"><span>${k[0].toUpperCase()+k.slice(1)}</span><strong>${s[k]}</strong></div>`).join('')}</div>
  <p>Los créditos de esta prueba son ficticios y compartidos por todos tus proyectos. No se realizan cobros.</p>
- ${boton('historial','Ver historial del proyecto','secondary','historial')}`)
+ ${proyecto?boton('historial','Ver historial del proyecto','secondary','historial'):''}`)
 }
 async function revisarIA(){
  const plan=await api('plan-ia',version())
@@ -552,19 +601,15 @@ function progreso(id){
 }
 let poll
 const activos=()=>inicio.proyectos.filter(p=>!p.archivado)
-const iniciales=nombre=>nombre.split(/\s+/).filter(Boolean).slice(0,2).map(x=>[...x][0]).join('').toLocaleUpperCase('es-419')||'AB'
 function actualizarSaldo(saldo){
  inicio.saldo=saldo
- el('balance').innerHTML=icon('credito',17)+saldo.disponible+' créditos'
+ el('balance').innerHTML=icon('credito',20)+'<span class="etiqueta">'+saldo.disponible+' créditos</span>'
 }
 async function refrescar(){
  clearTimeout(poll)
  inicio=await api('inicio')
  actualizarSaldo(inicio.saldo)
- $('.avatar').textContent=iniciales(inicio.nombre)
- const perfil='Mi cuenta'+(inicio.nombre?' de '+inicio.nombre:'')
- $('.avatar').title=perfil
- $('.avatar').setAttribute('aria-label',perfil)
+ perfil(inicio.nombre)
  const job=actual()
  el('job').hidden=!job
  if(job){
@@ -574,9 +619,9 @@ async function refrescar(){
  if(vista==='progreso'&&el('fase'))progreso(siguiendo)
 }
 
-const agenteVista=iniciarAgente({el,esc,boton,opcion,icon,api,abrir,ejecutar,notificar,guardar,guardarEdicion,montar,
- proyecto:()=>proyecto})
-const conexion=conectarEstudio({el,api,boton,abrir,cerrar,esc,ejecutar,notificar,refrescar,
+const agenteVista=iniciarAgente({marcarAvance,el,esc,boton,opcion,icon,api,abrir,ejecutar,notificar,guardar,guardarEdicion,montar,
+ onEstadoExterno:actualizarEstadoExterno,proyecto:()=>proyecto})
+const conexion=conectarEstudio({el,api,boton,abrir,cerrar,esc,ejecutar,notificar,refrescar,onEstado:actualizarEstadoExterno,
  proyecto:()=>proyecto,pendiente:()=>guardado!==cambios||!!espera||secciones.pendiente(),
  ocupado:()=>modal.open||activo||document.activeElement?.matches('input,textarea,select,[contenteditable]'),
  aplicar:p=>montar(p,Math.max(0,p.escenas.findIndex(s=>s.id===escena().id)))})
@@ -682,8 +727,9 @@ const acciones={
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('button[data-do]')
- if(!b||b.disabled||!proyecto)return
+ if(!b||b.disabled)return
  const action=b.dataset.do
+ if(!proyecto&&(!inicio||!['nuevo','crear','crearIA','cuenta','cerrar','proyectos','abrir','creditos','ayuda','admin'].includes(action)))return
  ejecutar(async()=>{
   const control=['conexion','controlProyecto','compararBorrador','cargarVer','cerrar'].includes(action)
   if(secciones.pendiente()&&!control&&!['guardarPersona','cancelarFicha','cerrar','ayuda'].includes(action)){
@@ -696,6 +742,19 @@ document.addEventListener('click',e=>{
    if(!control&&!['guardar','mute','full','ayuda','descartar'].includes(action))await guardar()
    await acciones[action](b.dataset.id||'')
   }finally{b.disabled=false}
+ })
+})
+// Los enlaces del marco salen de la página: primero se guarda lo pendiente.
+document.addEventListener('click',e=>{
+ const a=e.target.closest('nav a,header a')
+ if(!a||e.ctrlKey||e.metaKey||e.shiftKey)return
+ e.preventDefault()
+ ejecutar(async()=>{
+  if(!inicio)return
+  if(secciones.pendiente())return notificar('Guarda o descarta los cambios de la ficha antes de continuar.')
+  await guardar()
+  if(a.getAttribute('href')==='/?nuevo')nuevo()
+  else location.assign(a.href)
  })
 })
 window.addEventListener('beforeunload',e=>{if(guardado!==cambios||secciones.pendiente()){e.preventDefault();e.returnValue=true}})
@@ -711,7 +770,14 @@ ejecutar(async()=>{
  const pedido=new URLSearchParams(location.search)
  if(location.search)history.replaceState(null,'','/'+location.hash)
  const elegido=[pedido.get('proyecto'),localStorage.getItem('abvideos.proyecto')]
- const id=elegido.map(x=>inicio.proyectos.find(p=>p.proyecto===x)).find(p=>p&&(!p.archivado||p.proyecto===elegido[0]))?.proyecto||activos()[0].proyecto
+ const id=elegido.map(x=>inicio.proyectos.find(p=>p.proyecto===x)).find(p=>p&&(!p.archivado||p.proyecto===elegido[0]))?.proyecto||activos()[0]?.proyecto
+ if(!id){
+  document.body.classList.add('sin-proyecto')
+  el('bienvenida').hidden=false
+  if(inicio.proyectos.length)el('primer-titulo').textContent='Crea un nuevo video'
+  if(pedido.has('nuevo'))nuevo()
+  return
+ }
  montar(await api('abrir',{proyecto:id}))
  if(pedido.has('nuevo'))nuevo()
 })

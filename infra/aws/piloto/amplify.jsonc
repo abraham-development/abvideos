@@ -1,0 +1,19 @@
+{
+  "name": "web-abraham-abvideos",
+  "backend": {
+    "auth": {
+      "appName": "ABVideos",
+      "emailAndPassword": {
+        "enabled": true,
+        "disableSignUp": true,
+        "requireEmailVerification": true,
+        "minPasswordLength": 12,
+        "maxPasswordLength": 128
+      },
+      "plugins": {
+        "emailOtp": {"enabled": true, "disableSignUp": true, "otpLength": 6, "expiresIn": 600}
+      }
+    }
+  },
+  "deploy": {"install":"true","build":"true","output_directory":"public"}
+}

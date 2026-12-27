@@ -80,6 +80,19 @@ for(const [accion,detalle] of Object.entries({generar_imagenes:'ilustraciones lo
  cambiar(accion,'Prepara '+detalle+' con créditos simulados. Requiere aprobación previa. Consulta el avance con consultar_estado.',
   accion==='exportar_video'?{modo:opcion('local','ensayo')}: {})
 }
+// Interacción bidireccional con el estudio web (ADR 028).
+const opcionDecision={type:'object',properties:{id:id,titulo:cadena(120),detalle:cadena(240),sugerida:activo},required:['id','titulo'],additionalProperties:false}
+cambiar('pedir_decision','Publica una pregunta o tarjeta interactiva en el estudio web para que el usuario responda a punta de clic o texto. Reemplaza cualquier decisión pendiente anterior del proyecto.',{
+ paso:opcion('formato','estilo','duracion','publico','objetivo','voz','guion','personajes','plan','escenas','editor','otro'),
+ titulo:cadena(160),mensaje:texto,
+ tipo:opcion('opciones','estilos','texto','numero','confirmar'),
+ opciones:{type:'array',items:opcionDecision,maxItems:12},
+ vista:opcion('agente','escenas','guion','personajes','audio','editor'),
+ minimo:entero(0,60000),maximo:entero(1,60000)},['paso','titulo','tipo'])
+registrar('consultar_decision','Consulta la respuesta del usuario en la web a una decisión publicada por pedir_decision. Si omites decision, devuelve la más reciente.',{decision:id})
+registrar('leer_pedidos_usuario','Lista los pedidos granulares enviados por el usuario desde Escenas, Guion, Personajes, Audio o Editor hacia el agente externo.',{
+ estado:opcion('pendiente','resuelto','descartado','todos'),...pagina})
+cambiar('resolver_pedido_usuario','Marca como resuelto un pedido del usuario tras aplicar el cambio solicitado.',{pedido:id,nota:cadena(500)},['pedido'])
 export {herramientas}
 function validar(v,s){
  const ok=s.type==='integer'?Number.isSafeInteger(v)&&v>=s.minimum&&v<=s.maximum:

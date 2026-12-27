@@ -3,11 +3,10 @@ import {fork} from 'node:child_process'
 import {existsSync,readFileSync,createReadStream,statSync} from 'node:fs'
 import {resolve,extname} from 'node:path'
 import {fileURLToPath} from 'node:url'
-import {Motor} from '../motor/motor.mjs'
-import {abrir,exigir} from '../motor/base.mjs'
-import {ProveedorLocal} from '../motor/proveedor.mjs'
-import {Trabajador} from '../motor/trabajador.mjs'
-import {ejemplo,nuevo,preparar,preferencias} from './modelo.mjs'
+import {exigir} from '../motor/base.mjs'
+import {sesionLocal} from './sesion-local.mjs'
+import {rutas,paginas} from './archivos-web.mjs'
+import {nuevo,preparar,preferencias} from './modelo.mjs'
 import {escuchar} from './medios.mjs'
 import {verificarFal,estimarPlanFal} from './fal.mjs'
 import {gateway,director} from './director.mjs'
@@ -22,19 +21,6 @@ import {path,put,json} from '../faro/escenas.mjs'
 
 const publicDir=resolve(import.meta.dirname,'public')
 const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml'}
-const rutas=new Set(['/index.html','/estudio.css','/app.js','/modelo.js','/arte.js','/iconos.js','/logo.svg'])
-for(const ruta of ['/admin.html','/admin.js','/admin.css','/tarifas.js','/cuenta.html','/cuenta.js','/cuenta.css',
- '/director.js','/agente.js','/agente.css','/plantillas.js','/produccion.js'])rutas.add(ruta)
-const paginas={'/':'/index.html','/admin':'/admin.html','/cuenta':'/cuenta.html'}
-rutas.add('/portada.js')
-rutas.add('/estilos-vista.js')
-rutas.add('/secciones.js')
-rutas.add('/secciones.css')
-rutas.add('/conexion.js')
-rutas.add('/montaje.js')
-rutas.add('/editor-video.js')
-rutas.add('/analisis.js')
-rutas.add('/editor-video.css')
 const muestras=resolve(publicDir,'../../../.tools/estudio/muestras')
 const worker=fileURLToPath(new URL('./medios.mjs',import.meta.url))
 const host='127.0.0.1'
@@ -44,23 +30,10 @@ const errores={
 }
 
 export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?verificarFal:null,estimar=lab==='estudio'?estimarPlanFal:null,
- {maximoImportacion,clienteDirector=lab==='estudio'?gateway():null,verificarGateway=lab==='estudio'?verificarVercel:null}={}){
+ {inicioVacio=false,maximoImportacion,clienteDirector=lab==='estudio'&&process.env.ABVIDEOS_DIRECTOR_INTERNO==='1'?gateway():null,verificarGateway=lab==='estudio'?verificarVercel:null}={}){
  let consultaFal,cotizacionFal,consultaGateway
- const db=abrir(lab,'motor.sqlite')
- const motor=new Motor(lab,Date.now,db)
+ const {db,motor,prov,cola,org,ses,autor}=sesionLocal(lab,inicioVacio)
  const eventos=canalProduccion()
- const prov=new ProveedorLocal(lab)
- const cola=new Trabajador(lab,prov)
- const org=db.prepare('SELECT org FROM organizaciones LIMIT 1').get()?.org ??
-   motor.crearOrganizacion('Estudio local','local',1000)
- const ses=motor.sesion(org,'local')
- ses.miembro('produccion-local','autor')
- const autor=motor.sesion(org,'produccion-local')
- ses.panel()
- if(!ses.proyectos().length){
-  const p=ejemplo()
-  ses.crear('El faro de arena',p.escenas,p.contexto)
- }
  db.exec(`CREATE TABLE IF NOT EXISTS renders(
    org TEXT NOT NULL, trabajo TEXT NOT NULL, estado TEXT NOT NULL, fase TEXT NOT NULL,
    avance INTEGER NOT NULL, PRIMARY KEY(org,trabajo), FOREIGN KEY(org,trabajo) REFERENCES trabajos
@@ -172,6 +145,9 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
   switch(op){
    case 'estado-produccion':return produccion.estado(ses.abrir(d.proyecto))
    case 'control-produccion':return produccion.editarControl(d)
+   case 'responder-decision':return produccion.responderDecision(d)
+   case 'crear-pedido-agente':return produccion.crearPedidoUsuario(d)
+   case 'descartar-pedido-agente':return produccion.descartarPedidoUsuario(d)
    case 'inicio':return resumen()
    case 'panel':return ses.panel(d)
    case 'abrir':return ses.abrir(d.proyecto,d.revision)

@@ -68,7 +68,7 @@ export function tomasPermitidas(pid,d){
 export function fichaGuiada(d){
  if(!Object.hasOwn(presetsEstilo,d.presetEstilo))throw Error('Elige un estilo disponible.')
  const p=presetsEstilo[d.presetEstilo],bib=p.plantillaBase==='biblica'
- const idea=limpiar(d.idea,2800,'Tu idea')
+ const idea=limpiar(d.idea,d.modo==='guion'?limites.narracion:2800,'El texto')
  if(!idea)throw Error('Escribe una historia o elige una sugerencia.')
  const duracion=d.duracion??rangosDuracion.find(([a,b])=>d.rangoDuracion===a+'-'+b)?.[2]
  const clip=bib?10:d.clip??10,formato=d.formato??'16:9',modo=d.modo??'idea'
@@ -78,7 +78,7 @@ export function fichaGuiada(d){
  const f=armarFicha(p.plantillaBase,{duracion,clip,formato,estilo,historia:bib?{otro:idea}:idea,
   publico:{otro:valor('publico','General')},idioma:{otro:valor('idioma','Español latinoamericano')},
   genero:{otro:p.nombre},voz:d.voz??p.vozDefecto,musica:{otro:p.musicaDefecto},tono:{otro:p.tono}})
- return normalizarFicha({...f,presetEstilo:d.presetEstilo,modo,resolucion:d.resolucion??'720p',opcionVideo:d.opcionVideo??0,alcance:valor('alcance','Historia completa'),paleta:valor('paleta',p.paleta),tono:valor('tono',p.tono),
+ return normalizarFicha({...f,estiloLibre:d.estiloLibre,reparto:d.reparto,presetEstilo:d.presetEstilo,modo,objetivo:valor('objetivo',''),resolucion:d.resolucion??'720p',opcionVideo:d.opcionVideo??0,alcance:valor('alcance','Historia completa'),paleta:valor('paleta',p.paleta),tono:valor('tono',p.tono),
   perfil:valor('perfil',p.perfil),camara:valor('camara',p.camara),musica:valor('musica',p.musicaDefecto),
   referenciasPrioritarias:p.referenciasPrioritarias,evitar:d.evitar,esencial:d.esencial})
 }
@@ -117,13 +117,26 @@ export function normalizarFicha(f){
  if(f.presetEstilo){
   if(!Object.hasOwn(presetsEstilo,f.presetEstilo)||presetsEstilo[f.presetEstilo].plantillaBase!==f.plantilla)throw Error('Estilo inválido.')
   r.presetEstilo=f.presetEstilo
+  if(r.presetEstilo==='libre'){
+   r.estiloLibre=limpiar(f.estiloLibre,900,'El estilo libre')
+   if(!r.estiloLibre||r.estilo!=='libre')throw Error('Describe el estilo visual de tu video.')
+  }
+  const reparto=f.reparto??[],nombres=new Set()
+  if(!Array.isArray(reparto)||reparto.length>6)throw Error('Agrega hasta seis personajes en el plan.')
+  r.reparto=reparto.map(x=>{
+   const nombre=limpiar(x?.nombre,42),descripcion=limpiar(x?.descripcion,900),clave=normal(nombre)
+   if(!clave||!descripcion||nombres.has(clave))throw Error('Revisa los nombres repetidos y completa los rasgos de cada personaje.')
+   if(f.plantilla==='biblica'&&divinos.test(clave))throw Error('Usa luz, viento o fuego para sugerir la presencia divina.')
+   nombres.add(clave)
+   return {nombre,descripcion}
+  })
   r.opcionVideo=entero(f.opcionVideo??0,0,1000)
   if(!['360p','720p'].includes(f.resolucion??'720p'))throw Error('Resolución inválida.')
   r.resolucion=f.resolucion??'720p'
   r.modo=f.modo==='guion'?'guion':'idea'
-  for(const k of ['alcance','perfil','paleta','camara','referenciasPrioritarias','esencial'])r[k]=limpiar(f[k],160)
+  for(const k of ['objetivo','alcance','perfil','paleta','camara','referenciasPrioritarias','esencial'])r[k]=limpiar(f[k],160)
  }
- r.historia=limpiar(f.historia,2800)
+ r.historia=limpiar(f.historia,limites.narracion)
  return r
 }
 
@@ -220,7 +233,7 @@ function elementos(lista,prefijo,max,campos){
 }
 export const bibliaVacia=()=>({estilo:'',paleta:'',narrador:'',exclusiones:'',lugares:[],objetos:[]})
 export function normalizarBiblia(b){
- if(!b||typeof b!=='object')throw Error('Biblia de producción inválida.')
+ if(!b||typeof b!=='object')throw Error('Referencias visuales inválidas.')
  return {
   estilo:limpiar(b.estilo,900,'El estilo'),
   paleta:limpiar(b.paleta,400,'La paleta'),
@@ -237,7 +250,7 @@ export function normalizarGrupos(grupos,biblia){
   if(typeof g?.id!=='string'||!/^e\d{2,3}$/.test(g.id)||ids.has(g.id))throw Error('Escena inválida.')
   ids.add(g.id)
   const lugar=limpiar(g.lugar,10,'El lugar')
-  if(lugar&&!idValido(biblia.lugares,lugar))throw Error('El lugar no existe en la biblia.')
+  if(lugar&&!idValido(biblia.lugares,lugar))throw Error('El lugar no existe en las referencias.')
   const etapa=limpiar(g.etapa,20)
   return {id:g.id,titulo:limpiar(g.titulo,80,'El título')||'Escena',etapa,lugar,momento:limpiar(g.momento,200,'El momento')}
  })
@@ -257,7 +270,7 @@ export function normalizarDireccion(c,personajes,biblia,ficha){
   return {tamano:t.tamano,angulo:t.angulo,movimiento:t.movimiento,accion:limpiar(t.accion,500,'La acción')}
  })
  const ids=(v,lista)=>{
-  if(!Array.isArray(v)||v.length>lista.length||new Set(v).size!==v.length||!v.every(id=>idValido(lista,id)))throw Error('Referencia inexistente en la biblia.')
+  if(!Array.isArray(v)||v.length>lista.length||new Set(v).size!==v.length||!v.every(id=>idValido(lista,id)))throw Error('Referencia inexistente.')
   return v
  }
  if(!Array.isArray(c.dialogo)||c.dialogo.length>limites.dialogos)throw Error(`Hasta ${limites.dialogos} líneas de diálogo por clip.`)
@@ -285,7 +298,7 @@ export function desdeProyecto(p){
  for(const [i,s] of p.escenas.entries()){
   const a=c.planos[s.id]
   const g=c.grupos?.find(g=>g.id===a.grupo)
-  const clip={id:s.id,nombre:a.nombre,narracion:s.frases.join(' '),duracion:a.duracion??10,corte:a.corte??(i?'angulo':'escena'),
+  const clip={id:s.id,descripcion:s.descripcion,nombre:a.nombre,narracion:s.frases.join(' '),duracion:a.duracion??10,corte:a.corte??(i?'angulo':'escena'),
    fuente:a.fuente??'',dialogo:a.dialogo??[],tomas:a.tomas??[],personajes:a.personas??(a.personaje?[a.personaje]:[]),
    objetos:a.objetos??[],inicio:a.inicio??'',fin:a.fin??'',sonido:a.sonido??'',riesgos:a.riesgos??''}
   const actual=escenas.at(-1)
@@ -293,6 +306,13 @@ export function desdeProyecto(p){
   else escenas.push(g?{...g,clips:[clip]}:{id:'',titulo:a.nombre,etapa:'',lugar:'',momento:'',clips:[clip]})
  }
  return {ficha:c.ficha??null,biblia,escenas}
+}
+// La vista preliminar y el proyecto confirmado comparten el reparto de la narración.
+export function repartirGuion(ficha,cantidad){
+ if(ficha?.modo!=='guion'||!ficha.historia?.trim())return []
+ const texto=ficha.historia.trim().split(/\s+/)
+ const n=Math.min(texto.length,cantidad)
+ return Array.from({length:n},(_,i)=>separar(texto.slice(Math.floor(i*texto.length/n),Math.floor((i+1)*texto.length/n)).join(' ')))
 }
 // Convierte el esqueleto en clips de montaje del proyecto, conservando ajustes de audio y personajes.
 export function aplicarEsqueleto(contexto,grupos,escenografia,fondos){
@@ -303,10 +323,12 @@ export function aplicarEsqueleto(contexto,grupos,escenografia,fondos){
   escenas.push({id,frases:[],descripcion:`${g.titulo}. Clip ${codigo(id)}.`})
   planos[id]={...escenografia(claves[i%claves.length],i),nombre:`${g.titulo} · ${codigo(id)}`.slice(0,54),grupo:g.id,...direccion,personas:[]}
  }
- if(contexto.ficha?.modo==='guion'){
-  const texto=contexto.ficha.historia.split(/\s+/)
-  const n=Math.min(texto.length,escenas.length)
-  for(let i=0;i<n;i++)escenas[i].frases=separar(texto.slice(Math.floor(i*texto.length/n),Math.floor((i+1)*texto.length/n)).join(' '))
+ repartirGuion(contexto.ficha,escenas.length).forEach((frases,i)=>{escenas[i].frases=frases})
+ for(const s of escenas){
+  const linea=' '+normal(s.frases.join(' '))+' '
+  const a=planos[s.id]
+  a.personas=(contexto.personajes??[]).filter(p=>linea.includes(' '+normal(p.nombre)+' ')).map(p=>p.id)
+  if(a.personas.length)a.personaje=a.personas[0]
  }
  return {escenas,contexto:{...contexto,planos,grupos:grupos.map(({clips,...g})=>g)}}
 }
@@ -317,7 +339,7 @@ const unir=(...p)=>p.filter(Boolean).map(punto).join(' ')
 const ingles=(tipo,id)=>encuadres[tipo][id][1]
 const encuadre=t=>`${ingles('tamanos',t.tamano)}, ${ingles('angulos',t.angulo)}, ${ingles('movimientos',t.movimiento)}`
 const estiloId=prod=>prod.ficha?.estilo??'fotorrealista'
-export const estiloDe=prod=>prod.biblia.estilo||estilos[estiloId(prod)].texto
+export const estiloDe=prod=>prod.biblia.estilo||prod.ficha?.estiloLibre||estilos[estiloId(prod)].texto
 const biblicaDe=prod=>prod.ficha?.plantilla==='biblica'
 
 export function lineaTiempo(prod){
@@ -333,7 +355,7 @@ export function componerClip(prod,escena,clip,numero){
  const lugar=b.lugares.find(l=>l.id===escena.lugar)
  const personajes=clip.personajes.map(id=>b.personajes.find(p=>p.id===id)).filter(Boolean)
  const objetos=clip.objetos.map(id=>b.objetos.find(o=>o.id===id)).filter(Boolean)
- const direccion=prod.ficha?.presetEstilo?unir(prod.ficha.tono,prod.ficha.camara):''
+ const direccion=unir(prod.ficha?.presetEstilo?unir(prod.ficha.tono,prod.ficha.camara):'',clip.descripcion)
  const ambiente=unir(lugar?.ambiente,clip.sonido)
  const linea=x=>{
   const p=b.personajes.find(p=>p.id===x.personaje)
@@ -413,8 +435,8 @@ export function validar(prod){
  const lista=lineaTiempo(prod)
  const total=lista.reduce((n,x)=>n+x.clip.duracion,0)
  if(f){
-  if(lista.length!==f.clips)add('aviso','producción',`Hay ${lista.length} clips; la ficha calculó ${f.clips}.`)
-  if(biblica?total>f.segundos:total!==f.segundos)add('aviso','producción',`La suma de clips es ${reloj(total)}; la ficha pide ${reloj(f.segundos)}.`)
+  if(lista.length!==f.clips)add('aviso','producción',`Hay ${lista.length} clips; el plan calculó ${f.clips}.`)
+  if(biblica?total>f.segundos:total!==f.segundos)add('aviso','producción',`La suma de clips es ${reloj(total)}; el plan pide ${reloj(f.segundos)}.`)
  }
  const voz=f?f.voz:'narrador'
  const vistas=new Map()

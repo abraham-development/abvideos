@@ -1,0 +1,27 @@
+[data-pagina=acceso] .marca{width:auto;height:auto;align-self:center;padding:0 0 0 24px;background:none;color:var(--dark);container-type:normal;text-decoration:none}
+[data-pagina=acceso] .marca span{display:inline}
+main.acceso{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);max-width:none;min-height:calc(100dvh - var(--top));padding:0;background:white}
+.formularios{width:100%;max-width:432px;margin:auto;padding:36px 24px;display:grid;gap:22px}
+.selector{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:11px;background:#f0f0f5}
+.selector button{min-height:38px;font-size:14px;color:#5b5f74}
+.selector [aria-selected=true]{background:white;color:var(--dark);font-weight:650;box-shadow:0 1px 3px #14152a1f}
+.formularios form{display:grid;gap:16px}
+.formularios h1{font-size:28px;letter-spacing:-.9px;margin-bottom:4px}
+.formularios form label{display:grid;gap:7px;font-size:14px;font-weight:600}
+.formularios form input:not([type=checkbox]){font-size:15px;font-weight:400;min-height:46px;background:white;border-color:#cfd2de}
+.formularios .casilla{display:flex;align-items:center;gap:9px;font-weight:500}
+.formularios .casilla input{width:18px;height:18px;margin:0;accent-color:var(--violet)}
+.formularios form small{margin-top:-10px}
+.formularios .primary{min-height:46px;font-size:15px}
+#resultado{padding:12px 14px;border-radius:10px;background:#f0ecff;color:#43299f;font-size:14px}
+#resultado.error{background:#ffecef;color:#9b2531}
+.aviso-local{border-top:1px solid var(--line);padding-top:18px;font-size:13.5px;color:#5b5f74;display:grid;gap:8px}
+.aviso-local a{color:var(--accent);font-weight:600;justify-self:start}
+.muestra-acceso{display:grid;align-content:center;gap:14px;padding:clamp(24px,4vw,64px);background:var(--tinta);color:white;min-width:0}
+.muestra-acceso canvas{display:block;width:100%;aspect-ratio:16/9;border-radius:10px}
+.muestra-acceso>canvas{border-radius:14px}
+.tira{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.muestra-acceso p{font-size:clamp(18px,1.6vw,24px);font-weight:600;letter-spacing:-.4px;line-height:1.35;margin-top:10px}
+@media(max-width:900px){main.acceso{grid-template-columns:minmax(0,1fr);display:grid;align-content:start}.muestra-acceso{display:none}.formularios{margin:0 auto}}
+@media(max-width:850px){[data-pagina=acceso] .marca{padding:0}}
+@media(max-width:359px){[data-pagina=acceso] .marca{display:inline-flex}[data-pagina=acceso] .marca span{display:none}}
