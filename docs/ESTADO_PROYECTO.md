@@ -1,4 +1,6 @@
-# Estado al 27 de diciembre de 2026
+# Estado al 28 de diciembre de 2026
+
+**28/12/2026 · main 4a316a1 · Inicio con barra lateral, espacio de trabajo y panel de administración en preview v9o2fsecjp.** El piloto abre en Inicio (cuenta conectada, rol, proyectos y créditos o invitados). Crear o abrir un proyecto entra al espacio de trabajo (Escenas, Guion, Personajes) sin pasos obligatorios; la guía solo se abre desde Agente. El titular cuenta con Panel de administración (Invitados y créditos, Modelos, Proveedores, Comparar y Consumo) compartido con el estudio local (`panel-datos.js`, `panel-ia.js`) y migración `20261227184500_panel_ia.sql` (`panel_ia` y `pruebas_panel` exclusivas del titular, costos simulados). Los archivos publicados llevan versión en el nombre y `preview.mjs` verifica lo publicado con y sin compresión. Flujo acordado: revisión en local, commit en `main` sin GitHub y despliegue a preview solo a pedido. Producción sin cambios. Ver [PROGRESO.md](../PROGRESO.md) y [ADR 029](decisions/029-piloto-aws.md).
 
 **27/12/2026 · main e1a8f9b · Administración en preview 6lsilibdwj.** Panel del propietario y migración de invitaciones, pausas y abonos publicados. Sesión del propietario verificada en Chrome. Sin invitados ni abonos reales. Alta de autenticación separada por CLI, sin registro abierto. Pruebas de invitado solo locales por decisión del propietario. Ver [ADR 029](decisions/029-piloto-aws.md).
 

@@ -2,6 +2,8 @@
 
 ## Cómo retomar el trabajo
 
+**Flujo de trabajo acordado (28/12/2026):** sin GitHub por ahora. Primero todos los cambios se prueban y revisan en local; cuando el propietario los aprueba, se hace commit de todo en `main` en local y solo se despliega al entorno **preview** de AWS cuando él lo ordena («desplígalo»). Producción sigue vacía y no se toca.
+
 Para continuar el piloto en Cursor, después de las lecturas iniciales consulta el [traspaso del panel de invitados](TRASPASO_CURSOR.md). Si hay cambios posteriores, prevalece el estado verificado del proyecto.
 
 1. Lee [Estado del proyecto](docs/ESTADO_PROYECTO.md) antes de actuar y luego [PROGRESO.md](PROGRESO.md). Allí están el último cambio, las pruebas, los límites y el siguiente paso propuesto.
