@@ -8,7 +8,7 @@ El titular tiene Panel de administración con Invitados y créditos, Modelos, Pr
 
 Pasaron aws-politicas (PostgreSQL local), aws-paneles, aws-cuenta, aws-preview, aws, panel-web, interfaz-web y 35 unitarias del motor. Las tres últimas no se repitieron tras el espacio de trabajo, que no toca esos módulos. Lectura anónima de las tablas nuevas, 401. No se probó en AWS con una sesión real ni con un invitado.
 
-Pendiente de autorización: repositorio privado en GitHub, subida del código y rol de AWS limitado a preview para publicar desde allí. Antes de subir, revisar secretos en todo el historial. Pendiente además: marco.js (escapar el nombre visible, rol real e iniciales), cobertura de navegador retirada de tests/director.mjs y procedencia de PostgreSQL 17.4 portátil. Siguiente acción, que el propietario confirme el espacio de trabajo y el panel con su cuenta, y hacer el inventario de lo que falta llevar a AWS.
+Modo de trabajo decidido el 28/12/2026: primero todos los cambios se revisan en local; luego se confirman todos en Git en `main` y solo se despliegan al entorno preview de AWS cuando el propietario lo ordena. Sin GitHub por ahora. Antes de cualquier subida futura a un remoto, revisar secretos en todo el historial. Pendiente además: marco.js (escapar el nombre visible, rol real e iniciales), cobertura de navegador retirada de tests/director.mjs y procedencia de PostgreSQL 17.4 portátil. Siguiente acción, que el propietario confirme el espacio de trabajo y el panel con su cuenta, y hacer el inventario de lo que falta llevar a AWS.
 
 ## Políticas y prueba del Director
 
