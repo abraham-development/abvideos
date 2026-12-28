@@ -7,10 +7,11 @@ import {ejemplo} from './modelo.mjs'
 export function sesionLocal(lab,inicioVacio){
  const db=abrir(lab,'motor.sqlite')
  const motor=new Motor(lab,Date.now,db)
+ let org
+ try{org=motor.propietarioLocal(inicioVacio?0:1000)}
+ catch(e){motor.cerrar();throw e}
  const prov=new ProveedorLocal(lab)
  const cola=new Trabajador(lab,prov)
- const org=db.prepare('SELECT org FROM organizaciones LIMIT 1').get()?.org ??
-   motor.crearOrganizacion('Estudio local','local',inicioVacio?0:1000)
  const ses=motor.sesion(org,'local')
  ses.miembro('produccion-local','autor')
  const autor=motor.sesion(org,'produccion-local')

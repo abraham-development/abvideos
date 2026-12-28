@@ -14,6 +14,8 @@ Para continuar el piloto en Cursor, después de las lecturas iniciales consulta 
 
 ## Dónde va cada cosa
 
+Mini PC, fase 1. [Propietario](prototypes/estudio/sesion-local.mjs), [contextos](prototypes/estudio/servidor.mjs), [turnos](prototypes/estudio/turnos.mjs) y [aislamiento](tests/servidor-aislamiento.mjs). El piloto AWS de las referencias históricas siguientes está retirado.
+
 **Los párrafos siguientes sobre preview, AWS e invitados son historial.** La aplicación, su base y sus roles ya no existen. El código de `infra/aws/` queda como referencia.
 
 Piloto en preview. [Espacio de trabajo](infra/aws/piloto/espacio.js) sin pasos obligatorios; la guía solo se abre desde Agente. [Panel de IA](infra/aws/piloto/panel.js) con [reglas](prototypes/estudio/public/panel-datos.js) y [vista](prototypes/estudio/public/panel-ia.js) compartidas con el estudio local.

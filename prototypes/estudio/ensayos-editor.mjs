@@ -144,6 +144,7 @@ export function ensayosEditor({db,org,ses,vigente,intervalo,pedido,guardarMontaj
     db.prepare("UPDATE ensayos_editor SET estado='listo',resultado=? WHERE org=? AND trabajo=?").run(JSON.stringify(salida),org,r.trabajo)
    }catch{estado(r.trabajo,'fallido')}
   })
+  return hijo
  }
  function archivo(id,parte){
   const r=consultar("SELECT * FROM ensayos_editor WHERE org=? AND trabajo=? AND estado='listo'",id)

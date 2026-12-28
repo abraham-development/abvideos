@@ -38,7 +38,7 @@ try{
 
  await page.goto(url)
  await espera('.card')
- await page.locator('.avatar').click()
+ await page.locator('button .avatar').click()
  await page.waitForURL(url+'/cuenta')
  await espera('#resumen .metric')
  assert.equal(await page.textContent('#perfil'),'Perfil local · Administrador de Estudio local')
@@ -67,7 +67,7 @@ try{
  await page.fill('#guion','Una gaviota cruza el mar al amanecer.')
  await page.locator('dialog [data-do="crear"]').click()
  await page.locator('#title',{hasText:'Cuento corto'}).waitFor()
- assert.equal(await page.textContent('.avatar'),'AQ')
+ assert.equal(await page.textContent('button .avatar'),'AQ')
  const inicio=await api('inicio')
  const corto=inicio.proyectos.find(p=>p.titulo==='Cuento corto')
  assert.deepEqual([corto.contexto.ritmo,corto.contexto.musica,corto.contexto.subtitulos],[1,false,true])

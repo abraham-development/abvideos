@@ -35,6 +35,36 @@ export class Motor {
     })
   }
 
+  propietarioLocal(saldo) {
+    unidades(saldo)
+    const db=this.#db
+    return transaccion(db,()=>{
+      const marca=db.prepare('SELECT org FROM propietario_local WHERE unico=1').get()
+      if(marca)return marca.org
+      const filas=db.prepare('SELECT org FROM organizaciones LIMIT 2').all()
+      exigir(filas.length<2,'Hay varias organizaciones sin propietario marcado. Identifica al propietario antes de iniciar el estudio.')
+      const org=filas[0]?.org??id()
+      if(!filas.length){
+        db.prepare('INSERT INTO organizaciones VALUES(?,?,?)').run(org,'Estudio local',saldo)
+        db.prepare("INSERT INTO miembros VALUES(?,'local','administrador')").run(org)
+      }
+      exigir(db.prepare("SELECT 1 FROM miembros WHERE org=? AND usuario='local' AND rol='administrador'").get(org),'Falta el administrador local del estudio.')
+      db.prepare('INSERT INTO propietario_local VALUES(1,?)').run(org)
+      return org
+    })
+  }
+
+  crearInvitado(nombre) {
+    const db=this.#db,org=id()
+    return transaccion(db,()=>{
+      db.prepare('INSERT INTO organizaciones VALUES(?,?,0)').run(org,texto(nombre))
+      db.prepare("INSERT INTO miembros VALUES(?,'local','administrador'),(?,'invitado','autor'),(?,'produccion-local','autor')").run(org,org,org)
+      const copia=db.prepare('INSERT INTO panel SELECT ?,1,datos FROM panel JOIN propietario_local USING(org)').run(org)
+      exigir(copia.changes===1,'Falta el panel del propietario.')
+      return org
+    })
+  }
+
   // El proceso anfitrión identifica al actor. Cada llamada comprueba otra vez su rol.
   sesion(org, actor) {
     const db = this.#db

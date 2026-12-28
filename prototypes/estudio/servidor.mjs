@@ -1,3 +1,4 @@
+import {turno} from './turnos.mjs'
 import {createServer} from 'node:http'
 import {fork} from 'node:child_process'
 import {existsSync,readFileSync,createReadStream,statSync} from 'node:fs'
@@ -30,10 +31,22 @@ const errores={
 }
 
 export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?verificarFal:null,estimar=lab==='estudio'?estimarPlanFal:null,
- {inicioVacio=false,maximoImportacion,clienteDirector=lab==='estudio'&&process.env.ABVIDEOS_DIRECTOR_INTERNO==='1'?gateway():null,verificarGateway=lab==='estudio'?verificarVercel:null}={}){
- let consultaFal,cotizacionFal,consultaGateway
- const {db,motor,prov,cola,org,ses,autor}=sesionLocal(lab,inicioVacio)
- const eventos=canalProduccion()
+ {resolverOrganizacion,inicioVacio=false,maximoImportacion,clienteDirector=lab==='estudio'&&process.env.ABVIDEOS_DIRECTOR_INTERNO==='1'?gateway():null,verificarGateway=lab==='estudio'?verificarVercel:null}={}){
+ exigir(process.env.ABVIDEOS_SERVIDOR!=='1','Modo servidor pendiente de autenticación. Usa el modo local.')
+ const localInicial=sesionLocal(lab,inicioVacio)
+ const {db,motor,prov,cola,org:propietario}=localInicial
+ const contextos=new Map(),pesados=new Map(),ligeros=new Map()
+ const pesado=turno(),ligero=turno()
+ const existe=db.prepare('SELECT 1 FROM organizaciones WHERE org=?')
+ function contexto(org){
+  if(contextos.has(org))return contextos.get(org)
+  if(typeof org!=='string'||!existe.get(org))return null
+  const ses=org===propietario?localInicial.ses:motor.sesion(org,'invitado')
+  const autor=org===propietario?localInicial.autor:motor.sesion(org,'produccion-local')
+  const ctx=crearContexto(org,ses,autor)
+  contextos.set(org,ctx)
+  return ctx
+ }
  db.exec(`CREATE TABLE IF NOT EXISTS renders(
    org TEXT NOT NULL, trabajo TEXT NOT NULL, estado TEXT NOT NULL, fase TEXT NOT NULL,
    avance INTEGER NOT NULL, PRIMARY KEY(org,trabajo), FOREIGN KEY(org,trabajo) REFERENCES trabajos
@@ -52,6 +65,10 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
    FROM renders r JOIN trabajos t USING(org,trabajo)
    JOIN cotizaciones c USING(org,cotizacion) WHERE r.org=? ORDER BY t.rowid DESC`)
  const actualizar=db.prepare('UPDATE renders SET estado=?,fase=?,avance=? WHERE org=? AND trabajo=?')
+ function crearContexto(org,ses,autor){
+ let consultaFal,cotizacionFal,consultaGateway
+ const eventos=canalProduccion()
+ const voces=[]
  function progreso(id,estado,fase,n){actualizar.run(estado,fase,n,org,id)}
  function salidas(){
   return consulta.all(org).map(r=>{
@@ -70,7 +87,6 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
  let hijo=null,ocupado=null
  function procesar(){
   if(hijo)return
-  // Un único ejecutor secuencial evita saturar el equipo local.
   const pendientes=consulta.all(org).filter(r=>['espera','montaje'].includes(r.estado)&&!produccion.control(r.proyecto)?.pausa)
   const r=pendientes.at(-1)
   if(!r){
@@ -108,6 +124,7 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
    hijo=null
    ocupado=null
   })
+  return hijo
  }
  function resumen(){
   return {saldo:ses.saldo(),salidas:salidas(),nombre:ses.preferencias().nombre||'',proyectos:ses.proyectos().map(p=>{
@@ -121,7 +138,7 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
   exigir(p.revision===d.revision,'Tu proyecto cambió en otra ventana. Vuelve a abrirlo.')
   return p
  }
- const guiaIA=director({db,org,ses,cliente:clienteDirector,activo:()=>leerPanel(db,org).proveedores.some(p=>p.id==='vercel'&&p.activo&&p.credencial)})
+ const guiaIA=director({db,org,ses,cliente:org===propietario?clienteDirector:null,activo:()=>org===propietario&&leerPanel(db,org)?.proveedores.some(p=>p.id==='vercel'&&p.activo&&p.credencial)})
  const agente=operacionesAgente(ses,()=>leerPanel(db,org))
  function encolar(id,etapa){
   db.prepare('INSERT INTO etapas_render VALUES(?,?,?)').run(org,id,etapa)
@@ -231,7 +248,20 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
   res.on('close',()=>f.destroy())
   f.on('error',()=>res.destroy()).pipe(res)
  }
- const server=createServer(async(req,res)=>{
+ db.prepare("INSERT OR IGNORE INTO renders SELECT org,trabajo,'espera','Reanudando',0 FROM trabajos WHERE org=?").run(org)
+ pesados.set(org,[procesar,()=>editor.procesar('exportacion'),editor.ensayos.procesar])
+ ligeros.set(org,[()=>editor.procesar('previa'),()=>voces.shift()?.()])
+ function voz(frases,ritmo){
+  return new Promise((ok,fallo)=>{
+   voces.push(()=>escuchar(frases,ritmo).then(ok,fallo))
+   ligero(ligeros)
+  })
+ }
+ return {org,ses,autor,editor,produccion,agente,guiaIA,eventos,atender,cerrar(){
+  if(hijo){ocupado=null;hijo.kill()}
+  editor.cerrar()
+ }}
+ async function atender(req,res){
   const local=host+':'+server.address().port
   res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
   res.setHeader('Cross-Origin-Resource-Policy','same-origin')
@@ -350,7 +380,7 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
    if(ruta==='/api/escuchar'){
     const p=comprobar(d),s=p.escenas.find(x=>x.id===d.escena)
     exigir(s,'Escena inexistente')
-    const wav=await escuchar(s.frases,p.contexto.ritmo)
+    const wav=await voz(s.frases,p.contexto.ritmo)
     res.setHeader('Content-Type','audio/wav')
     return res.end(wav)
    }
@@ -364,24 +394,31 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
     req.url==='/api/escuchar'?'No se pudo sintetizar la voz de Windows.':'No se pudo completar la operación. Revisa los datos.'
    res.writeHead(400,{'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify({error}))
   }
+ }
+ }
+ // El anfitrión selecciona la organización. Ninguna ruta acepta un selector del cliente.
+ const server=createServer((req,res)=>{
+  let org
+  try{org=resolverOrganizacion?resolverOrganizacion(req):propietario}
+  catch{return res.writeHead(403).end()}
+  const ctx=contexto(org)
+  if(!ctx)return res.writeHead(403).end()
+  return ctx.atender(req,res)
  })
+ for(const {org} of db.prepare('SELECT org FROM organizaciones').all())contexto(org)
  let reloj
  server.once('listening',()=>{
-  // Reanudar los trabajos confirmados incluso si hubo un corte antes de registrar la salida.
-  db.prepare(`INSERT OR IGNORE INTO renders SELECT org,trabajo,'espera','Reanudando',0
-    FROM trabajos WHERE org=?`).run(org)
   reloj=setInterval(()=>{
-   try{procesar()}catch{console.error('Error al consultar la cola local.')}
-   try{editor.procesar()}catch{console.error('Error al consultar la cola de montajes.')}
+   try{pesado(pesados)}catch{console.error('Error al consultar la cola de producción.')}
+   try{ligero(ligeros)}catch{console.error('Error al consultar la cola de vistas previas y voz.')}
   },250)
   console.log('ABVideos en http://'+host+':'+server.address().port)
  })
  const cerrar=server.close.bind(server)
- server.close=(...args)=>{eventos.cerrar();return cerrar(...args)}
+ server.close=(...args)=>{for(const c of contextos.values())c.eventos.cerrar();return cerrar(...args)}
  server.on('close',()=>{
   clearInterval(reloj)
-  if(hijo){ocupado=null;hijo.kill()}
-  editor.cerrar()
+  for(const c of contextos.values())c.cerrar()
   cola.cerrar();prov.cerrar();motor.cerrar()
  })
  return server.listen(puerto,host)

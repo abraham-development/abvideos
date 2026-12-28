@@ -252,3 +252,8 @@ CREATE TABLE IF NOT EXISTS pedidos_usuario (
   PRIMARY KEY(org,proyecto,pedido), FOREIGN KEY(org,proyecto) REFERENCES proyectos
 ) STRICT;
 CREATE INDEX IF NOT EXISTS pedidos_proyecto ON pedidos_usuario(org,proyecto,estado,creado DESC);
+
+CREATE TABLE IF NOT EXISTS propietario_local (
+ unico INTEGER PRIMARY KEY CHECK(unico=1),
+ org TEXT NOT NULL REFERENCES organizaciones
+) STRICT;

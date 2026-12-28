@@ -184,27 +184,26 @@ export function operacionesEditor({db,org,ses,salidas}){
   put('montaje-'+trabajo+'.pedido.json',JSON.stringify(x))
   db.prepare("INSERT INTO montajes_render VALUES(?,?,?,?,?,?,?,?,'espera','En cola',0,?)")
    .run(org,trabajo,p.proyecto,p.revision,tipo,clave,inicio,final,Date.now())
-  procesar()
   return fila(trabajo)
  }
- function procesar(){
-  for(const tipo of Object.keys(hijos)){
-   if(hijos[tipo])continue
+ let cerrado=false
+ function procesar(tipo){
+   if(cerrado||hijos[tipo])return
    const r=db.prepare("SELECT trabajo FROM montajes_render WHERE org=? AND tipo=? AND estado='espera' ORDER BY rowid LIMIT 1").get(org,tipo)
-   if(!r)continue
+   if(!r)return
    const {trabajo}=r,clave='montaje-'+trabajo
    actualizar.run('montaje','Preparando',0,org,trabajo)
    const hijo=fork(trabajador,[clave],{windowsHide:true,stdio:['ignore','ignore','inherit','ipc']})
    hijos[tipo]={hijo,trabajo}
-   hijo.on('message',({fase,avance})=>{if(leerFila(trabajo).estado==='montaje')actualizar.run('montaje',fase,avance,org,trabajo)})
+   hijo.on('message',({fase,avance})=>{if(!cerrado&&leerFila(trabajo).estado==='montaje')actualizar.run('montaje',fase,avance,org,trabajo)})
    hijo.on('error',()=>console.error('No se pudo iniciar el render del montaje.'))
    hijo.once('close',codigo=>{
     hijos[tipo]=null
-    if(leerFila(trabajo).estado!=='montaje')return
+    if(cerrado||leerFila(trabajo).estado!=='montaje')return
     if(codigo===0&&existsSync(path(clave+'.mp4')))actualizar.run('listo','Listo',100,org,trabajo)
     else actualizar.run('fallido','No se pudo componer el montaje. Revisa los archivos y vuelve a intentarlo.',0,org,trabajo)
    })
-  }
+   return hijo
  }
  function cancelar(d){
   const r=leerFila(d.trabajo)
@@ -260,8 +259,8 @@ export function operacionesEditor({db,org,ses,salidas}){
  const ensayos=ensayosEditor({db,org,ses,vigente,intervalo,pedido,guardarMontaje,mapa,miniaturas})
  return {
   ensayos,
-  procesar(){procesar();ensayos.procesar()},
-  cerrar(){ensayos.cerrar();for(const h of Object.values(hijos))h?.hijo.kill()},
+  procesar,
+  cerrar(){cerrado=true;ensayos.cerrar();for(const h of Object.values(hijos))h?.hijo.kill()},
   // Rutas locales que el servidor entrega solo si el trabajo o el recurso pertenecen a la organización.
   archivoMontaje(trabajo,ext){
    const r=leerFila(trabajo)
