@@ -1,5 +1,7 @@
 # ABVideos · Traspaso de desarrollo
 
+**28/12/2026 · main · Recursos de AWS eliminados por decisión del propietario.** Se eliminaron en vivo la app `web-abraham-abvideos` de Amplify Gen 3 (`us-east-1`, incluidos `preview`, `production`, backend PostgreSQL y usuarios de prueba) y los 5 roles IAM propios (`despliegue-abraham-abvideos`, `web-preview-abraham-abvideos`, `web-production-abraham-abvideos`, `AFCR-EC2-SSM-Role` con su instance profile y `AFCR-GitHub-Backend-Deploy`). Verificado: 0 apps en Amplify Gen 3 y solo los 5 `AWSServiceRoleFor*` en IAM. Siguiente etapa: preparar el estudio local para correr en la mini PC del propietario y permitir acceso seguro de invitados.
+
 **28/12/2026 · main · Espacio de trabajo y panel de administración en preview v9o2fsecjp, confirmado en Git en local (sin remoto todavía).** Crear proyecto o abrir uno guardado lleva al [espacio de trabajo](infra/aws/piloto/espacio.js) con Escenas, Guion y Personajes. La guía solo se abre desde Agente, edita el mismo proyecto y se puede dejar a medias. Escenas es de lectura: se calcula del guion. Audio y Editor siguen en «Pronto».
 
 En 7d05gx74y8 la web se vio sin estilos: la red de AWS ignora ?v= y entregaba el cuenta.css anterior en su copia comprimida. Desde v9o2fsecjp el paquete pone la versión en el nombre de cada archivo y preview.mjs compara lo publicado con lo enviado, con y sin compresión.
