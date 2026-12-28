@@ -2,7 +2,9 @@
 
 ## Cómo retomar el trabajo
 
-**Flujo de trabajo acordado (28/12/2026):** sin GitHub por ahora. Primero todos los cambios se prueban y revisan en local; cuando el propietario los aprueba, se hace commit de todo en `main` en local y solo se despliega al entorno **preview** de AWS cuando él lo ordena («desplígalo»). Producción sigue vacía y no se toca.
+**Flujo de trabajo acordado (28/12/2026):** sin GitHub por ahora. Primero todos los cambios se prueban y revisan en local; cuando el propietario los aprueba, se hace commit de todo en `main` en local. El piloto en AWS se eliminó el 28/12/2026: no recrearlo ni ejecutar `infra/aws/`.
+
+**Trabajo vigente:** convertir la mini PC del propietario en el servidor de sus invitados. Sigue el [plan por fases](docs/PLAN_SERVIDOR_MINIPC.md), en orden y con aprobación al cerrar cada una. No abrir el estudio a internet antes de aprobar la fase 6.
 
 Para continuar el piloto en Cursor, después de las lecturas iniciales consulta el [traspaso del panel de invitados](TRASPASO_CURSOR.md). Si hay cambios posteriores, prevalece el estado verificado del proyecto.
 
@@ -11,6 +13,8 @@ Para continuar el piloto en Cursor, después de las lecturas iniciales consulta 
 3. Usa el mapa para consultar solo lo necesario. Si una propuesta de diseño difiere del código, verifica el comportamiento con la prueba correspondiente. Una tarea pendiente no concede autorización.
 
 ## Dónde va cada cosa
+
+**Los párrafos siguientes sobre preview, AWS e invitados son historial.** La aplicación, su base y sus roles ya no existen. El código de `infra/aws/` queda como referencia.
 
 Piloto en preview. [Espacio de trabajo](infra/aws/piloto/espacio.js) sin pasos obligatorios; la guía solo se abre desde Agente. [Panel de IA](infra/aws/piloto/panel.js) con [reglas](prototypes/estudio/public/panel-datos.js) y [vista](prototypes/estudio/public/panel-ia.js) compartidas con el estudio local.
 
