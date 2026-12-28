@@ -68,7 +68,7 @@ function pintar(){
  const nombre=preferencias.nombre||'Perfil local'
  $('iniciales').textContent=iniciales(preferencias.nombre)
  $('perfil').textContent=`${nombre} · ${roles[perfil.rol]} de ${perfil.organizacion}`
- mostrarPerfil(preferencias.nombre)
+ mostrarPerfil(preferencias.nombre,perfil.rol)
  marcar(seccion)
  const archivados=proyectos.filter(p=>p.archivado).length
  const listos=salidas.filter(s=>s.estado==='listo')

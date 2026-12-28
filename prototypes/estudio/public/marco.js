@@ -47,8 +47,22 @@ if(nav){
  }
 }
 
-cabecera.querySelector('.right').insertAdjacentHTML('beforeend',`<div class="acceso-cuenta">
- <a class="btn entrar" href="/acceso#entrar">Iniciar sesión</a><a class="btn registrarse" href="/acceso#crear">Crear cuenta</a></div>`)
+const roles={administrador:'Administrador',autor:'Autor',lector:'Lector',invitado:'Invitado'}
+const acceso=document.createElement('div')
+acceso.className='acceso-cuenta'
+cabecera.querySelector('.right').append(acceso)
+function pintarAcceso(datos){
+ if(!datos){
+  acceso.innerHTML=`<a class="btn entrar" href="/acceso#entrar">Iniciar sesión</a><a class="btn registrarse" href="/acceso#crear">Crear cuenta</a>`
+  return
+ }
+ const nombre=datos.nombre||'Perfil local'
+ const letras=nombre.split(/\s+/).filter(Boolean).slice(0,2).map(x=>[...x][0]).join('').toLocaleUpperCase('es-419')||'AB'
+ const rol=roles[datos.rol]||datos.rol||'Administrador'
+ acceso.innerHTML=`<a class="cuenta-activa" href="/cuenta#preferencias" title="Cuenta conectada: ${nombre} (${rol})">
+  <span class="avatar">${letras}</span><span class="cuenta-datos"><b>${nombre}</b><small>${rol}</small></span></a>`
+}
+pintarAcceso(pagina==='acceso'?null:{nombre:'Perfil local',rol:'administrador'})
 
 if(nav){
  const raiz=document.documentElement
@@ -98,8 +112,13 @@ export function marcar(id){
   else a.removeAttribute('aria-current')
  }
 }
-export function perfil(nombre){
+export function perfil(nombre,rol='administrador'){
  const letras=(nombre||'').split(/\s+/).filter(Boolean).slice(0,2).map(x=>[...x][0]).join('').toLocaleUpperCase('es-419')||'AB'
- nav.querySelector('.avatar').textContent=letras
- nav.querySelector('.nombre-perfil').textContent=nombre||'Perfil local'
+ if(nav){
+  nav.querySelector('.avatar').textContent=letras
+  nav.querySelector('.nombre-perfil').textContent=nombre||'Perfil local'
+  const admin=nav.querySelector('[data-grupo="administracion"]')
+  if(admin)admin.hidden=rol!=='administrador'
+ }
+ if(pagina!=='acceso')pintarAcceso({nombre:nombre||'Perfil local',rol})
 }

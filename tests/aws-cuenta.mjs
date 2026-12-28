@@ -50,6 +50,9 @@ assert.match(escrituras.find(s=>s.includes('on public.abonos')),/not i.pausado/)
 assert.match(escrituras.find(s=>s.includes('for update')), /using \(\(select public.es_gestor\(\)\)\)/)
 assert.ok(permisosPanel.some(s=>s.includes('operacion uuid primary key')&&s.includes('cantidad between 1 and 1000000')))
 const archivos=readdirSync(salida)
+// Todo salvo index.html lleva la versión en el nombre y ninguna referencia queda sin ella.
+assert.ok(archivos.every(f=>f==='index.html'||/-[a-f0-9]{12}\.[a-z]+$/.test(f)))
+for(const f of archivos)for(const [,n] of readFileSync(resolve(salida,f),'utf8').matchAll(/["']\.\/([a-z0-9-]+\.[a-z]+)/g))assert.ok(archivos.includes(n),f+' → '+n)
 assert.ok(!archivos.some(f=>/\.abv|\.env|\.sql|\.bin|amplify\.jsonc/.test(f)))
 const server=createServer((req,res)=>{
  const f=req.url.slice(1).split('?')[0]||'index.html'
@@ -84,6 +87,11 @@ try{
   if(path.startsWith('/rest/'))assert.equal(req.headers().authorization,'Bearer jwt-prueba')
   if(path==='/rest/rpc/es_gestor')json=gestor
   if(path==='/rest/rpc/resumen_invitados')json=invitados
+  if(path==='/rest/panel_ia'){
+   assert.ok(gestor)
+   json=req.method()==='POST'?[{version:1,datos:req.postDataJSON().datos}]:[]
+  }
+  if(path==='/rest/pruebas_panel')json=[]
   if(path==='/rest/invitados'){
    assert.ok(gestor)
    if(req.method()==='POST')invitados.push({...req.postDataJSON(),saldo:0,pausado:false})
@@ -147,7 +155,7 @@ try{
  await p.fill('#clave','Ejemplo-local-123')
  await clic('Iniciar sesión')
  await p.getByText(/Todavía no hay/).waitFor()
- await clic('Administración')
+ await clic('Panel de administración')
  await p.fill('#destino','Demo@example.com')
  await clic('Registrar invitación')
  await clic('Asignar créditos')
@@ -185,27 +193,36 @@ try{
  await clic('Reanudar acceso')
  await p.getByText('Acceso permitido').waitFor()
  await p.getByText('200 créditos',{exact:true}).waitFor()
- await clic('Mis proyectos')
+ await clic('Inicio')
  await clic('Crear proyecto')
+ // Crear un proyecto nunca abre la guía.
+ assert.ok(await p.locator('#estudio').isHidden())
+ await p.getByLabel('Texto del video').waitFor()
+ await clic('Agente')
  await clic(/9:16/)
  await clic(/Shorts y Reels/)
  await clic('Continuar')
  for(const t of ['Familias','Taller local']){
-  await p.locator('textarea').fill(t)
+  await p.locator('#estudio textarea').fill(t)
   await clic('Continuar')
  }
  await clic('Primera persona')
- await p.locator('textarea').fill('Hoy abrimos el taller de ilustración.')
+ await p.locator('#estudio textarea').fill('Hoy abrimos el taller de ilustración.')
  await clic('Continuar')
- await p.locator('textarea').fill('Artista')
+ await p.locator('#estudio textarea').fill('Artista')
  await clic('Crear plan')
- await clic('Guardar versión')
- await p.getByText(/Versión guardada/).waitFor()
+ await p.getByRole('heading',{name:'Escenas',exact:true}).waitFor()
+ await clic('Guardar')
+ assert.equal(await p.getByLabel('Nombre del proyecto').evaluate(n=>n.validity.valid),false)
+ await p.getByLabel('Nombre del proyecto').fill('Taller local')
+ await clic('Guardar')
+ await p.getByText('Guardado en Mis proyectos').waitFor()
  await browser.close()
  p=await abrirChrome()
  await p.getByText(/Sesión guardada/).waitFor()
  await clic(/Taller local/)
- await p.getByText('Revisa tu plan de escenas').waitFor()
+ await p.getByRole('heading',{name:'Escenas',exact:true}).waitFor()
+ assert.ok(await p.locator('#estudio').isHidden())
  assert.deepEqual(errores,[])
  assert.equal(llamadas.filter(s=>s.endsWith('sign-in/email')).length,1)
  assert.equal(await p.evaluate(()=>JSON.stringify(localStorage).includes('ejemplo')&&!/jwt-prueba|Ejemplo-local|123456|Taller local/.test(JSON.stringify(localStorage))),true)

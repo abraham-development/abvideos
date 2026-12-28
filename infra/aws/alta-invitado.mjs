@@ -21,7 +21,8 @@ if(import.meta.main){
   ],{env:{...entorno(),AWS_MAX_ATTEMPTS:'1',CI:'true'},encoding:'utf8',windowsHide:true,
    timeout:30000,input:clave?clave+'\n':'',stdio:['pipe','pipe','pipe']}))
   const lista=ejecutar('list')
-  if(Number(lista.Total)!==0||lista.Items.length!==0)throw Error()
+  // El alta inicial exigía cero cuentas. Las siguientes solo exigen que ese correo no exista.
+  if(!Array.isArray(lista.Items)||lista.Items.some(u=>(u.Email??u.email)==null||String(u.Email??u.email).toLowerCase()===correo))throw Error()
   const u=ejecutar('create',randomBytes(36).toString('base64url')+'7!Aa')
   if(u.Email!==correo||!u.EmailVerified)throw Error()
   console.log('Cuenta creada. El invitado debe usar «Activar mi invitación» para elegir su contraseña con OTP.')

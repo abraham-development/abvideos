@@ -8,7 +8,7 @@ Cambios locales sin publicar. Si un abono queda sin respuesta, el [panel](../../
 
 El [servicio de alta](../../infra/aws/servicio-alta.mjs) está pensado para un servidor. Consulta con el JWT de quien llama, de modo que PostgreSQL decide si es el titular y qué invitación puede leer. Solo crea la identidad con invitación activa, descarta la contraseña aleatoria y comprueba el resultado con una lectura posterior. Dos altas simultáneas se agrupan solo dentro del mismo proceso. Entre procesos depende de que el proveedor rechace correos repetidos, lo que falta comprobar en AWS. Falta el adaptador de identidades: requiere decidir el alojamiento y un permiso acotado. El registro público sigue cerrado.
 
-[aws-alta](../../tests/aws-alta.mjs) prueba el servicio con dobles. [aws-politicas](../../tests/aws-politicas.mjs) ejecuta las migraciones en un PostgreSQL desechable con funciones auth simuladas. Se omite si ABVIDEOS_PG_BIN no está definido y no acepta direcciones remotas. Aún no se ha ejecutado.
+[aws-alta](../../tests/aws-alta.mjs) prueba el servicio con dobles. [aws-politicas](../../tests/aws-politicas.mjs) ejecuta las migraciones en un PostgreSQL desechable con funciones auth simuladas. Se omite si ABVIDEOS_PG_BIN no está definido y no acepta direcciones remotas. Pasó el 27/12/2026 en PostgreSQL 17.4 local. No se ha repetido contra preview. [aws-paneles](../../tests/aws-paneles.mjs) recorre con API simulada las vistas de titular, invitado activo, invitado en pausa y cuenta sin invitación.
 
 ## Administración de invitados · 27/12/2026
 

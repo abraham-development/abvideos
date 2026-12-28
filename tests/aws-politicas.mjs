@@ -66,6 +66,7 @@ insert into auth."user" values('titular','titular@example.com'),('ana','ana@exam
  const panel=migracion('20261227061000_panel_privado.sql'),adaptado=panel.replace(/[a-f0-9]{64}/,resumen)
  assert.notEqual(panel,adaptado)
  base(adaptado)
+ base(migracion('20261227184500_panel_ia.sql'))
 
  const id=n=>`00000000-0000-4000-8000-00000000000${n}`
  const abono=(n,quien,cantidad=100)=>`insert into public.abonos(operacion,correo,cantidad) values('${id(n)}','${quien}@example.com',${cantidad})`
@@ -111,6 +112,24 @@ insert into auth."user" values('titular','titular@example.com'),('ana','ana@exam
  pausar(false)
  assert.equal(filas('ana','select titulo from public.proyectos'),'De Ana')
  assert.equal(saldo('ana','ana'),'100')
+
+ // Panel de IA: solo el titular lo ve o modifica, con control de versión.
+ const crearPanel=`insert into public.panel_ia(datos) values('{"meta":50}')`
+ rechaza('ana',crearPanel)
+ filas('titular',crearPanel)
+ rechaza('titular',crearPanel,'23505')
+ const cambio=v=>`update public.panel_ia set version=${v+1},datos='{"meta":60}' where version=${v} returning version`
+ assert.equal(filas('ana',cambio(1)),'')
+ assert.equal(filas('titular',cambio(1)),'2')
+ assert.equal(filas('titular',cambio(1)),'')
+ assert.equal(filas('ana','select count(*) from public.panel_ia'),'0')
+ const ensayo=`insert into public.pruebas_panel(operacion,cuenta) values('${id(7)}','{"costo":1}')`
+ rechaza('ana',ensayo)
+ filas('titular',ensayo)
+ rechaza('titular',ensayo,'23505')
+ rechaza('titular','delete from public.pruebas_panel')
+ assert.equal(filas('ana','select count(*) from public.pruebas_panel'),'0')
+ for(const t of ['panel_ia','pruebas_panel'])assert.match(psql('set role anon; select * from public.'+t).stderr,/42501/)
 
  const anonimo=psql('set role anon; select * from public.abonos;')
  assert.match(anonimo.stderr,/42501/)

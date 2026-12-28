@@ -1,5 +1,5 @@
 import {randomBytes,createCipheriv} from 'node:crypto'
-import {mkdirSync,mkdtempSync,readFileSync,writeFileSync,lstatSync} from 'node:fs'
+import {mkdirSync,mkdtempSync,readFileSync,writeFileSync,lstatSync,readdirSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {execFileSync} from 'node:child_process'
 import {cli,ejecutable,entorno} from './cli.mjs'
@@ -49,6 +49,21 @@ export function clavePublicable(rama,ejecutar=cli){
  if(detalle.ApiKeyId!==id||detalle.Status!=='ACTIVE')throw Error('Cambió la clave de preview.')
  return detalle.ApiKey
 }
+const direccion='https://preview-b23q--web-abraham-abvideos.amplify.app/'
+// Compara lo que recibe un navegador, con y sin compresión, con lo que se envió.
+export async function verificarPublicado(salida,pedir=fetch,esperar=5000){
+ let distintos=[]
+ for(let i=0;i<8;i++){
+  if(i)await new Promise(r=>setTimeout(r,esperar))
+  distintos=[]
+  for(const f of readdirSync(salida))for(const enc of ['identity','gzip, deflate, br, zstd','gzip, deflate, br']){
+   const r=await pedir(direccion+(f==='index.html'?'':f),{headers:{'accept-encoding':enc}})
+   if(!r.ok||await r.text()!==readFileSync(resolve(salida,f),'utf8'))distintos.push(f+' ('+enc+')')
+  }
+  if(!distintos.length)return
+ }
+ throw Error('La web publicada no coincide con el paquete: '+distintos.join(', '))
+}
 export function verificarPreview(cuenta){
  const opciones=['--region',regionPiloto,'--output','json','--no-cli-pager']
  const identidad=JSON.parse(cli('sts','get-caller-identity',...opciones))
@@ -80,6 +95,10 @@ if(import.meta.main){
    console.log(execFileSync(ejecutable,['amplifygen3','deploy','--app',aplicacion,'--env','preview',
     '--region',regionPiloto,'--prebuilt','public','--tags','Project='+etiquetas.Project,'--no-cli-pager'],
     {cwd:resolve(salida,'..'),env,encoding:'utf8',timeout:300000,windowsHide:true,stdio:['ignore','pipe','pipe']}))
+   if(conexion){
+    await verificarPublicado(salida)
+    console.log('Contenido publicado idéntico al paquete, con y sin compresión.')
+   }
   }
  }catch(e){
   console.error(String(e.stderr||e.stdout||e.message).replace(/https?:\S+/g,'[URL omitida]').slice(-900))

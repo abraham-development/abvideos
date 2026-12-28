@@ -37,7 +37,12 @@ if(import.meta.main){
   // Conservamos el retorno automático a localhost sin lanzar el navegador por defecto.
   const env=entorno()
   env.BROWSER='node -p "process.argv[1]" %s'
-  execFileSync(ejecutable,['login','--region','us-east-1'],{env,stdio:'inherit',windowsHide:true})
+  // --profile <nombre>: login separado en otro perfil local. El perfil por defecto
+  // conserva role_arn/source_profile para asumir el rol de despliegue (ver previo.mjs).
+  const args=['login','--region','us-east-1']
+  if(process.argv[3]==='--profile'&&process.argv[4])args.push('--profile',process.argv[4])
+  else if(process.argv[3])throw Error('Uso: login [--profile nombre].')
+  execFileSync(ejecutable,args,{env,stdio:'inherit',windowsHide:true})
  }else if(!orden){
   console.log(cli('--version'))
   if(!cli('amplifygen3','create','help').includes('--name'))throw Error('Falta Amplify Gen 3')

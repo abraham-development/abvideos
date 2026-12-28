@@ -10,7 +10,9 @@ Para continuar el piloto en Cursor, después de las lecturas iniciales consulta 
 
 ## Dónde va cada cosa
 
-Administración de invitados en preview. [Panel](infra/aws/piloto/invitados.js), [cliente](infra/aws/piloto/sesion.js), [permisos y abonos](infra/aws/piloto/migrations/20261227061000_panel_privado.sql) y [alta operativa](infra/aws/alta-invitado.mjs). El [servicio de alta](infra/aws/servicio-alta.mjs) está sin conectar ni desplegar. Ver [ADR 029](docs/decisions/029-piloto-aws.md) y las pruebas locales de [panel](tests/aws-cuenta.mjs), [alta](tests/aws-alta.mjs) y [políticas en PostgreSQL desechable](tests/aws-politicas.mjs). No crear cuentas ni activar Connect sin autorización.
+Piloto en preview. [Espacio de trabajo](infra/aws/piloto/espacio.js) sin pasos obligatorios; la guía solo se abre desde Agente. [Panel de IA](infra/aws/piloto/panel.js) con [reglas](prototypes/estudio/public/panel-datos.js) y [vista](prototypes/estudio/public/panel-ia.js) compartidas con el estudio local.
+
+Administración de invitados en preview. [Panel](infra/aws/piloto/invitados.js), [cliente](infra/aws/piloto/sesion.js), [permisos y abonos](infra/aws/piloto/migrations/20261227061000_panel_privado.sql) y [alta operativa](infra/aws/alta-invitado.mjs). El [servicio de alta](infra/aws/servicio-alta.mjs) está sin conectar ni desplegar. Ver [ADR 029](docs/decisions/029-piloto-aws.md) y las pruebas locales de [panel](tests/aws-cuenta.mjs), [vistas por tipo de cuenta](tests/aws-paneles.mjs), [alta](tests/aws-alta.mjs) y [políticas en PostgreSQL desechable](tests/aws-politicas.mjs). No crear cuentas ni activar Connect sin autorización.
 
 La [prueba real de aislamiento](tests/aws-aislamiento.mjs) requiere autorización específica para dos altas sintéticas, limpieza y Connect temporal en preview/source-upload. Ver [ADR 029](docs/decisions/029-piloto-aws.md).
 

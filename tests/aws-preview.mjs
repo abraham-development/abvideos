@@ -32,6 +32,11 @@ try{
  assert.equal(await pagina.locator('#estudio').isVisible(),false)
  await abrir(clave)
  await pagina.locator('#estudio').waitFor()
+ // La guía es opcional: se puede ir directo al guion y volver al inicio con Atrás.
+ await pagina.getByRole('button',{name:'Empezar directo en el guion'}).click()
+ await pagina.getByText('Pega tu guion').waitFor()
+ for(let i=0;i<6;i++)await pagina.getByRole('button',{name:'Atrás'}).click()
+ await pagina.getByText('¿Dónde se verá tu video?').waitFor()
  pagina.on('request',req=>envios.push(req.method()))
  const clic=name=>pagina.getByRole('button',{name}).click()
  await clic(/9:16/)

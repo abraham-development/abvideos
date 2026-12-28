@@ -34,13 +34,11 @@ try{
  await ancho(252)
  await captura('estudio')
 
- // Los accesos quedan arriba a la derecha.
- for(const nombre of ['Iniciar sesión','Crear cuenta']){
-  const c=await page.getByRole('link',{name:nombre,exact:true}).boundingBox()
-  assert.ok(c.x>1100&&c.y+c.height<64,nombre)
- }
- assert.deepEqual(await page.locator('.registrarse').evaluate(e=>[getComputedStyle(e).color,getComputedStyle(e).backgroundColor]),
-  ['rgb(255, 255, 255)','rgb(19, 20, 31)'])
+ // La cuenta activa y su rol quedan visibles arriba a la derecha (sin botones de Iniciar sesión).
+ const cuenta=await page.locator('.cuenta-activa').boundingBox()
+ assert.ok(cuenta.x>1100&&cuenta.y+cuenta.height<64,'cuenta activa arriba a la derecha')
+ assert.match(await page.locator('.cuenta-activa').innerText(),/Perfil local.*Administrador/s)
+ assert.equal(await page.getByRole('link',{name:'Iniciar sesión',exact:true}).count(),0)
 
  // Contraer conserva nombres accesibles y se recuerda al recargar.
  await alternar.click()
@@ -93,7 +91,7 @@ try{
  await page.keyboard.press('Escape')
 
  // Acceso: valida, no envía datos y vacía las contraseñas.
- await page.getByRole('link',{name:'Crear cuenta',exact:true}).click()
+ await page.goto(url+'/acceso#crear')
  await page.locator('#crear').waitFor()
  await captura('crear-cuenta')
  const previos=enviados.length
@@ -128,7 +126,7 @@ try{
  for(const width of [390,320]){
   await page.setViewportSize({width,height:800})
   assert.equal(await lateral.locator('[data-do]:visible').count(),6)
-  assert.ok(await page.getByRole('link',{name:'Iniciar sesión',exact:true}).isVisible())
+  assert.ok(await page.locator('.cuenta-activa').isVisible())
   await captura('movil-'+width)
   await alternar.click()
   await lateral.getByRole('link',{name:'Mis proyectos'}).waitFor()

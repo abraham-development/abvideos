@@ -1,4 +1,5 @@
 const el=id=>document.getElementById(id)
+const fecha=t=>new Date(t).toLocaleString('es-PE',{dateStyle:'medium',timeStyle:'short'})
 const numero=n=>Number(n).toLocaleString('es-PE')
 function crear(tipo,texto){
  const nodo=document.createElement(tipo)
@@ -6,7 +7,7 @@ function crear(tipo,texto){
  return nodo
 }
 export function administracion(api){
- const panel=el('admin'),aviso=el('aviso')
+ const panel=el('invitados'),aviso=el('aviso')
  let ocupado=false
  // Un envío sin respuesta conserva su UUID. Reintentar nunca crea un segundo abono.
  const pendientes=new Map()
@@ -40,7 +41,7 @@ export function administracion(api){
   if(!lista.length)el('personas').textContent='Registra el primer correo para asignar créditos.'
   el('movimientos').replaceChildren(...abonos.map(a=>{
    const fila=crear('div',a.correo)
-   fila.append(crear('strong','+'+numero(a.cantidad)),crear('span',new Date(a.creado).toLocaleString('es-PE')))
+   fila.append(crear('strong','+'+numero(a.cantidad)),crear('span',fecha(a.creado)))
    return fila
   }))
   if(!abonos.length)el('movimientos').textContent='Todavía no hay abonos.'
@@ -57,6 +58,7 @@ export function administracion(api){
    aviso.textContent=hecho
   }catch(e){
    aviso.textContent=hecho?hecho+' Actualiza la lista para ver los cambios.':
+    e.aviso?e.aviso:
     e.estado===409?'El registro ya existe. Actualiza la lista para revisar el saldo.':
     'No se pudo confirmar la operación. Actualiza la lista antes de volver a intentarlo.'
   }finally{ocupado=false;panel.inert=false}
@@ -65,7 +67,8 @@ export function administracion(api){
   const bloque=crear('article',''),fila=crear('div','')
   fila.className='fila'
   const info=crear('strong',u.correo)
-  info.append(crear('span',u.pausado?'Acceso pausado':'Acceso permitido'))
+  info.append(crear('span',u.pausado?'Acceso pausado':'Acceso permitido'),
+   crear('span',u.ultimo?'Último abono: '+fecha(u.ultimo):'Sin abonos'))
   fila.append(info,crear('b',numero(u.saldo)+' créditos'))
   bloque.append(fila)
   const acciones=crear('div','')
@@ -84,7 +87,7 @@ export function administracion(api){
     cancelar.onclick=()=>{form.remove();acciones.hidden=false;abonar.focus()}
     const confirmar=crear('button','Confirmar abono')
     confirmar.className='accion'
-    const resumen=crear('small','Escribe cuántos créditos quieres agregar.')
+    const resumen=crear('small','Escribe cuántos créditos quieres agregar. Un abono no se puede retirar desde este panel.')
     campo.oninput=()=>{resumen.textContent=campo.validity.valid?'Nuevo saldo estimado de '+numero(Number(u.saldo)+campo.valueAsNumber)+' créditos.':'Usa un número entero entre 1 y 1 000 000.'}
     const pendiente=pendientes.get(u.correo),id=pendiente?.id??crypto.randomUUID()
     if(pendiente){
@@ -127,18 +130,18 @@ export function administracion(api){
   e.preventDefault()
   ejecutar(async()=>{
    const correo=el('destino').value.trim().toLowerCase()
-   const [v]=await api.invitar(correo)
+   let v
+   try{[v]=await api.invitar(correo)}catch(e){
+    e.aviso=e.estado===409?'Ese correo ya está registrado. Búscalo en la lista de invitados.':
+     e.estado===400?'Revisa el correo. Usa solo letras sin tilde, números y los signos . _ % + -':
+     e.estado===403?'No se puede registrar ese correo. Tu propia cuenta no necesita invitación.':''
+    throw e
+   }
    if(v?.correo!==correo)throw Error()
    el('alta').reset()
    return 'Invitación registrada. Falta dar de alta la cuenta en AWS.'
   })
  }
  el('actualizar').onclick=()=>ejecutar()
- el('gestionar').hidden=false
- el('gestionar').onclick=()=>{
-  for(const id of ['biblioteca','estudio'])el(id).hidden=true
-  el('mensaje').textContent=''
-  panel.hidden=false
-  ejecutar()
- }
+ return ()=>ejecutar()
 }

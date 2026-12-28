@@ -8,8 +8,24 @@
 <title>ABVideos · Acceso al estudio</title>
 <link rel="icon" href="./logo.svg">
 <link rel="stylesheet" href="./estudio.css">
-<link rel="stylesheet" href="./cuenta.css?v=20261227">
-<header><img src="./logo.svg" alt="" width="34" height="34">ABVideos <small>Prueba privada</small></header>
+<link rel="stylesheet" href="./cuenta.css">
+<link rel="stylesheet" href="./admin.css">
+<header><img src="./logo.svg" alt="" width="34" height="34">ABVideos <small>Prueba privada</small>
+ <button id="cuentaActiva" hidden title="Mi cuenta"><b class="avatar" aria-hidden="true"></b><span><strong id="correoActivo"></strong><em id="rolActivo"></em></span></button></header>
+<div id="marco">
+<nav id="menu" aria-label="Principal" hidden>
+ <button id="misPlanes" data-icono="carpeta">Inicio</button>
+ <h2>Proyecto</h2>
+ <button id="irAgente" data-icono="magia">Agente</button>
+ <button id="irEscenas" data-icono="escenas">Escenas</button>
+ <button id="irGuion" data-icono="guion">Guion</button>
+ <button id="irPersonajes" data-icono="personajes">Personajes</button>
+ <button class="pronto" data-icono="audio" disabled>Audio<small>Pronto</small></button>
+ <button class="pronto" data-icono="tijeras" disabled>Editor<small>Pronto</small></button>
+ <h2 id="grupoAdmin" hidden>Administración</h2>
+ <button id="gestionar" data-icono="ajustes" hidden>Panel de administración</button>
+ <div class="pie"><button id="miCuenta" data-icono="ayuda">Mi cuenta y ayuda</button><button id="salir" data-icono="izq">Cerrar sesión</button></div>
+</nav>
 <main>
  <section id="acceso" hidden>
   <div class="cinta" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
@@ -31,31 +47,57 @@
   </div>
  </section>
  <section id="panel" hidden>
-  <div class="fila"><button id="misPlanes">Mis proyectos</button><button id="gestionar" hidden>Administración</button><button id="salir">Cerrar sesión</button></div>
   <div id="admin" hidden>
-   <h1>Invitados y créditos</h1>
-   <p>Los créditos se conservan hasta agotarse. La generación de pago sigue desactivada.</p>
-   <div id="totales"></div>
-   <form id="alta">
-    <label for="destino">Correo del invitado</label>
-    <div class="registro"><input id="destino" type="email" required maxlength="254" autocomplete="off" placeholder="nombre@ejemplo.com"><button class="accion">Registrar invitación</button></div>
-   </form>
-   <p class="nota">Después de registrar el correo, da de alta la cuenta en AWS. El invitado podrá solicitar su código en «Activar mi invitación». Este panel no envía correos.</p>
-   <div id="aviso" role="status"></div>
-   <div class="fila"><h2>Invitados</h2><button id="actualizar">Actualizar</button></div>
-   <div id="personas"></div>
-   <h2>Últimos abonos</h2><div id="movimientos"></div>
+   <div id="panelIA">
+    <div class="line intro"><div><h1>Panel de administración</h1>
+     <p>Invitados, créditos, modelos y costos. Los costos de IA son simulados: no se genera contenido ni se gasta dinero.</p></div>
+     <button class="secondary" data-accion="limites" id="limites">Límites y margen</button></div>
+    <section id="resumen" aria-label="Resumen de simulación"></section>
+    <div id="secciones" role="group" aria-label="Secciones"></div>
+    <div id="errorGeneral" class="error" role="alert" hidden></div>
+    <section id="contenido" aria-label="Configuración"></section>
+    <dialog aria-labelledby="encabezado"></dialog>
+   </div>
+   <div id="invitados">
+    <h2>Invitados y créditos</h2>
+    <p>Los créditos se conservan hasta agotarse. La generación de pago sigue desactivada.</p>
+    <div id="totales"></div>
+    <form id="alta">
+     <label for="destino">Correo del invitado</label>
+     <div class="registro"><input id="destino" type="email" required maxlength="254" autocomplete="off" placeholder="nombre@ejemplo.com"><button class="accion">Registrar invitación</button></div>
+    </form>
+    <p class="nota">Después de registrar el correo, da de alta la cuenta en AWS. El invitado podrá solicitar su código en «Activar mi invitación». Este panel no envía correos.</p>
+    <div id="aviso" role="status"></div>
+    <div class="fila"><h2>Invitados</h2><button id="actualizar">Actualizar</button></div>
+    <div id="personas"></div>
+    <h2>Últimos abonos</h2><div id="movimientos" class="movimientos"></div>
+   </div>
+   <div id="avisoPanel" role="status"></div>
   </div>
-  <div id="saldo" hidden></div>
-  <div id="biblioteca">
-   <h1>Mis proyectos</h1>
-   <p id="usuario"></p>
-   <button id="nuevo" class="accion">Crear proyecto</button>
-   <div id="lista"></div>
+  <div id="cuenta" hidden>
+   <h1>Mi cuenta</h1>
+   <h2>Datos de acceso</h2>
+   <p id="datosCuenta"></p>
+   <p class="nota">Para cambiar tu contraseña, cierra sesión y elige «Olvidé mi contraseña». Recibirás un código en tu correo.</p>
+   <h2>Últimos créditos recibidos</h2>
+   <div id="historial" class="movimientos"></div>
+   <h2>Ayuda</h2>
+   <details><summary>¿Qué puedo hacer en esta prueba?</summary><p>Preparar un plan de escenas con tu guion, guardarlo en tu cuenta y descargarlo. Todavía no se generan videos.</p></details>
+   <details><summary>¿Para qué sirven los créditos?</summary><p>Se usarán cuando se active la generación. Por ahora no se descuentan, no vencen y no representan dinero.</p></details>
+   <details><summary>¿Cómo guardo mis cambios?</summary><p>Pulsa «Guardar» arriba en tu proyecto. Cada guardado conserva las versiones anteriores. Los que tienen el mismo nombre aparecen juntos en Mis proyectos.</p></details>
+   <details><summary>¿Quién puede ver mis proyectos?</summary><p>En la aplicación, solo tú. El administrador ve tu correo y tus créditos. Quien opera la base de datos podría acceder por motivos técnicos. Evita incluir datos sensibles.</p></details>
+   <details><summary>¿Y si algo no funciona?</summary><p>Descarga tu plan si puedes y escribe a la persona que te invitó. Cuéntale qué estabas haciendo y qué mensaje apareció.</p></details>
+  </div>
+  <div id="inicio">
+   <div class="intro"><b class="avatar" aria-hidden="true"></b><div><h1>Inicio</h1><p id="usuario"></p></div><button id="nuevo" class="accion">Crear proyecto</button></div>
+   <div id="metricas"><p id="saldo"></p><p id="cuantos"></p></div>
+   <div id="biblioteca"><h2>Mis proyectos</h2><div id="lista"></div></div>
   </div>
  </section>
  <p role="status" id="mensaje" aria-live="polite">Cargando el acceso a tu estudio…</p>
+ <section id="espacio" hidden></section>
  <section id="estudio" hidden></section>
 </main>
-<script type="module" src="./cuenta.js?v=20261227b"></script>
+</div>
+<script type="module" src="./cuenta.js"></script>
 </html>

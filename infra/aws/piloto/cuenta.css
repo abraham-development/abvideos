@@ -13,27 +13,118 @@ button:disabled{opacity:.65;cursor:wait}
 #codigo{letter-spacing:.4em;font-size:20px}
 #mensaje{text-align:center;color:#4e388e;font-weight:600}
 #mensaje:not(:empty){padding:12px;background:#f3efff;border-radius:12px}
-#panel{padding:14px 24px 24px}
+#panel{padding:0;background:none;border:0;box-shadow:none}
 #panel [hidden]{display:none!important}
 #panel .fila{align-items:center}
-#gestionar,#saldo{background:#f1eeff;border-radius:12px;color:#5133bc;padding:8px 12px;font-weight:600}
-#saldo{margin-top:16px}
-#admin{overflow-wrap:anywhere}
-#admin h2{font-size:18px;margin:20px 0 12px}
+#invitados,#cuenta{overflow-wrap:anywhere}
+#invitados h2,#cuenta h2{font-size:18px;margin:20px 0 12px}
 #totales{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:24px 0}
 #totales div{padding:14px;background:#f6f5fc;border-radius:16px}
 #totales strong{font-size:24px;color:#5031bb}
-#admin .registro,#admin article form{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
-#admin input{flex:1 1 160px;margin:0;min-width:0}
-#admin small{flex-basis:100%}
-#admin .nota,#movimientos,#admin small{color:#59607a;font-size:14px;line-height:1.5}
+#invitados .registro,#invitados article form{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+#invitados input{flex:1 1 160px;margin:0;min-width:0}
+#invitados small{flex-basis:100%}
+#panel .nota,.movimientos,#invitados small{color:#59607a;font-size:14px;line-height:1.5}
 #aviso{color:#5133bc;font-weight:600}
-#admin article{padding:12px 16px 16px;border:1px solid #e1dfef;border-radius:16px;margin-bottom:10px}
-#admin article .fila{margin:0 0 14px}
-#admin article button{padding:9px 12px;font-size:14px}
-#admin article b,#movimientos strong{color:#5133bc}
-#movimientos div{border-top:1px solid #eeeaf7;padding:10px 0}
-#movimientos strong{float:right}
-@media(max-width:520px){#panel{padding:12px}#totales div{padding:9px}#totales span{font-size:12px}#totales strong{font-size:19px}}
+#invitados article{padding:12px 16px 16px;border:1px solid #e1dfef;border-radius:16px;margin-bottom:10px}
+#invitados article .fila{margin:0 0 14px}
+#invitados article button{padding:9px 12px;font-size:14px}
+#invitados article b,.movimientos strong{color:#5133bc}
+.movimientos div{border-top:1px solid #eeeaf7;padding:10px 0}
+.movimientos strong{float:right}
+@media(max-width:520px){#totales div{padding:9px}#totales span{font-size:12px}#totales strong{font-size:19px}}
+#lista{margin-top:20px}
+#lista details{padding:0 0 8px 16px;border:0}
+#lista summary{font-size:14px;color:#5133bc}
 #lista button{display:block;margin:10px 0;text-align:left;width:100%;overflow-wrap:anywhere}
 @media(max-width:520px){.enlaces{justify-content:center}.cinta{height:50px;transform:scale(.75) rotate(-6deg)}}
+
+/* Marco con sesión iniciada: barra lateral oscura y página de inicio, como en el estudio local. */
+.dentro{background:#f5f5f8}
+.dentro header{position:sticky;top:0;z-index:5;height:64px;padding:0 20px}
+#cuentaActiva{display:flex;align-items:center;gap:9px;padding:4px 14px 4px 5px;border-radius:99px;background:#f7f6fc;text-align:left;min-width:0;letter-spacing:0;line-height:1.25}
+#cuentaActiva span{min-width:0}
+#cuentaActiva strong,#cuentaActiva em{display:block;font-size:13px;font-style:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#1c1d2b}
+#cuentaActiva em{font-size:12px;color:#5133bc}
+.avatar{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:#e7dfff;color:#4a2fb0;font-size:12px}
+.dentro #marco{display:grid;grid-template-columns:252px minmax(0,1fr)}
+#menu{position:sticky;top:64px;height:calc(100dvh - 64px);display:flex;flex-direction:column;gap:3px;padding:16px 12px;background:#13141f;color:#b4b8cc;overflow:auto}
+#menu h2{font-size:12px;font-weight:600;color:#9095ad;margin:14px 14px 4px}
+#menu button{display:flex;align-items:center;gap:12px;width:100%;min-height:42px;padding:0 14px;border:0;border-radius:9px;background:none;color:inherit;font-size:14px;font-weight:500;text-align:left;white-space:nowrap}
+#menu button:hover{background:#1d1f2e;color:white}
+#menu [aria-current],#menu [aria-current]:hover{background:#6845ec;color:white;font-weight:600}
+#menu svg{flex:none}
+#menu .pie{margin-top:auto;border-top:1px solid #ffffff1f;padding-top:10px}
+.dentro main{width:100%;max-width:1080px;margin:0 auto;padding:30px 34px 50px}
+.dentro #estudio,#invitados,#cuenta,#biblioteca{background:white;border:1px solid #e1e3ee;border-radius:16px;box-shadow:0 2px 4px #21224304;padding:22px 24px}
+.dentro #estudio{max-width:820px}
+#invitados h1,#cuenta h1{margin-top:0}
+.intro{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.intro .avatar{width:54px;height:54px;font-size:19px}
+.intro h1,.intro p{margin:0}
+.intro div{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
+#metricas{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0 18px}
+#metricas p{margin:0;padding:17px 21px;background:white;border:1px solid #e1e3ee;border-radius:16px;font-size:14px}
+#metricas strong{display:block;font-size:26px;line-height:1.25;color:#1c1d2b}
+#biblioteca h2{font-size:18px;margin:0}
+#biblioteca #lista{margin-top:12px}
+@media(max-width:850px){
+ .dentro header{padding:0 12px;height:58px}
+ .dentro header small{display:none}
+ #cuentaActiva{margin-left:auto}
+ .dentro #marco{display:block}
+ #menu{top:58px;z-index:4;height:auto;flex-direction:row;padding:7px 8px;gap:4px;overflow:auto hidden}
+ #menu h2{display:none}
+ #menu button{width:auto;min-height:40px;padding:0 11px;gap:7px;font-size:13px}
+ #menu .pie{display:flex;gap:4px;margin:0;padding:0;border:0}
+ .dentro main{padding:18px 14px 40px}
+ .dentro #estudio,#invitados,#cuenta,#biblioteca{padding:16px}
+ #metricas{gap:10px}
+ #metricas p{padding:13px}
+ .intro .accion{width:100%}
+}
+#menu .pronto,#menu .pronto:hover{background:none;color:#8a8fa8;opacity:1;cursor:default}
+#menu .pronto small{margin-left:auto;padding:0;background:none;color:inherit;font-size:12px}
+@media(max-width:850px){#menu .pronto{display:none}}
+
+/* Base del panel de IA. admin.css se empaqueta limitado a #panelIA. */
+#panelIA{--violet:#6845ec;--accent:#6040da;--muted:#626678;--line:#e3e4ec;font-size:15px;line-height:1.45;color:#1c1d2b;font-variant-numeric:tabular-nums}
+#panelIA section{background:none;border:0;border-radius:0;box-shadow:none;padding:0}
+#panelIA h1,#panelIA h2,#panelIA h3{margin:0;letter-spacing:-.5px;line-height:1.25}
+#panelIA p{margin:6px 0 0}
+#panelIA .intro{margin-bottom:12px}
+#panelIA span{display:inline;color:inherit;font-size:inherit;font-weight:inherit}
+#panelIA small{margin:0;padding:0;background:none;border-radius:0;color:var(--muted);font-weight:400}
+#panelIA i{display:inline-flex;align-items:center;flex:none;width:auto;height:auto;background:none}
+#panelIA i:after{content:none}
+#panelIA svg{flex:none}
+#panelIA button{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:auto;padding:0;border:0;border-radius:9px;background:none;font-weight:550}
+#panelIA .primary,#panelIA .secondary{min-height:39px;padding:9px 16px;font-size:14px;font-weight:600;white-space:nowrap}
+#panelIA .primary,#panelIA .primary:hover{background:var(--violet);color:white}
+#panelIA .secondary{background:white;border:1px solid #dadce6}
+#panelIA .close{width:32px;height:32px;color:var(--muted)}
+#panelIA select,#panelIA input{font:inherit;font-size:14px;width:100%;min-width:0;margin:0;padding:10px 12px;border:1px solid #dcdee7;border-radius:9px;background:white;color:inherit}
+#panelIA dialog{padding:0;width:min(92vw,540px);max-height:88dvh;border:0;border-radius:19px;color:inherit}
+#panelIA dialog::backdrop{background:#15152e66}
+#panelIA .top{display:flex;justify-content:space-between;align-items:center;padding:18px 23px;border-bottom:1px solid var(--line)}
+#panelIA .body{padding:22px 24px;display:flex;flex-direction:column;gap:17px}
+#panelIA .body label>input,#panelIA .body label>select{margin-top:7px}
+#panelIA .body input[type=checkbox]{display:inline;width:18px;accent-color:var(--violet);margin:0 9px 0 0;vertical-align:middle}
+#panelIA .acciones{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+#panelIA .error{color:#9b2531;background:#ffecef;padding:10px;border-radius:6px;font-size:14px}
+#invitados>h2:first-child{margin-top:0}
+#avisoPanel:not(:empty){position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:9;background:#282439;color:white;padding:12px 20px;border-radius:12px;font-size:14px;width:max-content;max-width:94vw}
+
+/* Espacio de trabajo */
+#espacio{background:none;border:0;box-shadow:none;padding:0}
+.barra{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.barra input{flex:1 1 220px;margin:0;font-weight:600}
+.estadoProyecto{margin:8px 2px 12px;font-size:14px;min-height:21px}
+.hoja{background:white;border:1px solid #e1e3ee;border-radius:16px;padding:22px 24px}
+.hoja h1{margin:0 0 14px;font-size:24px}
+.hoja h2{font-size:18px;margin:22px 0 12px}
+.hoja textarea{display:block;margin-top:6px;font-weight:400}
+.hoja details textarea{min-height:80px}
+.ajustes{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:12px}
+.ajustes select,.ajustes input{display:block;width:100%;margin:6px 0 0;font:inherit;font-weight:400;padding:12px;border:1px solid #dcddee;border-radius:12px;background:white;color:inherit}
+@media(max-width:850px){.hoja{padding:16px}}

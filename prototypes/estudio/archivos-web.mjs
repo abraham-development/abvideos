@@ -3,6 +3,7 @@ for(const ruta of ['/admin.html','/admin.js','/admin.css','/tarifas.js','/cuenta
  '/asistencia.js','/director.js','/agente.js','/agente.css','/plantillas.js','/produccion.js'])rutas.add(ruta)
 const paginas={'/':'/index.html','/admin':'/admin.html','/cuenta':'/cuenta.html','/acceso':'/acceso.html'}
 for(const ruta of ['/marco.js','/marco.css','/acceso.html','/acceso.js','/acceso.css'])rutas.add(ruta)
+for(const ruta of ['/panel-ia.js','/panel-datos.js'])rutas.add(ruta)
 rutas.add('/portada.js')
 rutas.add('/centro-agente.js')
 rutas.add('/estilos-vista.js')
