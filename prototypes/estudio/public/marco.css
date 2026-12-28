@@ -133,3 +133,8 @@ main{padding-top:26px}
  body:not([data-pagina=acceso]) .entrar{background:none;color:inherit}}
 @media(max-width:430px){header #volver,.cuenta-datos{display:none}.cuenta-activa{padding:4px}}
 @media(max-width:359px){header .marca,#pedir-ayuda{display:none}}
+@media(max-width:850px){
+ .acceso-cuenta .btn.cerrar-sesion{padding:3px 6px;font-size:12px;line-height:1.1;white-space:normal;max-width:58px}
+ [data-servidor] .cuenta-datos{display:none}
+ [data-servidor] .cuenta-activa{padding:4px}
+}

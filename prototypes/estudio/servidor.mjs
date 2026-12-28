@@ -1,4 +1,6 @@
 import {turno} from './turnos.mjs'
+import {cuentas} from './cuentas.mjs'
+import {puerta} from './puerta.mjs'
 import {createServer} from 'node:http'
 import {fork} from 'node:child_process'
 import {existsSync,readFileSync,createReadStream,statSync} from 'node:fs'
@@ -30,10 +32,11 @@ const errores={
  inconcluso:'La generación quedó interrumpida. Puedes volver a exportar con los recursos guardados.'
 }
 
-export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?verificarFal:null,estimar=lab==='estudio'?estimarPlanFal:null,
- {resolverOrganizacion,inicioVacio=false,maximoImportacion,clienteDirector=lab==='estudio'&&process.env.ABVIDEOS_DIRECTOR_INTERNO==='1'?gateway():null,verificarGateway=lab==='estudio'?verificarVercel:null}={}){
- exigir(process.env.ABVIDEOS_SERVIDOR!=='1','Modo servidor pendiente de autenticación. Usa el modo local.')
- const localInicial=sesionLocal(lab,inicioVacio)
+export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estudio',puerto=4173,verificar=lab==='estudio'?verificarFal:null,estimar=lab==='estudio'?estimarPlanFal:null,
+ {servidor=process.env.ABVIDEOS_SERVIDOR==='1',ahora=Date.now,resolverOrganizacion,inicioVacio=false,maximoImportacion,clienteDirector=lab==='estudio'&&process.env.ABVIDEOS_DIRECTOR_INTERNO==='1'?gateway():null,verificarGateway=lab==='estudio'?verificarVercel:null}={}){
+ exigir(servidor?lab!=='estudio':lab!=='servidor','El laboratorio no corresponde al modo de inicio.')
+ const localInicial=sesionLocal(lab,servidor||inicioVacio)
+ const acceso=servidor?puerta(cuentas(localInicial,ahora),localInicial.org):null
  const {db,motor,prov,cola,org:propietario}=localInicial
  const contextos=new Map(),pesados=new Map(),ligeros=new Map()
  const pesado=turno(),ligero=turno()
@@ -261,7 +264,7 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
   if(hijo){ocupado=null;hijo.kill()}
   editor.cerrar()
  }}
- async function atender(req,res){
+ async function atender(req,res,vigente){
   const local=host+':'+server.address().port
   res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
   res.setHeader('Cross-Origin-Resource-Policy','same-origin')
@@ -288,6 +291,12 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
    }
    if(req.method==='GET' && rutas.has(ruta)){
     res.setHeader('Content-Type',mime[extname(ruta)]+'; charset=utf-8')
+    if(acceso&&ruta.endsWith('.html')){
+     const html=readFileSync(resolve(publicDir,ruta.slice(1)),'utf8')
+     if(ruta==='/acceso.html')return res.end(html.replace('<body ','<body data-servidor="1" '))
+     const nombre=ses.preferencias().nombre||''
+     return res.end(html.replace('<body ',()=>'<body data-servidor="1" data-rol="'+ses.perfil().rol+'" data-nombre="'+encodeURIComponent(nombre.toWellFormed())+'" '))
+    }
     return res.end(readFileSync(resolve(publicDir,ruta.slice(1))))
    }
    const ensayo=ruta.match(/^\/ensayos-editor\/([a-f0-9-]{36})\/(original\.mp4|variante\.mp4|centro\.wav|lados\.wav)$/)
@@ -325,6 +334,7 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
     cuerpo+=chunk
     if(cuerpo.length>(ruta==='/api/guardar'?4000000:200000))return res.writeHead(413).end()
    }
+   if(vigente&&!vigente())return res.writeHead(401).end()
    const d=JSON.parse(cuerpo)
    if(ruta.startsWith('/api/produccion/')){
     if(req.headers['x-abvideos-cliente']!=='mcp')return res.writeHead(403).end()
@@ -398,6 +408,13 @@ export function iniciar(lab='estudio',puerto=4173,verificar=lab==='estudio'?veri
  }
  // El anfitrión selecciona la organización. Ninguna ruta acepta un selector del cliente.
  const server=createServer((req,res)=>{
+  if(acceso){
+   const local=host+':'+server.address().port
+   return acceso(req,res,local,contexto).catch(()=>{
+    if(res.headersSent)res.destroy()
+    else res.writeHead(500).end()
+   })
+  }
   let org
   try{org=resolverOrganizacion?resolverOrganizacion(req):propietario}
   catch{return res.writeHead(403).end()}

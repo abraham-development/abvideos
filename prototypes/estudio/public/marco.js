@@ -3,6 +3,7 @@
 import {icon} from './iconos.js'
 
 const pagina=document.body.dataset.pagina
+const servidor=document.body.dataset.servidor==='1'
 const enEstudio=pagina==='estudio'
 const nav=document.getElementById('lateral')
 const cabecera=document.querySelector('header')
@@ -53,16 +54,42 @@ acceso.className='acceso-cuenta'
 cabecera.querySelector('.right').append(acceso)
 function pintarAcceso(datos){
  if(!datos){
+  if(servidor)return
   acceso.innerHTML=`<a class="btn entrar" href="/acceso#entrar">Iniciar sesión</a><a class="btn registrarse" href="/acceso#crear">Crear cuenta</a>`
   return
  }
  const nombre=datos.nombre||'Perfil local'
- const letras=nombre.split(/\s+/).filter(Boolean).slice(0,2).map(x=>[...x][0]).join('').toLocaleUpperCase('es-419')||'AB'
+ const letras=iniciales(datos.nombre)
  const rol=roles[datos.rol]||datos.rol||'Administrador'
- acceso.innerHTML=`<a class="cuenta-activa" href="/cuenta#preferencias" title="Cuenta conectada: ${nombre} (${rol})">
-  <span class="avatar">${letras}</span><span class="cuenta-datos"><b>${nombre}</b><small>${rol}</small></span></a>`
+ acceso.innerHTML='<a class="cuenta-activa" href="/cuenta#preferencias"><span class="avatar"></span><span class="cuenta-datos"><b></b><small></small></span></a>'
+ acceso.firstElementChild.title='Cuenta conectada: '+nombre+' ('+rol+')'
+ acceso.querySelector('.avatar').textContent=letras
+ acceso.querySelector('b').textContent=nombre
+ acceso.querySelector('small').textContent=rol
+ if(servidor){
+  const salir=document.createElement('button')
+  salir.textContent='Cerrar sesión'
+  salir.className='btn cerrar-sesion'
+  salir.title='Cerrar sesión'
+  salir.onclick=async()=>{
+   try{
+    const r=await fetch('/api/acceso/salir',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'})
+    if(!r.ok&&r.status!==401)throw Error()
+    escribir('abvideos.cierre',String(Date.now()))
+    location.replace('/acceso')
+   }catch{salir.textContent='Reintentar cierre'}
+  }
+  acceso.append(salir)
+ }
 }
-pintarAcceso(pagina==='acceso'?null:{nombre:'Perfil local',rol:'administrador'})
+if(pagina==='acceso')pintarAcceso(null)
+else{
+ perfil(decodeURIComponent(document.body.dataset.nombre||''))
+ if(servidor){
+  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+  window.addEventListener('storage',e=>{if(e.key==='abvideos.cierre')location.replace('/acceso')})
+ }
+}
 
 if(nav){
  const raiz=document.documentElement
@@ -112,13 +139,16 @@ export function marcar(id){
   else a.removeAttribute('aria-current')
  }
 }
-export function perfil(nombre,rol='administrador'){
- const letras=(nombre||'').split(/\s+/).filter(Boolean).slice(0,2).map(x=>[...x][0]).join('').toLocaleUpperCase('es-419')||'AB'
+export function iniciales(nombre){
+ return (nombre||'').split(/\s+/).filter(Boolean).slice(0,2).map(x=>[...x][0]).join('').toLocaleUpperCase('es-419')||'AB'
+}
+export function perfil(nombre,rol=document.body.dataset.rol||'administrador'){
+ const letras=iniciales(nombre)
  if(nav){
   nav.querySelector('.avatar').textContent=letras
   nav.querySelector('.nombre-perfil').textContent=nombre||'Perfil local'
   const admin=nav.querySelector('[data-grupo="administracion"]')
   if(admin)admin.hidden=rol!=='administrador'
  }
- if(pagina!=='acceso')pintarAcceso({nombre:nombre||'Perfil local',rol})
+ if(pagina!=='acceso')pintarAcceso({nombre,rol})
 }

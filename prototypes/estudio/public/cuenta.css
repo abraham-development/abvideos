@@ -43,3 +43,9 @@ label.check input{width:18px;height:18px;margin:0;accent-color:var(--violet)}
  #contenido td:last-child:has(.fila){grid-column:1/-1}
  #iniciales{width:44px;height:44px;font-size:16px}
 }
+.invitacion{margin:18px 0;padding:18px;border:1px solid var(--line);border-radius:16px;background:white}
+.invitacion summary{font-weight:650;cursor:pointer;color:#5632c7}
+.invitacion form,.invitacion div:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:16px}
+.invitacion input:not([type=checkbox]){width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:10px;flex:1 1 210px}
+.invitacion input[type=checkbox]{width:auto}
+.invitacion p{font-size:14px;margin-top:10px}

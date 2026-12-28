@@ -56,13 +56,14 @@ export class Motor {
 
   crearInvitado(nombre) {
     const db=this.#db,org=id()
-    return transaccion(db,()=>{
+    const alta=()=>{
       db.prepare('INSERT INTO organizaciones VALUES(?,?,0)').run(org,texto(nombre))
       db.prepare("INSERT INTO miembros VALUES(?,'local','administrador'),(?,'invitado','autor'),(?,'produccion-local','autor')").run(org,org,org)
       const copia=db.prepare('INSERT INTO panel SELECT ?,1,datos FROM panel JOIN propietario_local USING(org)').run(org)
       exigir(copia.changes===1,'Falta el panel del propietario.')
       return org
-    })
+    }
+    return db.isTransaction?alta():transaccion(db,alta)
   }
 
   // El proceso anfitrión identifica al actor. Cada llamada comprueba otra vez su rol.

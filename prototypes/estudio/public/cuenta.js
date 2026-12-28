@@ -1,5 +1,43 @@
-import {marcar,perfil as mostrarPerfil} from './marco.js'
+import {marcar,perfil as mostrarPerfil,iniciales} from './marco.js'
 import {icon} from './iconos.js'
+
+if(document.body.dataset.rol==='administrador'){
+ const caja=document.createElement('details')
+ caja.className='invitacion'
+ caja.innerHTML=`<summary>Invitar o recuperar acceso</summary>
+ <form method="post">
+ <label>Correo del invitado<input type="email" name="correo" required maxlength="254" placeholder="nombre@ejemplo.com"></label>
+ <label><input type="checkbox" name="recuperar"> Recuperar una cuenta existente</label>
+ <button class="primary">Generar enlace</button></form>
+ <p>Válido por 72 horas y para un solo uso. Compártelo en privado. No se enviará ningún correo.</p>
+ <div hidden><input aria-label="Enlace privado" readonly><button class="secondary">Copiar enlace</button></div>
+ <p role="status"></p>`
+ document.getElementById('resumen').after(caja)
+ const f=caja.querySelector('form'),salida=caja.querySelector('div'),url=salida.querySelector('input')
+ const aviso=caja.querySelector('[role=status]')
+ const limpiar=()=>{url.value='';salida.hidden=true;aviso.textContent=''}
+ f.oninput=limpiar
+ caja.ontoggle=()=>{if(!caja.open)limpiar()}
+ f.onsubmit=async e=>{
+  e.preventDefault()
+  const correo=f.elements.correo.value,recuperar=f.elements.recuperar.checked
+  if(recuperar&&!confirm('Se cerrarán las sesiones de '+correo+' y se invalidará su contraseña actual. ¿Continuar?'))return
+  limpiar()
+  f.inert=true
+  try{
+   const r=await fetch('/api/acceso/invitar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({correo,recuperar})})
+   const dato=await r.json()
+   if(!r.ok){aviso.textContent=dato.error;return}
+   url.value=dato.url
+   salida.hidden=false
+  }catch{aviso.textContent='No se pudo confirmar la creación del enlace.'}
+  finally{f.inert=false}
+ }
+ salida.querySelector('button').onclick=async()=>{
+  try{await navigator.clipboard.writeText(url.value);aviso.textContent='Enlace copiado.'}
+  catch{url.select();aviso.textContent='Copia el enlace seleccionado.'}
+ }
+}
 
 const $=id=>document.getElementById(id)
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -20,7 +58,6 @@ const modal=document.querySelector('dialog')
 const boton=(accion,label,ico,id='',clase='secondary')=>`<button type="button" data-accion="${accion}" data-id="${id}" class="${clase}">${ico?icon(ico,17):''}${label}</button>`
 const accionIcono=(accion,label,ico,id)=>`<button type="button" class="edit" data-accion="${accion}" data-id="${id}" aria-label="${esc(label)}" title="${esc(label)}">${icon(ico,16)}</button>`
 const opcion=(valor,label,actual)=>`<option value="${valor}" ${valor===actual?'selected':''}>${esc(label)}</option>`
-const iniciales=nombre=>nombre.split(/\s+/).filter(Boolean).slice(0,2).map(x=>[...x][0]).join('').toLocaleUpperCase('es-419')||'AB'
 let datos,timer,poll,aceptar,enCurso=false,filtro='activos'
 let seccion=Object.hasOwn(secciones,location.hash.slice(1))?location.hash.slice(1):'proyectos'
 $('volver').insertAdjacentHTML('afterbegin',icon('izq',16))

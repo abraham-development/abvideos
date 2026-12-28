@@ -1,6 +1,6 @@
 # Plan · La mini PC como servidor de ABVideos
 
-28 de diciembre de 2026. Base: `main` 4b19a44. Escrito para que Codex lo ejecute. Fase 1 implementada localmente sobre 4221850, pendiente de aprobación. Las demás fases siguen pendientes.
+28 de diciembre de 2026. Base: `main` 4b19a44. Escrito para que Codex lo ejecute. Fase 1 aprobada en 61d9c11. Fase 2 en revisión local. Las demás fases siguen pendientes.
 
 ## Objetivo
 
@@ -61,7 +61,7 @@ Sin cuentas todavía. Es el cambio de mayor riesgo.
 
 ### Resultado local de la fase 1 · 28/12/2026
 
-Los hallazgos de la tabla corresponden al estado inicial. Se verificaron en el código antes de editar. La marca de propietario se fija al iniciar. Un laboratorio vacío crea el estudio y uno ambiguo se detiene. La selección de organización se inyecta desde el anfitrión para pruebas y no se expone por HTTP. El arranque local conserva la sesión del titular. Hasta tener autenticación se rechaza ABVIDEOS_SERVIDOR=1.
+Los hallazgos de la tabla corresponden al estado inicial. Se verificaron en el código antes de editar. La marca de propietario se fija al iniciar. Un laboratorio vacío crea el estudio y uno ambiguo se detiene. La selección de organización se inyecta desde el anfitrión para pruebas y no se expone por HTTP. El arranque local conserva la sesión del titular. La fase 2 sustituye el bloqueo inicial de ABVIDEOS_SERVIDOR=1 por una puerta de autenticación.
 
 Cada contexto tiene su canal de avisos. Los turnos alternan organizaciones y tipos de trabajo. Una cancelación conserva su plaza hasta el cierre del hijo. Las miniaturas siguen fuera de los dos turnos. Al reiniciar, los análisis en espera se procesan y los que estaban procesando quedan fallidos para evitar repetir una solicitud. La [prueba](../tests/servidor-aislamiento.mjs) observó un máximo de un hijo pesado entre dos exportaciones del Editor, un montaje y un análisis. Se recuperaron ambas exportaciones después de simular interrupción. No se habilitó acceso remoto.
 
@@ -79,6 +79,10 @@ Cada contexto tiene su canal de avisos. Los turnos alternan organizaciones y tip
 - Corregir `marco.js`: escapar el nombre, mostrar el rol real en todas las páginas, unificar las iniciales y agregar «Cerrar sesión».
 
 **Aceptación.** Pruebas de enlace usado y vencido, sesión vencida, cierre de sesión, bloqueo por intentos, cookies correctas, 401 sin sesión en cada tipo de ruta y nombre con HTML mostrado como texto.
+
+### Resultado local de la fase 2 · 28/12/2026
+
+Implementación y límites en [ADR 031](decisions/031-cuentas-minipc.md). La [prueba](../tests/servidor-cuentas.mjs) usa identidades ficticias y Chrome aislado. No se creó una cuenta de operación ni se abrió el acceso externo. Pendiente de aprobación del propietario.
 
 ## Fase 3 · Panel de administración
 

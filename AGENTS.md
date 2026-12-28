@@ -14,6 +14,8 @@ Para continuar el piloto en Cursor, después de las lecturas iniciales consulta 
 
 ## Dónde va cada cosa
 
+Mini PC, fase 2. [Cuentas](prototypes/estudio/cuentas.mjs), [control HTTP](prototypes/estudio/puerta.mjs), [alta del titular](prototypes/estudio/propietario.mjs), [pruebas con cuentas ficticias](tests/servidor-cuentas.mjs) y [ADR 031](docs/decisions/031-cuentas-minipc.md). Para pruebas usar exclusivamente un laboratorio aleatorio, nunca estudio o servidor.
+
 Mini PC, fase 1. [Propietario](prototypes/estudio/sesion-local.mjs), [contextos](prototypes/estudio/servidor.mjs), [turnos](prototypes/estudio/turnos.mjs) y [aislamiento](tests/servidor-aislamiento.mjs). El piloto AWS de las referencias históricas siguientes está retirado.
 
 **Los párrafos siguientes sobre preview, AWS e invitados son historial.** La aplicación, su base y sus roles ya no existen. El código de `infra/aws/` queda como referencia.
@@ -32,7 +34,7 @@ Las vistas de Guion, Personajes, Audio y Versiones y exportaciones (antes Histor
 
 |Si trabajas en…|Punto de entrada y responsabilidad|
 |---|---|
-|Barra lateral, barra superior y acceso|[ADR 030](docs/decisions/030-marco-interfaz.md). [marco.js](prototypes/estudio/public/marco.js) y [marco.css](prototypes/estudio/public/marco.css) son comunes al estudio, la cuenta y la administración. [acceso.js](prototypes/estudio/public/acceso.js) no envía datos. Prueba en [interfaz-web](tests/interfaz-web.mjs).|
+|Barra lateral, barra superior y acceso|[ADR 030](docs/decisions/030-marco-interfaz.md). [marco.js](prototypes/estudio/public/marco.js) y [marco.css](prototypes/estudio/public/marco.css) son comunes al estudio, la cuenta y la administración. [acceso.js](prototypes/estudio/public/acceso.js) solo envía datos en modo servidor. Prueba en [interfaz-web](tests/interfaz-web.mjs).|
 |Vercel AI Gateway y piloto fal.ai|[ADR 023](docs/decisions/023-gateway-piloto.md), [credenciales del servidor](prototypes/estudio/credenciales.mjs), [piloto de edición](prototypes/estudio/piloto-edicion.mjs) y [pruebas](tests/credenciales.mjs). El envío requiere autorización expresa.|
 |Fase 5 del Editor|[ADR 022](docs/decisions/022-analisis-editor.md). [Panel](prototypes/estudio/public/analisis.js), [cola y reservas](prototypes/estudio/ensayos-editor.mjs), [procesamiento](prototypes/estudio/analizar-tramo.mjs), [voz de Windows](prototypes/estudio/transcribir.ps1) y [prueba de integración](tests/editor-analisis.mjs). La generación externa sigue desactivada.|
 |Extensión visual para agentes externos (MCP y CLI)|[ADR 028](docs/decisions/028-extension-agente-externo.md). [Centro de agente](prototypes/estudio/public/centro-agente.js), [asistencia por buzón](prototypes/estudio/public/asistencia.js), [CLI local](prototypes/cli/abvideos.mjs) y [skill portable](skills/abvideos-director/SKILL.md). Herramientas bidireccionales `pedir_decision`, `consultar_decision`, `leer_pedidos_usuario` y `resolver_pedido_usuario`. Pruebas en [abvideos-mcp](tests/abvideos-mcp.mjs), [CLI](tests/cli.mjs) y [agente-web](tests/agente-web.mjs).|
