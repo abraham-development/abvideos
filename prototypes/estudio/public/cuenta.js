@@ -1,5 +1,6 @@
 import {marcar,perfil as mostrarPerfil,iniciales} from './marco.js'
 import {icon} from './iconos.js'
+import {mostrarConexion} from './conectar-mcp.js'
 
 if(document.body.dataset.rol==='administrador'){
  const caja=document.createElement('details')
@@ -48,6 +49,7 @@ const reloj=s=>pad(Math.floor(s/60))+':'+pad(Math.floor(s%60))
 const plural=(n,uno,varios)=>numero(n)+' '+(n===1?uno:varios)
 const secciones={proyectos:['Proyectos','carpeta'],videos:['Videos','video'],creditos:['Créditos','credito'],
  preferencias:['Preferencias','ajustes'],privacidad:['Privacidad y ayuda','llave']}
+if(document.body.dataset.servidor)secciones.mcp=['Conectar agente','llave']
 const roles={administrador:'Administrador',autor:'Autor',lector:'Lector'}
 const ritmos=['Pausado','Normal','Ágil','Rápido']
 const estados={listo:'Listo',espera:'En cola',montaje:'Montando',fallido:'No se completó',cancelado:'Cancelado'}
@@ -96,8 +98,8 @@ async function cargar(){
  datos=await api('cuenta')
  pintar()
  // Solo se consulta mientras un montaje avanza y nadie edita en un diálogo.
- if(datos.salidas.some(s=>['espera','montaje'].includes(s.estado)))
-  poll=setTimeout(()=>{if(!modal.open&&!enCurso)cargar().catch(alerta)},2000)
+ if(seccion!=='mcp'&&datos.salidas.some(s=>['espera','montaje'].includes(s.estado)))
+  poll=setTimeout(()=>{if(seccion!=='mcp'&&!modal.open&&!enCurso)cargar().catch(alerta)},2000)
 }
 const titulo=id=>datos.proyectos.find(p=>p.proyecto===id)?.titulo||'Proyecto'
 function pintar(){
@@ -117,7 +119,10 @@ function pintar(){
  <div class="metric"><b>Videos listos</b><i>${icon('video',19)}</i><strong>${numero(listos.length)}</strong>
  <small>${listos.length?'Último: '+fecha(listos[0].creado):'Exporta desde el estudio'}</small></div>`
  $('secciones').innerHTML=Object.entries(secciones).map(([k,[n,i]])=>`<button data-accion="ir" data-id="${k}" aria-pressed="${seccion===k}">${icon(i,18)}${n}</button>`).join('')
- ;({proyectos:verProyectos,videos:verVideos,creditos:verCreditos,preferencias:verPreferencias,privacidad:verPrivacidad})[seccion]()
+ if(seccion==='mcp')mostrarConexion($('contenido'),datos.mcp)
+ else ({
+  proyectos:verProyectos,videos:verVideos,creditos:verCreditos,preferencias:verPreferencias,privacidad:verPrivacidad
+ })[seccion]()
 }
 function tabla(cols,filas,vacio){
  if(!filas.length)return `<div class="empty">${vacio}</div>`

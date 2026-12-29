@@ -49,3 +49,15 @@ label.check input{width:18px;height:18px;margin:0;accent-color:var(--violet)}
 .invitacion input:not([type=checkbox]){width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:10px;flex:1 1 210px}
 .invitacion input[type=checkbox]{width:auto}
 .invitacion p{font-size:14px;margin-top:10px}
+.conexion-mcp{margin-bottom:16px;overflow-wrap:anywhere}
+.conexion-mcp > *+*{margin-top:12px}
+.conexion-mcp form{display:flex;flex-wrap:wrap;align-items:end;gap:12px}
+.conexion-mcp form label:first-child{flex:1 1 220px}
+.conexion-mcp label{display:block}
+.conexion-mcp input{width:100%;display:block}
+.conexion-mcp input,.conexion-mcp select{margin-top:4px}
+.conexion-mcp .token-nuevo{padding:12px;background:#f3efff;border-radius:10px}
+.token-nuevo button+button{margin-left:5px}
+.tokens-activos article{padding:12px 0;border-top:1px solid var(--line)}
+.conexion-mcp pre{white-space:pre-wrap;padding:12px;background:#f5f4fa;border-radius:10px}
+body[data-servidor] #secciones{flex-wrap:wrap}

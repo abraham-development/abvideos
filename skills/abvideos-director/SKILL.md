@@ -13,6 +13,8 @@ Nunca pidas todos los datos de golpe. Lleva al usuario **paso a paso**, recomend
 
 ## Conexión y estado
 
+En el modo servidor, usa la conexión MCP del invitado y la dirección indicada en «Mi cuenta → Conectar agente». El token es privado y solo el usuario lo introduce en su cliente. Abre las entregas en el navegador con la cuenta que posee el proyecto.
+
 1. Comprueba los proyectos compartidos con `listar_proyectos` (o crea uno con `crear_proyecto`, que nace compartido).
 2. Antes de escribir, lee siempre la `revision` actual con `abrir_proyecto` o `consultar_estado`.
 3. Toda herramienta de escritura requiere un `solicitud` único (UUID). Reutiliza el mismo `solicitud` solo si reintentas la misma acción tras un fallo de red.

@@ -1,5 +1,6 @@
 import {bytesMedios,trabajosMedios} from './limites-servidor.mjs'
 import {transaccion} from '../motor/base.mjs'
+import {revocarTokens} from './tokens-mcp.mjs'
 
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
 function error(mensaje,estado=400){throw Object.assign(Error(mensaje),{estado})}
@@ -28,7 +29,7 @@ export function administrarInvitados({db,motor,org:propietario},ahora){
   ejecutar('INSERT INTO estado_cuentas(org,pausada) VALUES(?,?) ON CONFLICT(org) DO UPDATE SET pausada=excluded.pausada',org,+pausada)
   if(!pausada)return
   ejecutar('DELETE FROM sesiones WHERE org=?',org)
-  // No habrá tokens MCP hasta la fase 5. Revocar también el control compartido.
+  revocarTokens(db,org,ahora())
   ejecutar("UPDATE produccion SET acceso=0,limite=NULL,solicitado=0,pausa='',aprobado_por=NULL,aprobado_en=NULL,vence=NULL WHERE org=?",org)
   const ses=sesion(org)
   for(const {trabajo} of filas("SELECT trabajo FROM renders WHERE org=? AND estado='espera'",org))

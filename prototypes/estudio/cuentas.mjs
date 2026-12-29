@@ -1,6 +1,7 @@
 import {randomBytes,createHash,scrypt,timingSafeEqual} from 'node:crypto'
 import {promisify} from 'node:util'
 import {transaccion} from '../motor/base.mjs'
+import {crearTablaTokens,revocarTokens} from './tokens-mcp.mjs'
 
 const derivar=promisify(scrypt)
 const azar=()=>randomBytes(32).toString('base64url')
@@ -30,6 +31,7 @@ export function cuentas({db,motor,org:propietario},ahora=Date.now){
   huella TEXT PRIMARY KEY, correo TEXT UNIQUE NOT NULL, vence INTEGER NOT NULL,
   recuperacion INTEGER NOT NULL CHECK(recuperacion IN (0,1))
  ) STRICT`)
+ crearTablaTokens(db)
  const uno=(sql,...args)=>db.prepare(sql).get(...args)
  const ejecutar=(sql,...args)=>db.prepare(sql).run(...args)
  const buscar=c=>uno('SELECT c.*,e.pausada FROM cuentas c LEFT JOIN estado_cuentas e USING(org) WHERE correo=?',c)
@@ -74,6 +76,7 @@ export function cuentas({db,motor,org:propietario},ahora=Date.now){
     rechazar(400,'Revisa el correo y el tipo de enlace.')
    if(cuenta){
     ejecutar('DELETE FROM sesiones WHERE org=?',cuenta.org)
+    revocarTokens(db,cuenta.org,ahora())
     ejecutar('UPDATE cuentas SET derivada=? WHERE org=?',randomBytes(32),cuenta.org)
    }
    ejecutar('DELETE FROM invitaciones WHERE correo=? OR vence<=?',c,ahora())

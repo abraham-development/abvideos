@@ -1,5 +1,7 @@
 # Estado al 29 de diciembre de 2026
 
+**29/12/2026 · main e2dfd56 · Fase 4 aprobada y confirmada en local. Fase 5 en revisión.** MCP por HTTP, tokens por cuenta y conexión desde Mi cuenta. Importación, recorte, actualización en vivo y exportación privada probados con dos cuentas ficticias. Codex y Claude Code conectaron en localhost. Ver [ADR 034](decisions/034-mcp-http-minipc.md).
+
 **29/12/2026 · main c97b5d5 · Fase 3 aprobada y confirmada en local. Fase 4 en revisión.** Origen HTTPS configurable, entregas con sesión, cuotas de carga y cola, comprobación de disco y registros mínimos. Solo laboratorios locales. Ver [ADR 033](decisions/033-origen-y-limites-minipc.md).
 
 **28/12/2026 · main 9442710 · Fase 2 aprobada y confirmada localmente. Fase 3 en revisión.** Panel del titular en /admin con invitaciones, abonos idempotentes, uso de medios, trabajos, pausa, reanudación y recuperación. Migración probada con una copia sintética. Sin base real, AWS ni túneles. Ver [ADR 032](decisions/032-invitados-minipc.md).

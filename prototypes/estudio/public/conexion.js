@@ -54,7 +54,9 @@ export function conectarEstudio({el,api,boton,abrir,cerrar,esc,ejecutar,notifica
   const p=r.presupuesto
   const fila=(nombre,v)=>'<div class="row"><span>'+nombre+'</span><strong>'+esc(v)+'</strong></div>'
   const acciones=html=>'<div class="acciones">'+html+'</div>'
-  const detalle='<p>Codex y Claude Code podrán leer y editar este proyecto mediante MCP local. Comparte solo contenido que quieras facilitar al agente.</p>'
+  const detalle=document.body.dataset.servidor?
+   '<p>Codex y Claude Code podrán leer y editar los proyectos que compartas.</p><p><a href="/cuenta#mcp">Conectar un agente en Mi cuenta</a></p>':
+   '<p>Codex y Claude Code podrán leer y editar este proyecto mediante MCP local. Comparte solo contenido que quieras facilitar al agente.</p>'
   if(!p.compartido){
    abrir('conexion','Conectar con agentes',detalle+acciones(control('compartir','Compartir este proyecto','primary')))
    return

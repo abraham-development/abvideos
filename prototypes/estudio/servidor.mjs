@@ -1,3 +1,5 @@
+import {transporteHttp} from '../mcp/http.mjs'
+import {tokensMcp} from './tokens-mcp.mjs'
 import {configurarOrigen,origenSolicitud} from './origen.mjs'
 import {configuracionLimites,limitesServidor} from './limites-servidor.mjs'
 import {administrarInvitados} from './invitados.mjs'
@@ -25,6 +27,7 @@ import {canalProduccion} from './eventos.mjs'
 import {operacionesEditor} from './editor.mjs'
 import {path,put,json} from '../faro/escenas.mjs'
 
+const skill=new URL('../../skills/abvideos-director/SKILL.md',import.meta.url)
 const publicDir=resolve(import.meta.dirname,'public')
 const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml'}
 const muestras=resolve(publicDir,'../../../.tools/estudio/muestras')
@@ -43,7 +46,10 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
  const publica=servidor?configurarOrigen(urlPublica):null
  const config=servidor?configuracionLimites(envLimites):null
  const localInicial=sesionLocal(lab,servidor||inicioVacio)
- const acceso=servidor?puerta(cuentas(localInicial,ahora),localInicial.org,administrarInvitados(localInicial,ahora),publica,registrarAcceso):null
+ const autenticacion=servidor?cuentas(localInicial,ahora):null
+ const tokens=autenticacion?tokensMcp(localInicial.db,ahora):null
+ const acceso=autenticacion?puerta(autenticacion,localInicial.org,administrarInvitados(localInicial,ahora),
+  publica,registrarAcceso,tokens,transporteHttp(tokens)):null
  const {db,motor,prov,cola,org:propietario}=localInicial
  const limites=servidor?limitesServidor(db,propietario,config,libresDisco):null
  const entrega=ruta=>(publica?.origin??'http://'+host+':'+server.address().port)+ruta
@@ -187,7 +193,7 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
     const p=nuevo(d,ses.preferencias())
     return ses.crear(d.titulo,p.escenas,p.contexto)
    }
-   case 'cuenta':return {...resumen(),perfil:ses.perfil(),preferencias:preferencias(ses.preferencias()),
+   case 'cuenta':return {...resumen(),...(servidor?{mcp:entrega('/mcp')}:{}),perfil:ses.perfil(),preferencias:preferencias(ses.preferencias()),
     movimientos:ses.movimientos()}
    case 'renombrar':return ses.renombrar(d.proyecto,d.titulo)
    case 'archivar':return ses.archivar(d.proyecto,d.archivado)
@@ -283,7 +289,19 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
    ligero(ligeros)
   })
  }
- return {org,ses,autor,editor,produccion,agente,guiaIA,eventos,atender,cerrar(){
+ function llamarProduccion(nombre,d){
+  if(invitado&&d.modo==='ensayo')throw Error('Solo se admite la producción simulada.')
+  const r=produccion.llamar(nombre,d)
+  if(r.proyecto)r.estudio=entrega('/?proyecto='+r.proyecto)
+  const hacerAbsoluto=x=>{
+   for(const k of ['mp4','srt','original','variante','centro','lados'])
+    if(typeof x?.[k]==='string'&&x[k].startsWith('/'))x[k]=entrega(x[k])
+  }
+  hacerAbsoluto(r)
+  for(const t of [...(r.items??[]),...(r.trabajos??[])])hacerAbsoluto(t)
+  return r
+ }
+ return {org,ses,autor,editor,produccion,agente,guiaIA,eventos,atender,llamarProduccion,cerrar(){
   if(hijo){ocupado=null;hijo.kill()}
   editor.cerrar()
  }}
@@ -298,6 +316,11 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
   try{
    const camino=req.url.replace(/\?.*$/s,'')
    const ruta=paginas[camino]||camino
+   if(servidor&&req.method==='GET'&&ruta==='/cuenta/SKILL.md'){
+    res.setHeader('Content-Type','text/markdown; charset=utf-8')
+    res.setHeader('Content-Disposition','attachment; filename="SKILL.md"')
+    return res.end(readFileSync(skill,'utf8').replaceAll('http://127.0.0.1:4173',entrega('')))
+   }
    if(req.method==='GET'&&ruta==='/eventos-produccion'){
     const id=new URL(req.url,origen).searchParams.get('proyecto')
     const leer=()=>{
@@ -364,12 +387,7 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
    if(ruta.startsWith('/api/produccion/')){
     if(req.headers['x-abvideos-cliente']!=='mcp')return res.writeHead(403).end()
     const nombre=ruta.slice('/api/produccion/'.length)
-    const r=produccion.llamar(nombre,d)
-    if(r.proyecto)r.estudio=entrega('/?proyecto='+r.proyecto)
-    // Enlaces completos para que el agente pueda entregarlos tal cual.
-    const absoluto=x=>{for(const k of ['mp4','srt','original','variante','centro','lados'])if(typeof x?.[k]==='string'&&x[k].startsWith('/'))x[k]=entrega(x[k])}
-    absoluto(r)
-    for(const t of [...(r.items??[]),...(r.trabajos??[])])absoluto(t)
+    const r=llamarProduccion(nombre,d)
     res.setHeader('Content-Type','application/json; charset=utf-8')
     return res.end(JSON.stringify(r))
    }
@@ -435,7 +453,14 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
  const server=createServer((req,res)=>{
   if(acceso){
    const local=host+':'+server.address().port
-   return acceso(req,res,local,contexto).catch(()=>{
+   const llamar=(org,nombre,datos)=>{
+    try{return contexto(org).llamarProduccion(nombre,datos)}
+    catch(e){
+     if(e.constructor===Error&&!e.code&&e.message.length<120&&!/fal\b|elevenlabs|apimart|vercel|proveedor|usd|modelo|tarifa|gateway|precio|\$/i.test(e.message))throw e
+     throw Error('No se pudo completar la operación. Revisa los datos.')
+    }
+   }
+   return acceso(req,res,local,contexto,llamar).catch(()=>{
     if(res.headersSent)res.destroy()
     else res.writeHead(500).end()
    })

@@ -8,8 +8,8 @@ const eventos=new Map([
  ['/api/acceso/entrar','ingreso'],['/api/acceso/invitar','invitacion'],['/api/acceso/activar','activacion']
 ])
 
-export function puerta(cuentas,propietario,administrar,publica,registrar){
- return async(req,res,local,contexto)=>{
+export function puerta(cuentas,propietario,administrar,publica,registrar,tokens,mcp){
+ return async(req,res,local,contexto,llamar)=>{
   const origen=origenSolicitud(req,local,publica)
   const segura=!!publica&&origen===publica.origin
   const ruta=req.url.split('?')[0]
@@ -27,6 +27,7 @@ export function puerta(cuentas,propietario,administrar,publica,registrar){
   })
   if(!origen)return negar()
   if(segura)res.setHeader('Strict-Transport-Security','max-age=31536000')
+  if(ruta==='/mcp')return mcp(req,res,llamar)
   if(req.method==='GET'&&ruta==='/salud')return res.writeHead(204).end()
   if(req.method==='GET'&&publicos.has(ruta))return contexto(propietario).atender(req,res)
   const nombre=segura?'__Host-abvideos':'abvideos_local'
@@ -67,6 +68,7 @@ export function puerta(cuentas,propietario,administrar,publica,registrar){
       cuentas.salir(s)
       res.setHeader('Set-Cookie',cookie(segura,'',0))
       break
+     case '/api/acceso/tokens':return responder(200,tokens.gestionar(org,d))
      case '/api/acceso/invitados':return responder(200,administrar(org,d))
      case '/api/acceso/invitar':
       return responder(200,{url:(publica?.origin??origen)+cuentas.invitar(org,d.correo,d.recuperar===true)})

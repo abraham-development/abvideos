@@ -1,10 +1,10 @@
 # Plan · La mini PC como servidor de ABVideos
 
-28 de diciembre de 2026. Base: `main` 4b19a44. Escrito para que Codex lo ejecute. Fase 1 aprobada en 61d9c11. Fase 2 aprobada en 9442710. Fase 3 aprobada en c97b5d5. Fase 4 en revisión local. Las demás fases siguen pendientes.
+28 de diciembre de 2026. Base: `main` 4b19a44. Escrito para que Codex lo ejecute. Fase 1 aprobada en 61d9c11. Fase 2 aprobada en 9442710. Fase 3 aprobada en c97b5d5. Fase 4 aprobada en e2dfd56. Fase 5 en revisión local. Las demás fases siguen pendientes.
 
 ## Objetivo
 
-Los invitados entran por HTTPS al estudio completo que corre en la mini PC del propietario, cada uno con su cuenta y sus proyectos. Además conectan su propio Claude Code o Codex, desde su computadora y sin instalar ABVideos.
+Los invitados entran por HTTPS al estudio completo que corre en la mini PC del propietario, cada uno con su cuenta y sus proyectos. Además conectan su propio Claude Code o Codex, desde su computadora y sin instalar ABVideos. En el flujo de edición, el invitado importa un clip, comparte su proyecto, pide el cambio en lenguaje natural y lo revisa en el Editor antes de previsualizar o exportar. La referencia a Higgsfield describe la experiencia de dirigir cambios por instrucciones. La regeneración visual por IA requiere definir un alcance aparte.
 
 Reemplaza al piloto en AWS, que ya se eliminó. No recrear nada en AWS ni ejecutar `infra/aws/`. Sirve solo como referencia de diseño.
 
@@ -139,6 +139,10 @@ bearer_token_env_var = "ABVIDEOS_TOKEN"
 Advertir en la guía que el primer comando guarda el token en la configuración de Claude Code y puede quedar en el historial de la terminal.
 
 **Aceptación.** `tests/mcp-http.mjs` cubre inicio, lista, lectura, escritura, reintento, token ausente, revocado y de otra cuenta, y cuenta en pausa. El cambio de un agente aparece en vivo solo en el navegador de su dueño. Probar con Claude Code y Codex reales antes de invitar a alguien. Pasan `tests/abvideos-mcp.mjs`, `tests/cli.mjs`, `tests/mcp.mjs` y `tests/codex.mjs`.
+
+### Resultado local de la fase 5 · 29/12/2026
+
+La prueba de dos cuentas verificó importación, recorte por MCP, actualización en vivo y entrega privada. Codex y Claude Code instalados conectaron a localhost desde configuraciones aisladas. El recorrido desde otra computadora queda en la fase 7. [ADR 034](decisions/034-mcp-http-minipc.md).
 
 ## Fase 6 · Revisión de seguridad
 

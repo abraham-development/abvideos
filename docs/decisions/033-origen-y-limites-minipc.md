@@ -1,6 +1,6 @@
 # 033 · Dirección de entrega y límites de la mini PC
 
-29/12/2026 · [Plan de la mini PC](../PLAN_SERVIDOR_MINIPC.md) · Fase 4 en revisión local sobre c97b5d5.
+29/12/2026 · [Plan de la mini PC](../PLAN_SERVIDOR_MINIPC.md) · Fase 4 aprobada en e2dfd56.
 
 ## Dirección y sesión
 

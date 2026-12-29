@@ -5,6 +5,7 @@ const paginas={'/':'/index.html','/admin':'/admin.html','/cuenta':'/cuenta.html'
 for(const ruta of ['/marco.js','/marco.css','/acceso.html','/acceso.js','/acceso.css'])rutas.add(ruta)
 for(const ruta of ['/panel-ia.js','/panel-datos.js'])rutas.add(ruta)
 rutas.add('/invitados.js')
+rutas.add('/conectar-mcp.js')
 rutas.add('/portada.js')
 rutas.add('/centro-agente.js')
 rutas.add('/estilos-vista.js')
