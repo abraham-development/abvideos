@@ -14,6 +14,8 @@ Para continuar el piloto en Cursor, después de las lecturas iniciales consulta 
 
 ## Dónde va cada cosa
 
+Mini PC, fase 6. [Auditoría y matriz de rutas](docs/decisions/035-revision-seguridad-minipc.md), [control HTTP](prototypes/estudio/solicitudes-http.mjs) y [prueba con dos invitados ficticios](tests/servidor-seguridad.mjs).
+
 Mini PC, fase 5. [MCP por HTTP](prototypes/mcp/http.mjs), [mensajes compartidos](prototypes/mcp/mensajes.mjs), [tokens](prototypes/estudio/tokens-mcp.mjs), [prueba de edición y aislamiento](tests/mcp-http.mjs), [prueba con clientes instalados](tests/mcp-http-clientes.mjs) y [ADR 034](docs/decisions/034-mcp-http-minipc.md).
 
 Mini PC, fase 4. [Orígenes admitidos](prototypes/estudio/origen.mjs), [límites](prototypes/estudio/limites-servidor.mjs), [prueba de servidor](tests/servidor-limites.mjs) y [ADR 033](docs/decisions/033-origen-y-limites-minipc.md).

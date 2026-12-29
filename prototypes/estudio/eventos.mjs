@@ -7,7 +7,10 @@ export function canalProduccion(){
   for(const c of clientes){
    if(c.vigente&&!c.vigente()){c.res.end();clientes.delete(c);continue}
    if(c.res.writableNeedDrain)continue
-   if(!estados.has(c.id))estados.set(c.id,JSON.stringify(c.leer()))
+   if(!estados.has(c.id)){
+    try{estados.set(c.id,JSON.stringify(c.leer()))}
+    catch{clientes.delete(c);c.res.end();continue}
+   }
    const dato=estados.get(c.id)
    if(dato!==c.ultimo){
     c.ultimo=dato

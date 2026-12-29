@@ -1,6 +1,6 @@
 # Plan · La mini PC como servidor de ABVideos
 
-28 de diciembre de 2026. Base: `main` 4b19a44. Escrito para que Codex lo ejecute. Fase 1 aprobada en 61d9c11. Fase 2 aprobada en 9442710. Fase 3 aprobada en c97b5d5. Fase 4 aprobada en e2dfd56. Fase 5 en revisión local. Las demás fases siguen pendientes.
+28 de diciembre de 2026. Base: `main` 4b19a44. Escrito para que Codex lo ejecute. Fase 1 aprobada en 61d9c11. Fase 2 aprobada en 9442710. Fase 3 aprobada en c97b5d5. Fase 4 aprobada en e2dfd56. Fase 5 aprobada en f07c651. Fase 6 en revisión local. Las demás fases siguen pendientes.
 
 ## Objetivo
 
@@ -147,6 +147,10 @@ La prueba de dos cuentas verificó importación, recorte por MCP, actualización
 ## Fase 6 · Revisión de seguridad
 
 Repetir las pruebas de aislamiento con dos cuentas completas y revisar cada ruta de `servidor.mjs` contra esta lista: ¿exige identidad?, ¿usa la organización de la sesión?, ¿limita tamaño y frecuencia?, ¿filtra información en el error? Buscar secretos en el código y en los registros. Entregar los hallazgos al propietario y esperar su aprobación.
+
+### Resultado local de la fase 6 · 29/12/2026
+
+Auditoría de rutas y correcciones de sesión, tamaño, ritmo, concurrencia y cierre de flujos. Pasaron 18 pruebas locales y se repitió el caso de seguridad después de los ajustes finales. La comprobación desde otra red y el límite de disco durante renders quedan pendientes para el piloto externo. [Hallazgos y matriz de rutas](decisions/035-revision-seguridad-minipc.md).
 
 ## Fase 7 · Túnel
 

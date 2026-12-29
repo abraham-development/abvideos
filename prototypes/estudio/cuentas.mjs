@@ -25,12 +25,17 @@ export function cuentas({db,motor,org:propietario},ahora=Date.now){
   ingreso INTEGER
  ) STRICT;
  CREATE TABLE IF NOT EXISTS sesiones(
-  huella TEXT PRIMARY KEY, org TEXT NOT NULL REFERENCES cuentas, vence INTEGER NOT NULL
+  huella TEXT PRIMARY KEY, org TEXT NOT NULL REFERENCES cuentas, vence INTEGER NOT NULL,
+  audiencia TEXT NOT NULL DEFAULT 'local'
  ) STRICT;
  CREATE TABLE IF NOT EXISTS invitaciones(
   huella TEXT PRIMARY KEY, correo TEXT UNIQUE NOT NULL, vence INTEGER NOT NULL,
   recuperacion INTEGER NOT NULL CHECK(recuperacion IN (0,1))
  ) STRICT`)
+ const tieneAudiencia=()=>db.prepare('PRAGMA table_info(sesiones)').all().some(c=>c.name==='audiencia')
+ if(!tieneAudiencia())transaccion(db,()=>{
+  if(!tieneAudiencia())db.exec("ALTER TABLE sesiones ADD COLUMN audiencia TEXT NOT NULL DEFAULT 'local'")
+ })
  crearTablaTokens(db)
  const uno=(sql,...args)=>db.prepare(sql).get(...args)
  const ejecutar=(sql,...args)=>db.prepare(sql).run(...args)
@@ -106,7 +111,7 @@ export function cuentas({db,motor,org:propietario},ahora=Date.now){
    ejecutar('DELETE FROM invitaciones WHERE huella=?',h)
   })
  }
- async function entrar({correo:email,clave,recordar}){
+ async function entrar({correo:email,clave,recordar},audiencia='local'){
   const c=correo(email)
   limitar('global',60)
   limitar(hash(c),5)
@@ -120,15 +125,16 @@ export function cuentas({db,motor,org:propietario},ahora=Date.now){
     rechazar(401,'Correo o contraseña incorrectos.')
    intentos.delete(hash(c))
    ejecutar('DELETE FROM sesiones WHERE vence<=?',ahora())
-   ejecutar('INSERT INTO sesiones VALUES(?,?,?)',hash(secreto),u.org,ahora()+duracion)
+   ejecutar('INSERT INTO sesiones VALUES(?,?,?,?)',hash(secreto),u.org,ahora()+duracion,audiencia)
    ejecutar('INSERT INTO estado_cuentas(org,ingreso) VALUES(?,?) ON CONFLICT(org) DO UPDATE SET ingreso=excluded.ingreso',u.org,ahora())
    return {secreto,segundos:recordar===true?duracion/1000:null}
   })
  }
- function identificar(s){
-  return token(s)&&uno('SELECT org FROM sesiones LEFT JOIN estado_cuentas USING(org) WHERE huella=? AND vence>? AND coalesce(pausada,0)=0',hash(s),ahora())?.org
+ function identificar(s,audiencia='local'){
+  return token(s)&&uno(`SELECT org FROM sesiones LEFT JOIN estado_cuentas USING(org)
+   WHERE huella=? AND vence>? AND audiencia=? AND coalesce(pausada,0)=0`,hash(s),ahora(),audiencia)?.org
  }
- function salir(s){if(token(s))ejecutar('DELETE FROM sesiones WHERE huella=?',hash(s))}
+ function salir(s,audiencia='local'){if(token(s))ejecutar('DELETE FROM sesiones WHERE huella=? AND audiencia=?',hash(s),audiencia)}
  return {titular,invitar,activar,entrar,identificar,salir}
 }
 

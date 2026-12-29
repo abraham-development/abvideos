@@ -13,7 +13,7 @@ import {fps} from './public/montaje.js'
 export const versionRender='montaje-1'
 const ejecutar=promisify(execFile)
 const estilo="FontName=Segoe UI,Fontsize=13,Bold=1,BorderStyle=3,OutlineColour=&H55081720,Outline=2,Shadow=0,MarginV=21"
-const ffmpeg=args=>ejecutar(ff,['-v','error','-y',...args],{cwd:dir,windowsHide:true,timeout:4*3600000,maxBuffer:16*1024*1024})
+const ffmpeg=(args,opciones={})=>ejecutar(ff,['-v','error','-y',...args],{cwd:dir,windowsHide:true,timeout:4*3600000,maxBuffer:16*1024*1024,...opciones})
 const bloque=fps*samples
 for(const sub of ['cache','recursos'])mkdirSync(path(sub),{recursive:true})
 
@@ -171,13 +171,13 @@ export async function renderizar(pedido,clave,informar=()=>{}){
 }
 
 // Una miniatura cada dos segundos, de 192 px de ancho, para la tira del Editor.
-export async function prepararMiniaturas(r){
+export async function prepararMiniaturas(r,signal){
  const carpeta='cache/mini-'+r.sha256
  if(existsSync(path(carpeta+'/listo.json')))return
  mkdirSync(path(carpeta),{recursive:true})
  const imagen=r.tipo==='imagen'
  await ffmpeg([...entradaLocal(r),'-i',r.archivo,...(imagen?['-frames:v','1']:[]),'-vf',(imagen?'':'fps=1/2,')+'scale=192:-2',
-  '-q:v','5','-start_number','0',carpeta+'/%05d.jpg'])
+  '-q:v','5','-start_number','0',carpeta+'/%05d.jpg'],{signal})
  put(carpeta+'/listo.json',JSON.stringify({cada:2*fps,cantidad:readdirSync(path(carpeta)).filter(x=>x.endsWith('.jpg')).length}))
 }
 

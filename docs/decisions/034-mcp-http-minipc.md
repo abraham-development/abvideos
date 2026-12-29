@@ -1,6 +1,6 @@
 # 034 · Edición desde Claude Code y Codex
 
-29/12/2026 · Fase 5 en revisión sobre main e2dfd56. [Plan del servidor](../PLAN_SERVIDOR_MINIPC.md).
+29/12/2026 · Fase 5 aprobada en f07c651. [Plan del servidor](../PLAN_SERVIDOR_MINIPC.md).
 
 ## Recorrido
 

@@ -8,7 +8,7 @@ import {normalizarMontaje,fps,fin} from './public/montaje.js'
 const visuales=['lluvia','noche','monocromo']
 const modos=['silencios','escenas','separar','transcribir',...visuales]
 const base=id=>'ensayo-editor-'+id
-export function ensayosEditor({db,org,ses,vigente,intervalo,pedido,guardarMontaje,mapa,miniaturas,limites}){
+export function ensayosEditor({db,org,ses,vigente,intervalo,pedido,guardarMontaje,mapa,miniaturas,limites,servidor}){
  const consultar=(sql,...args)=>db.prepare(sql).get(org,...args)
  const insertar=(sql,...args)=>db.prepare(sql).run(org,...args)
  const atomico=fn=>db.isTransaction?fn():transaccion(db,fn)
@@ -135,7 +135,7 @@ export function ensayosEditor({db,org,ses,vigente,intervalo,pedido,guardarMontaj
   }
   estado(r.trabajo,'procesando')
   const clave=base(r.trabajo)
-  hijo=fork(new URL('./analizar-tramo.mjs',import.meta.url),[clave],{windowsHide:true,stdio:['ignore','ignore','inherit','ipc']})
+  hijo=fork(new URL('./analizar-tramo.mjs',import.meta.url),[clave],{windowsHide:true,stdio:['ignore','ignore',servidor?'ignore':'inherit','ipc']})
   hijo.on('error',()=>{})
   hijo.once('close',codigo=>{
    hijo=null

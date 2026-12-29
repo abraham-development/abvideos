@@ -1,3 +1,4 @@
+import {controlHttp,leerJson} from './solicitudes-http.mjs'
 import {origenSolicitud} from './origen.mjs'
 import {cookie} from './cuentas.mjs'
 
@@ -8,7 +9,13 @@ const eventos=new Map([
  ['/api/acceso/entrar','ingreso'],['/api/acceso/invitar','invitacion'],['/api/acceso/activar','activacion']
 ])
 
-export function puerta(cuentas,propietario,administrar,publica,registrar,tokens,mcp){
+const administracion=new Set(['/admin','/admin.html','/admin.js','/invitados.js','/panel-ia.js',
+ '/api/panel','/api/verificar-vercel','/api/verificar-fal','/api/cotizar-fal','/api/director',
+ '/api/acceso/invitados','/api/acceso/invitar'])
+const medios=/^\/(medios|montajes|miniaturas|ensayos-editor|muestras)\//
+
+export function puerta(cuentas,propietario,administrar,publica,registrar,tokens,mcp,ahora){
+ const control=controlHttp(ahora)
  return async(req,res,local,contexto,llamar)=>{
   const origen=origenSolicitud(req,local,publica)
   const segura=!!publica&&origen===publica.origin
@@ -18,7 +25,9 @@ export function puerta(cuentas,propietario,administrar,publica,registrar,tokens,
   res.setHeader('X-Content-Type-Options','nosniff')
   const responder=(estado,dato)=>{
    if(!req.complete)req.resume()
-   res.writeHead(estado,{'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify(dato))
+   if(estado===413)res.setHeader('Connection','close')
+   if(estado===429)res.setHeader('Retry-After','60')
+   if(!res.destroyed)res.writeHead(estado,{'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify(dato))
   }
   const negar=()=>responder(403,{error:'Acceso denegado.'})
   res.once('finish',()=>{
@@ -32,8 +41,9 @@ export function puerta(cuentas,propietario,administrar,publica,registrar,tokens,
   if(req.method==='GET'&&publicos.has(ruta))return contexto(propietario).atender(req,res)
   const nombre=segura?'__Host-abvideos':'abvideos_local'
   const s=req.headers.cookie?.split(';').map(p=>p.trim()).find(p=>p.startsWith(nombre+'='))?.slice(nombre.length+1)
-  const org=cuentas.identificar(s)
-  const vigente=()=>!!org&&cuentas.identificar(s)===org
+  const audiencia=segura?origen:'local'
+  const org=cuentas.identificar(s,audiencia)
+  const vigente=()=>!!org&&cuentas.identificar(s,audiencia)===org
   if(!org&&!(req.method==='POST'&&libres.has(ruta))){
    if(req.method==='GET'&&req.headers['sec-fetch-dest']==='document'){
     res.setHeader('Content-Security-Policy',"default-src 'none'; frame-ancestors 'none'; base-uri 'none'")
@@ -43,29 +53,25 @@ export function puerta(cuentas,propietario,administrar,publica,registrar,tokens,
    }
    return responder(401,{error:'Inicia sesión en /acceso.'})
   }
+  if(org!==propietario&&administracion.has(ruta))return negar()
+  if(req.method==='POST'&&org&&!libres.has(ruta)){
+   try{control.frecuencia(org)}catch(e){if(e.estado)return responder(e.estado,{error:e.message});throw e}
+  }
   if(req.method==='POST'&&ruta.startsWith('/api/acceso/')){
    if(req.headers.origin!==origen||req.headers['content-type']!=='application/json')return negar()
-   let cuerpo=''
-   req.setEncoding('utf8')
-   for await(const parte of req){
-    cuerpo+=parte
-    if(cuerpo.length>4096)return responder(413,{error:'Solicitud demasiado grande.'})
-   }
-   let d
-   try{d=JSON.parse(cuerpo)}catch{}
-   if(!d||typeof d!=='object'||Array.isArray(d))return responder(400,{error:'Datos inválidos.'})
-   if(!libres.has(ruta)&&!vigente())return negar()
    try{
+    const d=await leerJson(req,4096)
+    if(!libres.has(ruta)&&!vigente())return responder(401,{error:'Inicia sesión en /acceso.'})
     switch(ruta){
      case '/api/acceso/entrar':{
-      const {secreto,segundos}=await cuentas.entrar(d)
-      cuentas.salir(s)
+      const {secreto,segundos}=await cuentas.entrar(d,audiencia)
+      cuentas.salir(s,audiencia)
       res.setHeader('Set-Cookie',cookie(segura,secreto,segundos))
       break
      }
      case '/api/acceso/activar':await cuentas.activar(d);break
      case '/api/acceso/salir':
-      cuentas.salir(s)
+      cuentas.salir(s,audiencia)
       res.setHeader('Set-Cookie',cookie(segura,'',0))
       break
      case '/api/acceso/tokens':return responder(200,tokens.gestionar(org,d))
@@ -81,7 +87,13 @@ export function puerta(cuentas,propietario,administrar,publica,registrar,tokens,
    }
   }
   if(ruta.startsWith('/api/produccion/')||req.headers['x-abvideos-cliente'])return negar()
-  if(org!==propietario&&['/admin','/admin.html','/admin.js','/invitados.js','/panel-ia.js','/api/panel','/api/verificar-vercel','/api/verificar-fal','/api/cotizar-fal','/api/director'].includes(ruta))return negar()
-  return contexto(org).atender(req,res,vigente)
+  const tipo=ruta==='/api/importar'?'carga':ruta==='/api/escuchar'?'voz':
+   ruta==='/eventos-produccion'?'eventos':medios.test(ruta)?'medio':null
+  if(!tipo)return contexto(org).atender(req,res,vigente)
+  let liberar
+  try{liberar=control.ocupar(tipo,org)}catch(e){if(e.estado)return responder(e.estado,{error:e.message});throw e}
+  if(tipo==='medio'||tipo==='eventos')res.once('close',liberar)
+  try{return await contexto(org).atender(req,res,vigente)}
+  finally{if(tipo==='voz'||tipo==='carga')liberar()}
  }
 }

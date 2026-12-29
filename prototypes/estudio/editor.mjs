@@ -101,7 +101,8 @@ export async function analizar(archivo,nombre){
 
 // Copia el flujo a un archivo temporal, lo analiza y lo guarda por su huella.
 export async function recibir(entrada,nombre,maximo=maximoImportacion,{limites,org,publicar}={}){
- extension(nombre)
+ const extSolicitada=extension(nombre)
+ if(limites&&extSolicitada==='.srt')maximo=Math.min(maximo,2*1024**2)
  const reserva=limites?.subida(org,entrada.headers?.['content-length'],maximo)
  const temporal=path('recursos/'+randomUUID()+'.part'),h=createHash('sha256')
  let salida,bytes=0
@@ -121,6 +122,12 @@ export async function recibir(entrada,nombre,maximo=maximoImportacion,{limites,o
   exigir(entrada.complete!==false,'La subida no llegó completa.')
   exigir(bytes>0,'El archivo está vacío.')
   const info=await analizar(temporal,nombre)
+  if(limites&&info.tipo==='video'){
+   const {ancho,alto}=info.datos
+   exigir(Number.isSafeInteger(ancho)&&Number.isSafeInteger(alto)&&ancho>0&&alto>0&&
+    ancho<=7680&&alto<=7680&&ancho*alto<=7680*4320,
+    'El video excede la resolución máxima del servidor.')
+  }
   const sha256=h.digest('hex'),archivo='recursos/'+sha256+info.ext
   reserva?.terminar(archivo,bytes)
   const datos={...info,archivo,sha256,bytes}
@@ -135,12 +142,34 @@ export async function recibir(entrada,nombre,maximo=maximoImportacion,{limites,o
 
 const trabajador=fileURLToPath(new URL('./render-montaje.mjs',import.meta.url))
 const tamanos={'2.39:1':[1720,720],'16:9':[1280,720],'9:16':[720,1280],'1:1':[720,720]}
-const miniaturas=r=>{
- if(['video','imagen'].includes(r.tipo))prepararMiniaturas(r).catch(()=>console.error('No se pudieron preparar las miniaturas de un recurso.'))
+const miniaturas=(r,signal)=>{
+ if(['video','imagen'].includes(r.tipo))
+  return prepararMiniaturas(r,signal).catch(e=>{
+   if(e.name!=='AbortError')console.error('No se pudieron preparar las miniaturas de un recurso.')
+  })
 }
 
-export function operacionesEditor({db,org,ses,salidas,limites,entrega}){
- const generarMiniaturas=r=>{if(!limites||limites.puedeProcesar())miniaturas(r)}
+export function colaMiniaturas(limites){
+ const espera=new Map()
+ let activa=null,cerrada=false,abortador
+ function procesar(){
+  if(activa||cerrada||!espera.size||!limites.puedeProcesar())return
+  const [huella,recurso]=espera.entries().next().value
+  espera.delete(huella)
+  activa=huella
+  abortador=new AbortController()
+  miniaturas(recurso,abortador.signal).finally(()=>{activa=null;procesar()})
+ }
+ function solicitar(r){
+  if(cerrada||!['video','imagen'].includes(r.tipo)||!limites.puedeProcesar()||
+   activa===r.sha256||espera.has(r.sha256)||espera.size>=32)return
+  espera.set(r.sha256,r)
+  procesar()
+ }
+ return {solicitar,procesar,cerrar(){cerrada=true;espera.clear();abortador?.abort()}}
+}
+
+export function operacionesEditor({db,org,ses,salidas,limites,servidor,entrega,generarMiniaturas=miniaturas}){
  const mapa=proyecto=>new Map(ses.recursos(proyecto).map(r=>[r.recurso,r]))
  db.exec(`CREATE TABLE IF NOT EXISTS montajes_render(
    org TEXT NOT NULL, trabajo TEXT NOT NULL, proyecto TEXT NOT NULL, revision INTEGER NOT NULL,
@@ -202,7 +231,7 @@ export function operacionesEditor({db,org,ses,salidas,limites,entrega}){
    if(!r)return
    const {trabajo}=r,clave='montaje-'+trabajo
    actualizar.run('montaje','Preparando',0,org,trabajo)
-   const hijo=fork(trabajador,[clave],{windowsHide:true,stdio:['ignore','ignore','inherit','ipc']})
+   const hijo=fork(trabajador,[clave],{windowsHide:true,stdio:['ignore','ignore',servidor?'ignore':'inherit','ipc']})
    hijos[tipo]={hijo,trabajo}
    hijo.on('message',({fase,avance})=>{if(!cerrado&&leerFila(trabajo).estado==='montaje')actualizar.run('montaje',fase,avance,org,trabajo)})
    hijo.on('error',()=>console.error('No se pudo iniciar el render del montaje.'))
@@ -267,7 +296,7 @@ export function operacionesEditor({db,org,ses,salidas,limites,entrega}){
   for(const x of lista.values())generarMiniaturas(x)
   return {proyecto:guardado,trabajo:r.trabajo}
  }
- const ensayos=ensayosEditor({db,org,ses,vigente,intervalo,pedido,guardarMontaje,mapa,miniaturas:generarMiniaturas,limites})
+ const ensayos=ensayosEditor({db,org,ses,vigente,intervalo,pedido,guardarMontaje,mapa,miniaturas:generarMiniaturas,limites,servidor})
  return {
   ensayos,
   procesar,
@@ -280,7 +309,9 @@ export function operacionesEditor({db,org,ses,salidas,limites,entrega}){
   miniatura(proyecto,recurso,n){
    const r=ses.recursos(proyecto).find(x=>x.recurso===recurso)
    const f=r&&'cache/mini-'+r.sha256+'/'+String(n).padStart(5,'0')+'.jpg'
-   return f&&existsSync(path(f))?path(f):null
+   if(f&&existsSync(path(f)))return path(f)
+   if(servidor&&r&&n<7200&&!existsSync(path('cache/mini-'+r.sha256+'/listo.json')))generarMiniaturas(r)
+   return null
   },
   // Operaciones de la API: POST /api/<nombre>.
   ops:{
