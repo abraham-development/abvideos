@@ -21,6 +21,7 @@ function cambiar(id,enfocar){
 }
 if(document.body.dataset.servidor){
  const enlace=new URLSearchParams(location.hash.slice(1)).get('invitacion')
+ const volver=new URLSearchParams(location.search).get('volver')
  history.replaceState(null,'','/acceso')
  window.addEventListener('hashchange',()=>{
   if(location.hash.startsWith('#invitacion='))location.reload()
@@ -59,7 +60,7 @@ if(document.body.dataset.servidor){
     f.reset()
     if(f===entrar){
      try{localStorage.setItem('abvideos.cierre',String(Date.now()))}catch{}
-     return location.replace('/')
+     return location.replace(/^\/(medios|montajes)\/[a-f0-9-]{36}\.mp4$/.test(volver)?volver:'/')
     }
     activar.hidden=true
     entrar.hidden=false

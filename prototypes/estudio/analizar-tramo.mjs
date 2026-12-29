@@ -4,12 +4,12 @@ import {resolve} from 'node:path'
 import {rmSync} from 'node:fs'
 import {dir,ff} from '../faro/pintar.mjs'
 import {path,json,put,inspect} from '../faro/escenas.mjs'
-import {renderizar} from './render-montaje.mjs'
+import {entradaLocal,renderizar} from './render-montaje.mjs'
 import {fps} from './public/montaje.js'
 
 const ejecutar=promisify(execFile)
 const opciones={cwd:dir,windowsHide:true,timeout:180000,maxBuffer:16*1024*1024}
-const aplicar=(entrada,args)=>ejecutar(ff,['-nostdin','-v','error','-y','-i',entrada,...args],{...opciones,encoding:'buffer'})
+const aplicar=(entrada,args)=>ejecutar(ff,['-nostdin','-v','error','-y','-protocol_whitelist','file','-i',entrada,...args],{...opciones,encoding:'buffer'})
 
 // Muestras pequeñas de todos los fotogramas. Se informa el primer cuadro de cada salto.
 export function describir(rgb,inicio){
@@ -64,9 +64,7 @@ async function mezclaLocal({plan,recursos},destino){
  for(const c of plan.audio){
   if(!c.volumen)continue
   const r=recursos[c.recurso]
-  const formato=r.datos.formato==='pcm'?['-f','s16le','-ar','48000','-ac','1']:
-   r.datos.formato==='f32'?['-f','f32le','-ar','48000','-ac','2']:[]
-  const {stdout}=await ejecutar(ff,['-nostdin','-v','error',...formato,'-ss',String(c.desde/fps),'-i',r.archivo,
+  const {stdout}=await ejecutar(ff,['-nostdin','-v','error',...entradaLocal(r),'-ss',String(c.desde/fps),'-i',r.archivo,
    '-t',String(c.largo/fps),'-vn','-ac','2','-ar','48000','-f','f32le','pipe:1'],{...opciones,encoding:'buffer',maxBuffer:32*1024*1024})
   const a=new Float32Array(stdout.buffer,stdout.byteOffset,stdout.length/4)
   const offset=c.posicion*3200

@@ -586,7 +586,8 @@ function progreso(id){
  <div class="row"><strong>${base}</strong><small>v${r.revision} · ${reloj(r.duracion)} · MP4 720p</small></div>
  <p>${r.ensayo?'Ensayo con archivos guardados de El faro de arena. ':''}${r.costo} créditos simulados consumidos. Se reutilizaron ${r.reusados} recursos.</p>
  <div class="acciones"><a class="secondary btn" href="${url}.srt" download="${base}.srt">Subtítulos SRT</a>
- <a class="primary btn" href="${url}.mp4" download="${base}.mp4">${icon('descarga',18)}Descargar MP4</a></div>`:
+ <a class="primary btn" href="${url}.mp4" download="${base}.mp4">${icon('descarga',18)}Descargar MP4</a></div>
+ ${r.enlace?`<label>Enlace privado al MP4<input readonly value="${esc(r.enlace)}"></label>`:''}`:
  ['fallido','cancelado','preparado'].includes(r.estado)?`<p>${esc(r.fase)} · ${r.costo} créditos simulados consumidos.</p>${boton('historial','Ver historial')}`:
  `<div class="row"><strong>${base} · v${r.revision}</strong><strong id="porcentaje">${r.avance}%</strong></div>
  <progress value="${r.avance}" max="100" aria-label="Avance del montaje"></progress>

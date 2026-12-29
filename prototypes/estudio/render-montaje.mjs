@@ -29,10 +29,19 @@ export function textoSrt(subtitulos){
  }).join('\n')
 }
 
+export function entradaLocal(r){
+ const formato=r.datos?.formato
+ const argumentos=['-protocol_whitelist','file']
+ if(r.tipo==='imagen')return [...argumentos,'-format_whitelist','image2,png_pipe,jpeg_pipe']
+ if(r.tipo==='video')return [...argumentos,'-f','mov','-enable_drefs','0','-use_absolute_path','0']
+ if(formato==='pcm')return [...argumentos,'-f','s16le','-ar','48000','-ac','1']
+ if(formato==='f32')return [...argumentos,'-f','f32le','-ar','48000','-ac','2']
+ return [...argumentos,'-format_whitelist','wav,mp3']
+}
 function fuente(r,desde){
- if(r.tipo==='imagen')return ['-loop','1','-framerate',String(fps),'-i',r.archivo]
+ if(r.tipo==='imagen')return [...entradaLocal(r),'-loop','1','-framerate',String(fps),'-i',r.archivo]
  // Medio cuadro antes para que el redondeo no salte el cuadro pedido.
- return [...(desde>0?['-ss',((desde-.5)/fps).toFixed(5)]:[]),'-i',r.archivo]
+ return [...entradaLocal(r),...(desde>0?['-ss',((desde-.5)/fps).toFixed(5)]:[]),'-i',r.archivo]
 }
 function verificado(f){
  return existsSync(path(f))&&existsSync(path(f+'.sha256'))&&hash(read(f))===String(read(f+'.sha256'))
@@ -88,9 +97,7 @@ async function componer(p,{recursos,ancho,alto,subtitulos}){
 async function decodificar(r){
  const archivo='cache/aud-'+r.sha256+'.s16'
  if(existsSync(path(archivo+'.ok')))return archivo
- const formato=r.datos.formato
- const entrada=formato==='pcm'?['-f','s16le','-ar','48000','-ac','1','-i',r.archivo]:
-  formato==='f32'?['-f','f32le','-ar','48000','-ac','2','-i',r.archivo]:['-i',r.archivo]
+ const entrada=[...entradaLocal(r),'-i',r.archivo]
  const temporal='cache/'+randomUUID()+'.s16'
  await ffmpeg([...entrada,'-vn','-ac','2','-ar','48000','-c:a','pcm_s16le','-f','s16le',temporal])
  renameSync(path(temporal),path(archivo))
@@ -169,7 +176,7 @@ export async function prepararMiniaturas(r){
  if(existsSync(path(carpeta+'/listo.json')))return
  mkdirSync(path(carpeta),{recursive:true})
  const imagen=r.tipo==='imagen'
- await ffmpeg(['-i',r.archivo,...(imagen?['-frames:v','1']:[]),'-vf',(imagen?'':'fps=1/2,')+'scale=192:-2',
+ await ffmpeg([...entradaLocal(r),'-i',r.archivo,...(imagen?['-frames:v','1']:[]),'-vf',(imagen?'':'fps=1/2,')+'scale=192:-2',
   '-q:v','5','-start_number','0',carpeta+'/%05d.jpg'])
  put(carpeta+'/listo.json',JSON.stringify({cada:2*fps,cantidad:readdirSync(path(carpeta)).filter(x=>x.endsWith('.jpg')).length}))
 }

@@ -1,6 +1,6 @@
 import {fork} from 'node:child_process'
 import {randomUUID} from 'node:crypto'
-import {existsSync,copyFileSync} from 'node:fs'
+import {existsSync,copyFileSync,statSync} from 'node:fs'
 import {exigir,transaccion,huella} from '../motor/base.mjs'
 import {path,put,read,json,hash} from '../faro/escenas.mjs'
 import {normalizarMontaje,fps,fin} from './public/montaje.js'
@@ -8,7 +8,7 @@ import {normalizarMontaje,fps,fin} from './public/montaje.js'
 const visuales=['lluvia','noche','monocromo']
 const modos=['silencios','escenas','separar','transcribir',...visuales]
 const base=id=>'ensayo-editor-'+id
-export function ensayosEditor({db,org,ses,vigente,intervalo,pedido,guardarMontaje,mapa,miniaturas}){
+export function ensayosEditor({db,org,ses,vigente,intervalo,pedido,guardarMontaje,mapa,miniaturas,limites}){
  const consultar=(sql,...args)=>db.prepare(sql).get(org,...args)
  const insertar=(sql,...args)=>db.prepare(sql).run(org,...args)
  const atomico=fn=>db.isTransaction?fn():transaccion(db,fn)
@@ -74,6 +74,7 @@ export function ensayosEditor({db,org,ses,vigente,intervalo,pedido,guardarMontaj
    }
    const pendientes=consultar("SELECT COUNT(*) n FROM ensayos_editor WHERE org=? AND estado IN ('espera','procesando')")
    exigir(pendientes.n<10,'Hay diez tareas en cola. Espera a que termine una.')
+   limites?.trabajo(org)
    const trabajo=randomUUID()
    put(base(trabajo)+'.pedido.json',JSON.stringify({modo,pedido:x}))
    insertar("INSERT INTO ensayos_editor VALUES(?,?,?,?,?,?,?,?,'espera',?,NULL,?) ON CONFLICT(org,proyecto,clave) DO UPDATE SET trabajo=excluded.trabajo,estado='espera',resultado=NULL,agente=excluded.agente",
@@ -96,6 +97,7 @@ export function ensayosEditor({db,org,ses,vigente,intervalo,pedido,guardarMontaj
    const {resultado}=vista(r)
    if(resultado.variante){
     const origen=base(trabajo)+'-variante.mp4',sha256=hash(read(origen)),archivo='recursos/'+sha256+'.mp4'
+    limites?.guardarRecurso(org,archivo,statSync(path(origen)).size)
     if(!existsSync(path(archivo)))copyFileSync(path(origen),path(archivo))
     const largo=r.fin-r.inicio
     const recurso=ses.registrarRecurso(proyecto,{nombre:'Efecto local · '+r.modo,tipo:'video',archivo,sha256,datos:{duracion:largo,audio:false,formato:'mp4'}})

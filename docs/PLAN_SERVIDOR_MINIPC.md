@@ -1,6 +1,6 @@
 # Plan · La mini PC como servidor de ABVideos
 
-28 de diciembre de 2026. Base: `main` 4b19a44. Escrito para que Codex lo ejecute. Fase 1 aprobada en 61d9c11. Fase 2 aprobada en 9442710. Fase 3 en revisión local. Las demás fases siguen pendientes.
+28 de diciembre de 2026. Base: `main` 4b19a44. Escrito para que Codex lo ejecute. Fase 1 aprobada en 61d9c11. Fase 2 aprobada en 9442710. Fase 3 aprobada en c97b5d5. Fase 4 en revisión local. Las demás fases siguen pendientes.
 
 ## Objetivo
 
@@ -109,6 +109,10 @@ Ver [ADR 032](decisions/032-invitados-minipc.md) y [pruebas](../tests/servidor-i
 - Registro de accesos, altas y errores sin contraseñas, tokens, enlaces, guiones ni correos completos.
 
 **Aceptación.** Pruebas de origen y `Host` falsos, cuota superada, disco bajo y subida interrumpida sin archivos temporales abandonados.
+
+### Resultado local de la fase 4 · 29/12/2026
+
+[ADR 033](decisions/033-origen-y-limites-minipc.md) y [prueba](../tests/servidor-limites.mjs). Los valores del plan quedaron como parámetros preliminares. Se validó el Host público mediante peticiones al puerto local. Falta verificar HTTPS con el proxy en la fase de publicación.
 
 ## Fase 5 · Claude Code y Codex de los invitados
 

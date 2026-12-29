@@ -1,12 +1,17 @@
+import {origenSolicitud} from './origen.mjs'
 import {cookie} from './cuentas.mjs'
 
 const publicos=new Set(['/acceso','/acceso.html','/acceso.js','/acceso.css','/marco.js','/marco.css',
  '/estudio.css','/iconos.js','/arte.js','/logo.svg'])
 const libres=new Set(['/api/acceso/entrar','/api/acceso/activar'])
+const eventos=new Map([
+ ['/api/acceso/entrar','ingreso'],['/api/acceso/invitar','invitacion'],['/api/acceso/activar','activacion']
+])
 
-export function puerta(cuentas,propietario,administrar){
+export function puerta(cuentas,propietario,administrar,publica,registrar){
  return async(req,res,local,contexto)=>{
-  const origen='http://'+local
+  const origen=origenSolicitud(req,local,publica)
+  const segura=!!publica&&origen===publica.origin
   const ruta=req.url.split('?')[0]
   res.setHeader('Cache-Control','no-store')
   res.setHeader('Referrer-Policy','no-referrer')
@@ -16,18 +21,24 @@ export function puerta(cuentas,propietario,administrar){
    res.writeHead(estado,{'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify(dato))
   }
   const negar=()=>responder(403,{error:'Acceso denegado.'})
-  if(req.headers.host!==local||req.headers.origin!==undefined&&req.headers.origin!==origen)return negar()
+  res.once('finish',()=>{
+   const evento=eventos.get(ruta)??(res.statusCode>=400?'error':null)
+   if(evento)registrar(evento,res.statusCode)
+  })
+  if(!origen)return negar()
+  if(segura)res.setHeader('Strict-Transport-Security','max-age=31536000')
   if(req.method==='GET'&&ruta==='/salud')return res.writeHead(204).end()
   if(req.method==='GET'&&publicos.has(ruta))return contexto(propietario).atender(req,res)
-  // Solo HTTP en loopback durante esta fase. No confiar en cabeceras de proxy.
-  const s=req.headers.cookie?.match(/(?:^|;\s*)abvideos_local=([^;]+)/)?.[1]
+  const nombre=segura?'__Host-abvideos':'abvideos_local'
+  const s=req.headers.cookie?.split(';').map(p=>p.trim()).find(p=>p.startsWith(nombre+'='))?.slice(nombre.length+1)
   const org=cuentas.identificar(s)
   const vigente=()=>!!org&&cuentas.identificar(s)===org
   if(!org&&!(req.method==='POST'&&libres.has(ruta))){
    if(req.method==='GET'&&req.headers['sec-fetch-dest']==='document'){
     res.setHeader('Content-Security-Policy',"default-src 'none'; frame-ancestors 'none'; base-uri 'none'")
+    const destino=/^\/(medios|montajes)\/[a-f0-9-]{36}\.mp4$/.test(ruta)?'?volver='+encodeURIComponent(ruta):''
     return res.writeHead(401,{'Content-Type':'text/html; charset=utf-8'}).end(
-     '<!doctype html><html lang="es-419"><meta name="viewport" content="width=device-width"><title>ABVideos</title><h1>ABVideos</h1><a href="/acceso">Inicia sesión para continuar</a></html>')
+     '<!doctype html><html lang="es-419"><meta name="viewport" content="width=device-width"><title>ABVideos</title><h1>ABVideos</h1><a href="/acceso'+destino+'">Inicia sesión para continuar</a></html>')
    }
    return responder(401,{error:'Inicia sesión en /acceso.'})
   }
@@ -48,17 +59,17 @@ export function puerta(cuentas,propietario,administrar){
      case '/api/acceso/entrar':{
       const {secreto,segundos}=await cuentas.entrar(d)
       cuentas.salir(s)
-      res.setHeader('Set-Cookie',cookie(false,secreto,segundos))
+      res.setHeader('Set-Cookie',cookie(segura,secreto,segundos))
       break
      }
      case '/api/acceso/activar':await cuentas.activar(d);break
      case '/api/acceso/salir':
       cuentas.salir(s)
-      res.setHeader('Set-Cookie',cookie(false,'',0))
+      res.setHeader('Set-Cookie',cookie(segura,'',0))
       break
      case '/api/acceso/invitados':return responder(200,administrar(org,d))
      case '/api/acceso/invitar':
-      return responder(200,{url:origen+cuentas.invitar(org,d.correo,d.recuperar===true)})
+      return responder(200,{url:(publica?.origin??origen)+cuentas.invitar(org,d.correo,d.recuperar===true)})
      default:return negar()
     }
     return responder(200,{ok:true})

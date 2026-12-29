@@ -1,4 +1,6 @@
-# Estado al 28 de diciembre de 2026
+# Estado al 29 de diciembre de 2026
+
+**29/12/2026 · main c97b5d5 · Fase 3 aprobada y confirmada en local. Fase 4 en revisión.** Origen HTTPS configurable, entregas con sesión, cuotas de carga y cola, comprobación de disco y registros mínimos. Solo laboratorios locales. Ver [ADR 033](decisions/033-origen-y-limites-minipc.md).
 
 **28/12/2026 · main 9442710 · Fase 2 aprobada y confirmada localmente. Fase 3 en revisión.** Panel del titular en /admin con invitaciones, abonos idempotentes, uso de medios, trabajos, pausa, reanudación y recuperación. Migración probada con una copia sintética. Sin base real, AWS ni túneles. Ver [ADR 032](decisions/032-invitados-minipc.md).
 

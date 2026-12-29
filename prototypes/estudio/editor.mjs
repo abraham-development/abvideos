@@ -1,10 +1,10 @@
 import {execFile,fork} from 'node:child_process'
 import {promisify} from 'node:util'
 import {createHash,randomUUID} from 'node:crypto'
-import {createWriteStream,existsSync,mkdirSync,readFileSync,renameSync,rmSync,copyFileSync} from 'node:fs'
-import {once} from 'node:events'
+import {existsSync,mkdirSync,readFileSync,renameSync,rmSync,copyFileSync,statSync} from 'node:fs'
+import {open} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
-import {exigir} from '../motor/base.mjs'
+import {exigir,transaccion} from '../motor/base.mjs'
 import {probe} from '../faro/pintar.mjs'
 import {path,hash,json,read,put} from '../faro/escenas.mjs'
 import {fps,limitesMontaje,montajeVacio,operar,normalizarMontaje,planificarSalida,miniaturasEn,duracion,aplicarPasos} from './public/montaje.js'
@@ -67,7 +67,9 @@ export async function analizar(archivo,nombre){
  if(formato==='srt')return {ext,tipo:'subtitulos',datos:leerSrt(readFileSync(archivo))}
  let info
  try{
-  const {stdout}=await ejecutar(probe,['-v','error','-show_streams','-show_format','-of','json',archivo],{windowsHide:true,timeout:60000,maxBuffer:8*1024*1024})
+  const opciones=['-protocol_whitelist','file','-format_whitelist','mov,png_pipe,jpeg_pipe,wav,mp3,image2']
+  if(formato==='mp4')opciones.push('-enable_drefs','0','-use_absolute_path','0')
+  const {stdout}=await ejecutar(probe,['-v','error',...opciones,'-show_streams','-show_format','-of','json',archivo],{windowsHide:true,timeout:60000,maxBuffer:8*1024*1024})
   info=JSON.parse(stdout)
  }catch{throw Error(`No se pudo leer el archivo ${ext}. Puede estar dañado o no ser ${formato.toUpperCase()}.`)}
  const nombres=String(info.format?.format_name??'').split(',')
@@ -98,32 +100,36 @@ export async function analizar(archivo,nombre){
 }
 
 // Copia el flujo a un archivo temporal, lo analiza y lo guarda por su huella.
-export async function recibir(entrada,nombre,maximo=maximoImportacion){
+export async function recibir(entrada,nombre,maximo=maximoImportacion,{limites,org,publicar}={}){
  extension(nombre)
- const temporal='recursos/'+randomUUID()+'.part',h=createHash('sha256')
- let bytes=0
- const salida=createWriteStream(path(temporal))
+ const reserva=limites?.subida(org,entrada.headers?.['content-length'],maximo)
+ const temporal=path('recursos/'+randomUUID()+'.part'),h=createHash('sha256')
+ let salida,bytes=0
  try{
-  // Salir del bucle destruiría la conexión: el exceso se descarta y se informa al final.
-  for await(const parte of entrada){
+  salida=await open(temporal,'wx')
+  const flujo=entrada.iterator?.({destroyOnReturn:false})??entrada
+  for await(const parte of flujo){
    bytes+=parte.length
-   if(bytes>maximo)continue
+   reserva?.antes(bytes)
+   if(bytes>maximo)throw Error(`El archivo supera el máximo de ${Math.floor(maximo/1024**2)} MB.`)
+   await salida.writeFile(parte)
    h.update(parte)
-   if(!salida.write(parte))await once(salida,'drain')
+   reserva?.escrita(parte.length)
   }
-  salida.end()
-  await once(salida,'close')
-  exigir(bytes<=maximo,`El archivo supera el máximo de ${Math.floor(maximo/1024**2)} MB.`)
+  await salida.close()
+  salida=null
+  exigir(entrada.complete!==false,'La subida no llegó completa.')
   exigir(bytes>0,'El archivo está vacío.')
-  const info=await analizar(path(temporal),nombre)
+  const info=await analizar(temporal,nombre)
   const sha256=h.digest('hex'),archivo='recursos/'+sha256+info.ext
-  if(existsSync(path(archivo)))rmSync(path(temporal))
-  else renameSync(path(temporal),path(archivo))
-  return {...info,archivo,sha256,bytes}
- }catch(e){
-  salida.destroy()
-  rmSync(path(temporal),{force:true})
-  throw e
+  reserva?.terminar(archivo,bytes)
+  const datos={...info,archivo,sha256,bytes}
+  const mover=()=>{if(!existsSync(path(archivo)))renameSync(temporal,path(archivo))}
+  return publicar?publicar(datos,mover):(mover(),datos)
+ }finally{
+  reserva?.cerrar()
+  if(salida)await salida.close()
+  rmSync(temporal,{force:true})
  }
 }
 
@@ -133,7 +139,8 @@ const miniaturas=r=>{
  if(['video','imagen'].includes(r.tipo))prepararMiniaturas(r).catch(()=>console.error('No se pudieron preparar las miniaturas de un recurso.'))
 }
 
-export function operacionesEditor({db,org,ses,salidas}){
+export function operacionesEditor({db,org,ses,salidas,limites,entrega}){
+ const generarMiniaturas=r=>{if(!limites||limites.puedeProcesar())miniaturas(r)}
  const mapa=proyecto=>new Map(ses.recursos(proyecto).map(r=>[r.recurso,r]))
  db.exec(`CREATE TABLE IF NOT EXISTS montajes_render(
    org TEXT NOT NULL, trabajo TEXT NOT NULL, proyecto TEXT NOT NULL, revision INTEGER NOT NULL,
@@ -152,7 +159,8 @@ export function operacionesEditor({db,org,ses,salidas}){
   const base='montaje-'+r.trabajo,{org:_,clave:__,...x}=r
   if(r.estado!=='listo')return x
   if(!existsSync(path(base+'.mp4')))return {...x,estado:'fallido',fase:'Falta el archivo del montaje. Vuelve a exportar.'}
-  return {...x,mp4:'/montajes/'+r.trabajo+'.mp4',srt:'/montajes/'+r.trabajo+'.srt',resumen:json(base+'.json')}
+  const mp4='/montajes/'+r.trabajo+'.mp4'
+  return {...x,mp4,...(entrega?{enlace:entrega(mp4)}:{}),srt:'/montajes/'+r.trabajo+'.srt',resumen:json(base+'.json')}
  }
  function pedido(p,inicio,final){
   const lista=mapa(p.proyecto),plan=planificarSalida(p.contexto.montaje,lista,{inicio,fin:final})
@@ -180,6 +188,7 @@ export function operacionesEditor({db,org,ses,salidas}){
   const previo=db.prepare(`SELECT trabajo FROM montajes_render WHERE org=? AND proyecto=? AND clave=?
    AND estado IN ('espera','montaje','listo') ORDER BY rowid DESC LIMIT 1`).get(org,p.proyecto,clave)
   if(previo&&fila(previo.trabajo).estado!=='fallido')return fila(previo.trabajo)
+  limites?.trabajo(org)
   const trabajo=randomUUID()
   put('montaje-'+trabajo+'.pedido.json',JSON.stringify(x))
   db.prepare("INSERT INTO montajes_render VALUES(?,?,?,?,?,?,?,?,'espera','En cola',0,?)")
@@ -232,6 +241,7 @@ export function operacionesEditor({db,org,ses,salidas}){
   const m=montajeVacio(),pista=id=>m.pistas.find(x=>x.id===id)
   const registrar=(archivo,sha256,tipo,datos,nombre)=>{
    exigir(existsSync(path(archivo))&&hash(read(archivo))===sha256,'Faltan los archivos de esa exportación. Vuelve a exportar.')
+   limites?.guardarRecurso(org,archivo,statSync(path(archivo)).size)
    return ses.registrarRecurso(p.proyecto,{tipo,nombre,archivo,sha256,datos:{...datos,origen:'render'}}).recurso
   }
   for(const [i,s] of plan.timeline.entries()){
@@ -247,16 +257,17 @@ export function operacionesEditor({db,org,ses,salidas}){
   const musica='web-'+r.trabajo+'.f32'
   if(version.contexto.musica&&existsSync(path(musica))){
    const sha256=hash(read(musica)),archivo='recursos/'+sha256+'.f32'
+   limites?.guardarRecurso(org,archivo,statSync(path(musica)).size)
    if(!existsSync(path(archivo)))copyFileSync(path(musica),path(archivo))
    const id=registrar(archivo,sha256,'audio',{formato:'f32',duracion:plan.frames,canales:2,muestreo:48000},'Música')
    pista('musica').clips.push({id:randomUUID(),recurso:id,entrada:0,salida:plan.frames,posicion:0,volumen:.67})
   }
   const lista=mapa(p.proyecto)
   const guardado=guardarMontaje(p,normalizarMontaje(m,lista))
-  for(const x of lista.values())miniaturas(x)
+  for(const x of lista.values())generarMiniaturas(x)
   return {proyecto:guardado,trabajo:r.trabajo}
  }
- const ensayos=ensayosEditor({db,org,ses,vigente,intervalo,pedido,guardarMontaje,mapa,miniaturas})
+ const ensayos=ensayosEditor({db,org,ses,vigente,intervalo,pedido,guardarMontaje,mapa,miniaturas:generarMiniaturas,limites})
  return {
   ensayos,
   procesar,
@@ -325,15 +336,18 @@ export function operacionesEditor({db,org,ses,salidas}){
    return db.prepare('SELECT trabajo FROM montajes_render WHERE org=? AND proyecto=? ORDER BY rowid DESC LIMIT 20')
     .all(org,d.proyecto).map(r=>fila(r.trabajo))
   }},
-  async importar(entrada,{proyecto,nombre},maximo){
+  async importar(entrada,{proyecto,nombre},maximo,autorizada){
    ses.abrir(proyecto)
    const visible=String(nombre??'').split(/[\\/]/).pop().trim().slice(-120)
-   const r=await recibir(entrada,visible,maximo)
-   const datos={...r.datos,bytes:r.bytes,origen:'importado'}
-   exigir(JSON.stringify(datos).length<=390000,'El SRT es demasiado extenso. Divídelo en partes.')
-   const {recurso}=ses.registrarRecurso(proyecto,{tipo:r.tipo,nombre:visible,archivo:r.archivo,sha256:r.sha256,datos})
-   const registrado=ses.recursos(proyecto).find(x=>x.recurso===recurso)
-   miniaturas(registrado)
+   const registrado=await recibir(entrada,visible,maximo,{limites,org,publicar:(r,mover)=>transaccion(db,()=>{
+    exigir(!autorizada||autorizada(),'La sesión ya no está activa.')
+    const datos={...r.datos,bytes:r.bytes,origen:'importado'}
+    exigir(JSON.stringify(datos).length<=390000,'El SRT es demasiado extenso. Divídelo en partes.')
+    const {recurso}=ses.registrarRecurso(proyecto,{tipo:r.tipo,nombre:visible,archivo:r.archivo,sha256:r.sha256,datos})
+    mover()
+    return ses.recursos(proyecto).find(x=>x.recurso===recurso)
+   })})
+   generarMiniaturas(registrado)
    return publico(registrado)
   }
  }

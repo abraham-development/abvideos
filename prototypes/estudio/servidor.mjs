@@ -1,3 +1,5 @@
+import {configurarOrigen,origenSolicitud} from './origen.mjs'
+import {configuracionLimites,limitesServidor} from './limites-servidor.mjs'
 import {administrarInvitados} from './invitados.mjs'
 import {turno} from './turnos.mjs'
 import {cuentas} from './cuentas.mjs'
@@ -34,11 +36,17 @@ const errores={
 }
 
 export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estudio',puerto=4173,verificar=lab==='estudio'?verificarFal:null,estimar=lab==='estudio'?estimarPlanFal:null,
- {servidor=process.env.ABVIDEOS_SERVIDOR==='1',ahora=Date.now,resolverOrganizacion,inicioVacio=false,maximoImportacion,clienteDirector=lab==='estudio'&&process.env.ABVIDEOS_DIRECTOR_INTERNO==='1'?gateway():null,verificarGateway=lab==='estudio'?verificarVercel:null}={}){
+ {urlPublica=process.env.ABVIDEOS_URL_PUBLICA,envLimites=process.env,libresDisco,
+ registrarAcceso=(evento,estado)=>console.log(new Date().toISOString(),evento,estado),
+ servidor=process.env.ABVIDEOS_SERVIDOR==='1',ahora=Date.now,resolverOrganizacion,inicioVacio=false,maximoImportacion,clienteDirector=lab==='estudio'&&process.env.ABVIDEOS_DIRECTOR_INTERNO==='1'?gateway():null,verificarGateway=lab==='estudio'?verificarVercel:null}={}){
  exigir(servidor?lab!=='estudio':lab!=='servidor','El laboratorio no corresponde al modo de inicio.')
+ const publica=servidor?configurarOrigen(urlPublica):null
+ const config=servidor?configuracionLimites(envLimites):null
  const localInicial=sesionLocal(lab,servidor||inicioVacio)
- const acceso=servidor?puerta(cuentas(localInicial,ahora),localInicial.org,administrarInvitados(localInicial,ahora)):null
+ const acceso=servidor?puerta(cuentas(localInicial,ahora),localInicial.org,administrarInvitados(localInicial,ahora),publica,registrarAcceso):null
  const {db,motor,prov,cola,org:propietario}=localInicial
+ const limites=servidor?limitesServidor(db,propietario,config,libresDisco):null
+ const entrega=ruta=>(publica?.origin??'http://'+host+':'+server.address().port)+ruta
  const contextos=new Map(),pesados=new Map(),ligeros=new Map()
  const pesado=turno(),ligero=turno()
  const existe=db.prepare('SELECT 1 FROM organizaciones WHERE org=?')
@@ -83,6 +91,7 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
     const file='web-'+r.trabajo
     if(!existsSync(path(file+'.mp4')))return {...dato,estado:'fallido',fase:errores.inconcluso}
     const {seconds,timeline}=json(file+'.json')
+    if(servidor)dato.enlace=entrega('/medios/'+r.trabajo+'.mp4')
     dato.duracion=seconds
     dato.tiempos=timeline.map(x=>x.frames/30)
    }
@@ -146,10 +155,11 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
  const guiaIA=director({db,org,ses,cliente:org===propietario?clienteDirector:null,activo:()=>org===propietario&&leerPanel(db,org)?.proveedores.some(p=>p.id==='vercel'&&p.activo&&p.credencial)})
  const agente=operacionesAgente(ses,()=>leerPanel(db,org))
  function encolar(id,etapa){
+  limites?.trabajo(org)
   db.prepare('INSERT INTO etapas_render VALUES(?,?,?)').run(org,id,etapa)
   db.prepare("INSERT INTO renders VALUES(?,?,'espera','En cola',0)").run(org,id)
  }
- const editor=operacionesEditor({db,org,ses,salidas})
+ const editor=operacionesEditor({db,org,ses,salidas,limites,entrega:servidor?entrega:null})
  const produccion=operaciones({db,org,ses,agente:autor,salidas,encolar,cancelar:trabajo=>ejecutar('cancelar',{trabajo}),editor})
  function ejecutar(op,d){
   if(Object.hasOwn(editor.ops,op))return editor.ops[op](d)
@@ -218,6 +228,7 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
    case 'confirmar':{
     const q=db.prepare('SELECT proyecto,revision FROM cotizaciones WHERE org=? AND cotizacion=?').get(org,d.cotizacion)
     exigir(q && q.proyecto===d.proyecto && q.revision===d.revision,'Cotización no válida')
+    if(limites&&!db.prepare('SELECT 1 FROM trabajos WHERE org=? AND cotizacion=?').get(org,d.cotizacion))limites.trabajo(org)
     const j=ses.confirmar(d.cotizacion,d.cotizacion,d.tope)
     db.prepare("INSERT OR IGNORE INTO renders VALUES(?,?,'espera','En cola',0)").run(org,j.trabajo)
     return {id:j.trabajo}
@@ -261,10 +272,14 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
  }
  db.prepare("INSERT OR IGNORE INTO renders SELECT org,trabajo,'espera','Reanudando',0 FROM trabajos WHERE org=?").run(org)
  pesados.set(org,[procesar,()=>editor.procesar('exportacion'),editor.ensayos.procesar])
- ligeros.set(org,[()=>editor.procesar('previa'),()=>voces.shift()?.()])
+ ligeros.set(org,[()=>{if(!limites||limites.puedeProcesar())return editor.procesar('previa')},()=>voces.shift()?.()])
  function voz(frases,ritmo){
+  limites?.verificarDisco()
   return new Promise((ok,fallo)=>{
-   voces.push(()=>escuchar(frases,ritmo).then(ok,fallo))
+   voces.push(()=>Promise.resolve().then(()=>{
+    limites?.verificarDisco()
+    return escuchar(frases,ritmo)
+   }).then(ok,fallo))
    ligero(ligeros)
   })
  }
@@ -274,16 +289,17 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
  }}
  async function atender(req,res,vigente){
   const local=host+':'+server.address().port
+  const origen=origenSolicitud(req,local,publica)
   res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
   res.setHeader('Cross-Origin-Resource-Policy','same-origin')
   res.setHeader('X-Content-Type-Options','nosniff')
   res.setHeader('Cache-Control','no-store')
-  if(req.headers.host!==local || (req.headers.origin&&req.headers.origin!=='http://'+local))return res.writeHead(403).end()
+  if(!origen)return res.writeHead(403).end()
   try{
    const camino=req.url.replace(/\?.*$/s,'')
    const ruta=paginas[camino]||camino
    if(req.method==='GET'&&ruta==='/eventos-produccion'){
-    const id=new URL(req.url,'http://'+local).searchParams.get('proyecto')
+    const id=new URL(req.url,origen).searchParams.get('proyecto')
     const leer=()=>{
      const p=db.prepare('SELECT proyecto,titulo,revision FROM proyectos WHERE org=? AND proyecto=?').get(org,id)
      exigir(p,'Proyecto inexistente.')
@@ -328,14 +344,15 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
    if(req.method!=='POST'||!ruta.startsWith('/api/'))return res.writeHead(404).end()
    if(ruta==='/api/importar'){
     // El archivo viaja como flujo binario para admitir videos largos sin cargarlo en memoria.
-    if(req.headers.origin!=='http://'+local||req.headers['content-type']!=='application/octet-stream'||req.headers['x-abvideos-cliente'])
+    if(req.headers.origin!==origen||req.headers['content-type']!=='application/octet-stream'||req.headers['x-abvideos-cliente'])
      return res.writeHead(403).end()
-    const q=new URL(req.url,'http://'+local).searchParams
-    const r=await editor.importar(req,{proyecto:q.get('proyecto'),nombre:q.get('nombre')},maximoImportacion)
+    const q=new URL(req.url,origen).searchParams
+    const r=await editor.importar(req,{proyecto:q.get('proyecto'),nombre:q.get('nombre')},maximoImportacion,
+     ()=>!res.destroyed&&(!vigente||vigente()))
     res.setHeader('Content-Type','application/json; charset=utf-8')
     return res.end(JSON.stringify(r))
    }
-   if(req.headers.origin!=='http://'+local||req.headers['content-type']!=='application/json')return res.writeHead(403).end()
+   if(req.headers.origin!==origen||req.headers['content-type']!=='application/json')return res.writeHead(403).end()
    let cuerpo=''
    req.setEncoding('utf8')
    for await(const chunk of req){
@@ -348,9 +365,9 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
     if(req.headers['x-abvideos-cliente']!=='mcp')return res.writeHead(403).end()
     const nombre=ruta.slice('/api/produccion/'.length)
     const r=produccion.llamar(nombre,d)
-    if(r.proyecto)r.estudio='http://'+local+'/?proyecto='+r.proyecto
+    if(r.proyecto)r.estudio=entrega('/?proyecto='+r.proyecto)
     // Enlaces completos para que el agente pueda entregarlos tal cual.
-    const absoluto=x=>{for(const k of ['mp4','srt','original','variante','centro','lados'])if(typeof x?.[k]==='string'&&x[k].startsWith('/'))x[k]='http://'+local+x[k]}
+    const absoluto=x=>{for(const k of ['mp4','srt','original','variante','centro','lados'])if(typeof x?.[k]==='string'&&x[k].startsWith('/'))x[k]=entrega(x[k])}
     absoluto(r)
     for(const t of [...(r.items??[]),...(r.trabajos??[])])absoluto(t)
     res.setHeader('Content-Type','application/json; charset=utf-8')
@@ -410,7 +427,7 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
    const interno=(invitado||req.url.startsWith('/api/produccion/'))&&/fal\b|elevenlabs|apimart|vercel|proveedor|USD|modelo|tarifa|gateway|costo|precio|\$/i.test(e.message)
    const error=!interno&&e.constructor===Error&&!e.code&&e.message.length<120?e.message:
     req.url==='/api/escuchar'?'No se pudo sintetizar la voz de Windows.':'No se pudo completar la operación. Revisa los datos.'
-   res.writeHead(400,{'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify({error}))
+   if(!res.destroyed)res.writeHead(e.estado??400,{'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify({error}))
   }
  }
  }
@@ -434,7 +451,7 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
  let reloj
  server.once('listening',()=>{
   reloj=setInterval(()=>{
-   try{pesado(pesados)}catch{console.error('Error al consultar la cola de producción.')}
+   try{if(!limites||limites.puedeProcesar())pesado(pesados)}catch{console.error('Error al consultar la cola de producción.')}
    try{ligero(ligeros)}catch{console.error('Error al consultar la cola de vistas previas y voz.')}
   },250)
   console.log('ABVideos en http://'+host+':'+server.address().port)

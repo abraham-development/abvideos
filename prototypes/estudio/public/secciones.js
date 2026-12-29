@@ -173,7 +173,8 @@ export function crearSecciones(d){
    caja.innerHTML=lista.map(t=>`<div class="salida"><strong>Versión ${t.revision} · ${t.estado==='listo'?'lista':esc(t.fase)}</strong>
     ${t.estado==='listo'?`<small>${reloj(t.resumen.segundos)} · ${t.resumen.reutilizadas} de ${t.resumen.piezas} piezas reutilizadas</small>
     <video controls preload="metadata" aria-label="Montaje de la versión ${t.revision}" src="${t.mp4}"></video>
-    <div class="row"><a download="montaje-version-${t.revision}.mp4" href="${t.mp4}">${icon('descarga',15)} MP4</a><a download="montaje-version-${t.revision}.srt" href="${t.srt}">Subtítulos SRT</a></div>`:`<small>${t.avance} %</small>`}</div>`).join('')||
+    <div class="row"><a download="montaje-version-${t.revision}.mp4" href="${t.mp4}">${icon('descarga',15)} MP4</a><a download="montaje-version-${t.revision}.srt" href="${t.srt}">Subtítulos SRT</a></div>
+    ${t.enlace?`<a href="${esc(t.enlace)}">Enlace privado al MP4</a>`:''}`:`<small>${t.avance} %</small>`}</div>`).join('')||
     '<p>Exporta el montaje desde el Editor para verlo y descargarlo aquí.</p>'
   })
   const detalle=el('detalle-version')

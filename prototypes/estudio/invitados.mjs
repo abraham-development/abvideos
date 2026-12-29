@@ -1,5 +1,4 @@
-import {statSync} from 'node:fs'
-import {path} from '../faro/escenas.mjs'
+import {bytesMedios,trabajosMedios} from './limites-servidor.mjs'
 import {transaccion} from '../motor/base.mjs'
 
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
@@ -10,18 +9,9 @@ export function administrarInvitados({db,motor,org:propietario},ahora){
  const ejecutar=(sql,...args)=>db.prepare(sql).run(...args)
  const sesion=org=>motor.sesion(org,'invitado')
  function resumen({org,correo,ingreso,pausada,recuperando}){
-  const archivos=new Set(filas('SELECT DISTINCT archivo FROM recursos_proyecto WHERE org=?',org).map(r=>r.archivo))
-  const trabajos=filas(`SELECT trabajo,estado,'web-' prefijo FROM renders WHERE org=?
-   UNION ALL SELECT trabajo,estado,'montaje-' FROM montajes_render WHERE org=?
-   UNION ALL SELECT trabajo,estado,'ensayo-editor-' FROM ensayos_editor WHERE org=?`,org,org,org)
-  let pendientes=0
-  for(const {trabajo,estado,prefijo} of trabajos){
-   if(['espera','montaje','procesando'].includes(estado))pendientes++
-   const extensiones=prefijo==='ensayo-editor-'?['.mp4','-variante.mp4','-centro.wav','-lados.wav']:['.mp4','.srt']
-   for(const ext of extensiones)archivos.add(prefijo+trabajo+ext)
-  }
-  let bytes=0
-  for(const archivo of archivos)bytes+=statSync(path(archivo),{throwIfNoEntry:false})?.size??0
+  const trabajos=trabajosMedios(db,org)
+  const pendientes=trabajos.filter(r=>['espera','montaje','procesando'].includes(r.estado)).length
+  const bytes=bytesMedios(db,org,trabajos)
   const {disponible,reservado,consumido}=sesion(org).saldo()
   return {org,correo,ingreso,pausada:!!pausada,recuperando:!!recuperando,bytes,pendientes,
    trabajos:trabajos.length,disponible,reservado,consumido}
