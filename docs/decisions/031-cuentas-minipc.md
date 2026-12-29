@@ -1,6 +1,6 @@
 # 031 · Acceso a la mini PC por invitación
 
-28/12/2026 · [Plan](../PLAN_SERVIDOR_MINIPC.md) · Fase 2 en revisión.
+28/12/2026 · [Plan](../PLAN_SERVIDOR_MINIPC.md) · Fase 2 aprobada en 9442710.
 
 ## Modos y límites
 
@@ -15,7 +15,7 @@ En Mi cuenta, el propietario abre «Invitar o recuperar acceso», escribe el cor
 - [Cuentas](../../prototypes/estudio/cuentas.mjs) usa scrypt asíncrono con sal aleatoria, dos cálculos simultáneos como máximo y comparación de tamaño fijo. Admite de 12 a 128 caracteres. El límite en memoria es de cinco intentos por correo y sesenta globales en quince minutos. El éxito reinicia el contador de ese correo. Al reiniciar el proceso se restablecen los límites.
 - Enlaces de 72 horas y sesiones de 12 horas o 30 días si se elige recordar. Secretos de 32 bytes aleatorios, solo sus huellas SHA-256 en SQLite. El alta de organización, preferencias, cuenta y consumo del enlace comparte una transacción. Recuperar conserva la organización.
 - La [puerta HTTP](../../prototypes/estudio/puerta.mjs) usa la cookie local HttpOnly, SameSite=Lax y Path=/. El formato seguro __Host- está probado como función. El transporte HTTPS no está habilitado. La identidad de la sesión determina la organización. No se aceptan cabeceras de proxy para decidir el modo. El transporte MCP local sigue disponible en el estudio personal. El acceso remoto de agentes queda pendiente de la fase 5.
-- El acceso web público se limita a /acceso, sus archivos, /salud y las operaciones de ingreso y activación. No hay registro abierto. Las rutas de administración exigen al titular. Los avisos revisan la vigencia cada medio segundo.
+- El acceso web público se limita a /acceso, sus archivos, /salud y las operaciones de ingreso y activación. No hay registro abierto. Las rutas de administración exigen al titular. Desde la fase 3 los avisos revisan la vigencia antes de emitir en cada ciclo de 750 ms.
 
 ## Verificación
 

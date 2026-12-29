@@ -126,3 +126,31 @@ div.empty{padding:36px 15px;text-align:center;color:var(--muted)}
  #volver{padding:7px;font-size:12px}
  .line,.group{gap:8px}
 }
+.viendo-invitados :is(#resumen,#limites,footer){display:none}
+[data-servidor] #secciones{margin-top:18px;overflow-x:auto;max-width:100%;gap:18px}
+[data-servidor] #secciones button{flex:none;white-space:nowrap}
+.invitados{overflow-wrap:anywhere;padding-bottom:24px}
+.invitados [hidden]{display:none!important}
+.invitados .indicadores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.invitados .metric strong,.invitados dd:first-of-type,#abonos strong{color:#5937cb}
+.invitados .box{margin:14px 0 18px;padding:20px}
+.invitados .alta{background:linear-gradient(115deg,#f1eeff,white);border-color:#dad3fa}
+.invitados form,.acciones-invitado,#enlace{display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin-top:16px}
+.invitados form label,#enlace input{flex:1 1 190px;min-width:0}
+.invitados input{width:100%;min-width:0}
+.invitados form p,#enlace label{flex-basis:100%}
+.invitados dl{display:grid;grid-template-columns:1fr 1.4fr 1fr 1.3fr;gap:6px 12px;margin:20px 0 10px}
+.invitados dt{grid-row:1;font-size:13px;color:var(--muted)}
+.invitados dd{margin:0;font-weight:600;font-size:15px}
+.invitados .line{flex-wrap:wrap}
+#estadoInvitados{color:#5137ae;font-weight:600;margin-bottom:14px}
+#abonos .line+.line{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+@media(max-width:760px){
+ .invitados .indicadores{gap:6px}
+ .invitados .indicadores .metric{grid-column:auto;flex-direction:column;padding:10px;align-items:start}
+ .invitados .metric b{font-size:12px}
+ .invitados .box{padding:14px}
+ .invitados dl{grid-template-columns:1fr 1fr}
+ .invitados dt:nth-of-type(n+3){grid-row:3}
+ .invitados form button,.acciones-invitado button{flex:auto}
+}

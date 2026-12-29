@@ -1,3 +1,4 @@
+import {administrarInvitados} from './invitados.mjs'
 import {turno} from './turnos.mjs'
 import {cuentas} from './cuentas.mjs'
 import {puerta} from './puerta.mjs'
@@ -36,7 +37,7 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
  {servidor=process.env.ABVIDEOS_SERVIDOR==='1',ahora=Date.now,resolverOrganizacion,inicioVacio=false,maximoImportacion,clienteDirector=lab==='estudio'&&process.env.ABVIDEOS_DIRECTOR_INTERNO==='1'?gateway():null,verificarGateway=lab==='estudio'?verificarVercel:null}={}){
  exigir(servidor?lab!=='estudio':lab!=='servidor','El laboratorio no corresponde al modo de inicio.')
  const localInicial=sesionLocal(lab,servidor||inicioVacio)
- const acceso=servidor?puerta(cuentas(localInicial,ahora),localInicial.org):null
+ const acceso=servidor?puerta(cuentas(localInicial,ahora),localInicial.org,administrarInvitados(localInicial,ahora)):null
  const {db,motor,prov,cola,org:propietario}=localInicial
  const contextos=new Map(),pesados=new Map(),ligeros=new Map()
  const pesado=turno(),ligero=turno()
@@ -69,6 +70,7 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
    JOIN cotizaciones c USING(org,cotizacion) WHERE r.org=? ORDER BY t.rowid DESC`)
  const actualizar=db.prepare('UPDATE renders SET estado=?,fase=?,avance=? WHERE org=? AND trabajo=?')
  function crearContexto(org,ses,autor){
+ const invitado=servidor&&org!==propietario
  let consultaFal,cotizacionFal,consultaGateway
  const eventos=canalProduccion()
  const voces=[]
@@ -190,6 +192,10 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
     return ses.guardar(d.proyecto,d.revision,p.escenas,p.contexto)
    }
    case 'plan-ia':{
+    if(invitado){
+     const {tomas}=planIA(comprobar(d))
+     return {tomas:tomas.map(({id,prompt})=>({id,prompt})),disponible:false,soloCreditos:true}
+    }
     if(produccion.control(d.proyecto)?.acceso){
      const {tomas,disponible}=planIA(comprobar(d))
      return {tomas,disponible,compartido:true}
@@ -197,6 +203,7 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
     return planIA(comprobar(d),leerPanel(db,org))
    }
    case 'cotizar':{
+    if(invitado)exigir(d.modo===undefined,'Solo se admite la producción simulada.')
     const p=comprobar(d)
     const mudos=p.escenas.filter(s=>!s.frases.length).length
     exigir(!mudos||p.contexto.ficha?.voz==='ninguna',`Completa la narración de ${mudos===1?'1 clip':mudos+' clips'} antes de exportar.`)
@@ -205,7 +212,8 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
     if(d.modo==='ensayo')exigir(planIA(p).disponible,'Faltan recursos de El faro de arena.')
     const q=ses.cotizar(d.proyecto)
     if(d.modo==='ensayo')db.prepare('INSERT INTO ensayos_render VALUES(?,?)').run(org,q.cotizacion)
-    return {...q,detalle:q.detalle.map(({escena,tipo,estimado,reserva,reutilizar})=>({escena,tipo,estimado,reserva,reutilizar})),saldo:ses.saldo()}
+    const {cotizacion,proyecto,revision,vence,maximo}=q
+    return {...(invitado?{cotizacion,proyecto,revision,vence,maximo}:q),detalle:q.detalle.map(({escena,tipo,estimado,reserva,reutilizar})=>({escena,tipo,estimado,reserva,reutilizar})),saldo:ses.saldo()}
    }
    case 'confirmar':{
     const q=db.prepare('SELECT proyecto,revision FROM cotizaciones WHERE org=? AND cotizacion=?').get(org,d.cotizacion)
@@ -281,7 +289,7 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
      exigir(p,'Proyecto inexistente.')
      return produccion.estado(p)
     }
-    return eventos.conectar(res,id,leer)
+    return eventos.conectar(res,id,leer,vigente)
    }
    const muestra=ruta.match(/^\/muestras\/(general|biblica)\.(mp4|jpg)$/)
    if(muestra&&['GET','HEAD'].includes(req.method)){
@@ -399,7 +407,7 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
    res.end(JSON.stringify(result))
   }catch(e){
    if(!req.complete)req.resume()
-   const interno=req.url.startsWith('/api/produccion/')&&/fal\.ai|elevenlabs|apimart|vercel|proveedor|USD|modelo pausado/i.test(e.message)
+   const interno=(invitado||req.url.startsWith('/api/produccion/'))&&/fal\b|elevenlabs|apimart|vercel|proveedor|USD|modelo|tarifa|gateway|costo|precio|\$/i.test(e.message)
    const error=!interno&&e.constructor===Error&&!e.code&&e.message.length<120?e.message:
     req.url==='/api/escuchar'?'No se pudo sintetizar la voz de Windows.':'No se pudo completar la operación. Revisa los datos.'
    res.writeHead(400,{'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify({error}))

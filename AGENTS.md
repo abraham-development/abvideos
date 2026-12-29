@@ -14,6 +14,8 @@ Para continuar el piloto en Cursor, después de las lecturas iniciales consulta 
 
 ## Dónde va cada cosa
 
+Mini PC, fase 3. [Panel de invitados](prototypes/estudio/public/invitados.js), [operaciones](prototypes/estudio/invitados.mjs), [prueba de interfaz, permisos y migración](tests/servidor-invitados.mjs) y [ADR 032](docs/decisions/032-invitados-minipc.md).
+
 Mini PC, fase 2. [Cuentas](prototypes/estudio/cuentas.mjs), [control HTTP](prototypes/estudio/puerta.mjs), [alta del titular](prototypes/estudio/propietario.mjs), [pruebas con cuentas ficticias](tests/servidor-cuentas.mjs) y [ADR 031](docs/decisions/031-cuentas-minipc.md). Para pruebas usar exclusivamente un laboratorio aleatorio, nunca estudio o servidor.
 
 Mini PC, fase 1. [Propietario](prototypes/estudio/sesion-local.mjs), [contextos](prototypes/estudio/servidor.mjs), [turnos](prototypes/estudio/turnos.mjs) y [aislamiento](tests/servidor-aislamiento.mjs). El piloto AWS de las referencias históricas siguientes está retirado.

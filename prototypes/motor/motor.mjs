@@ -18,7 +18,12 @@ export class Motor {
   #ahora
   constructor(laboratorio, ahora=Date.now, conexion=null) {
     this.#db = conexion ?? abrir(laboratorio, 'motor.sqlite')
-    this.#db.exec(esquema)
+    const db=this.#db
+    const vista=db.prepare("SELECT sql FROM sqlite_schema WHERE type='view' AND name='saldos'").get()
+    if(vista&&!/\babonos\b/i.test(vista.sql)){
+      // Reemplazar la vista anterior y crear su nueva fuente en la misma transacción.
+      transaccion(db,()=>db.exec('DROP VIEW saldos;\n'+esquema))
+    }else db.exec(esquema)
     this.#ahora = ahora
   }
 

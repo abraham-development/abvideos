@@ -177,9 +177,17 @@ CREATE TABLE IF NOT EXISTS movimientos (
   FOREIGN KEY(org,tarea) REFERENCES tareas
 ) STRICT;
 
+CREATE TABLE IF NOT EXISTS abonos (
+ operacion TEXT PRIMARY KEY,
+ org TEXT NOT NULL REFERENCES organizaciones,
+ cantidad INTEGER NOT NULL CHECK(cantidad BETWEEN 1 AND 1000000),
+ fecha INTEGER NOT NULL
+) STRICT;
+CREATE INDEX IF NOT EXISTS abonos_org ON abonos(org);
+
 CREATE VIEW IF NOT EXISTS saldos AS
 WITH totales AS (
-  SELECT o.org, o.inicial,
+  SELECT o.org, o.inicial+coalesce((SELECT sum(a.cantidad) FROM abonos a WHERE a.org=o.org),0) inicial,
     sum(CASE WHEN tipo='reserva' THEN unidades WHEN tipo='liberacion' THEN -unidades ELSE 0 END) comprometido,
     sum(CASE WHEN tipo='consumo' THEN unidades ELSE 0 END) consumido
   FROM organizaciones o LEFT JOIN movimientos USING(org) GROUP BY o.org

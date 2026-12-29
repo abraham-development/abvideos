@@ -32,7 +32,7 @@ if(nav){
  ${grupo('espacio','Espacio de trabajo',enlace('/cuenta#proyectos','proyectos','Mis proyectos','carpeta')+enlace('/cuenta#videos','videos','Mis videos','video'))}
  ${grupo('proyecto','Proyecto',[['agente','Agente','magia'],['escenas','Escenas','escenas'],['guion','Guion','guion'],
   ['personajes','Personajes','personajes'],['audio','Audio','audio'],['editor','Editor','tijeras']].map(x=>seccion(...x)).join(''))}
- ${grupo('administracion','Administración',seccion('admin','Modelos y costos de IA','ajustes'))}
+ ${grupo('administracion','Administración',seccion('admin',servidor?'Panel de administración':'Modelos y costos de IA','ajustes'))}
  </div>
  <div class="pie-nav">
  ${enEstudio?`<button type="button" id="balance" data-do="creditos" title="Créditos simulados">${icon('credito',20)}${etiqueta('Créditos')}</button>

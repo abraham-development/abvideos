@@ -458,7 +458,7 @@ function creditos(){
 }
 async function revisarIA(){
  const plan=await api('plan-ia',version())
- if(plan.compartido){
+ if(plan.compartido||plan.soloCreditos){
   abrir('plan-ia','Plan de producción',plan.tomas.map((t,i)=>`<details><summary>Clip ${pad(i+1)}</summary><p>${esc(t.prompt)}</p></details>`).join('')+
    '<div class="acciones">'+boton('exportar','Volver')+boton('descargarPlan','Guardar plan JSON','secondary','descarga')+
    (plan.disponible?boton('exportar','Ensayar con archivos guardados','primary','video','ensayo'):'')+'</div>')

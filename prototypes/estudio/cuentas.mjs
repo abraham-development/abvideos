@@ -19,6 +19,10 @@ export function cuentas({db,motor,org:propietario},ahora=Date.now){
   org TEXT PRIMARY KEY REFERENCES organizaciones, correo TEXT UNIQUE NOT NULL,
   sal TEXT NOT NULL, derivada BLOB NOT NULL
  ) STRICT;
+ CREATE TABLE IF NOT EXISTS estado_cuentas(
+  org TEXT PRIMARY KEY REFERENCES cuentas, pausada INTEGER NOT NULL DEFAULT 0 CHECK(pausada IN (0,1)),
+  ingreso INTEGER
+ ) STRICT;
  CREATE TABLE IF NOT EXISTS sesiones(
   huella TEXT PRIMARY KEY, org TEXT NOT NULL REFERENCES cuentas, vence INTEGER NOT NULL
  ) STRICT;
@@ -28,7 +32,7 @@ export function cuentas({db,motor,org:propietario},ahora=Date.now){
  ) STRICT`)
  const uno=(sql,...args)=>db.prepare(sql).get(...args)
  const ejecutar=(sql,...args)=>db.prepare(sql).run(...args)
- const buscar=c=>uno('SELECT * FROM cuentas WHERE correo=?',c)
+ const buscar=c=>uno('SELECT c.*,e.pausada FROM cuentas c LEFT JOIN estado_cuentas e USING(org) WHERE correo=?',c)
  const intentos=new Map()
  const ficticia=azar()
  let activos=0
@@ -66,7 +70,7 @@ export function cuentas({db,motor,org:propietario},ahora=Date.now){
   const c=correo(email),secreto=azar()
   return transaccion(db,()=>{
    const cuenta=buscar(c)
-   if(!valido(c)||cuenta?.org===propietario||!!cuenta!==recuperacion)
+   if(!valido(c)||cuenta?.pausada||cuenta?.org===propietario||!!cuenta!==recuperacion)
     rechazar(400,'Revisa el correo y el tipo de enlace.')
    if(cuenta){
     ejecutar('DELETE FROM sesiones WHERE org=?',cuenta.org)
@@ -89,7 +93,7 @@ export function cuentas({db,motor,org:propietario},ahora=Date.now){
    if(!i)invalido()
    if(i.recuperacion){
     const u=buscar(i.correo)
-    if(!u||u.org===propietario)invalido()
+    if(!u||u.pausada||u.org===propietario)invalido()
     ejecutar('UPDATE cuentas SET sal=?,derivada=? WHERE org=?',...datos,u.org)
     ejecutar('DELETE FROM sesiones WHERE org=?',u.org)
    }else{
@@ -108,16 +112,18 @@ export function cuentas({db,motor,org:propietario},ahora=Date.now){
   const coincide=timingSafeEqual(valor,u?.derivada??Buffer.alloc(32))
   const secreto=azar(),duracion=recordar===true?30*24*hora:12*hora
   return transaccion(db,()=>{
-   if(!coincide||!u||!claveValida(clave)||!timingSafeEqual(valor,buscar(c).derivada))
+   const actual=buscar(c)
+   if(!coincide||!actual||actual.pausada||!claveValida(clave)||!timingSafeEqual(valor,actual.derivada))
     rechazar(401,'Correo o contraseña incorrectos.')
    intentos.delete(hash(c))
    ejecutar('DELETE FROM sesiones WHERE vence<=?',ahora())
    ejecutar('INSERT INTO sesiones VALUES(?,?,?)',hash(secreto),u.org,ahora()+duracion)
+   ejecutar('INSERT INTO estado_cuentas(org,ingreso) VALUES(?,?) ON CONFLICT(org) DO UPDATE SET ingreso=excluded.ingreso',u.org,ahora())
    return {secreto,segundos:recordar===true?duracion/1000:null}
   })
  }
  function identificar(s){
-  return token(s)&&uno('SELECT org FROM sesiones WHERE huella=? AND vence>?',hash(s),ahora())?.org
+  return token(s)&&uno('SELECT org FROM sesiones LEFT JOIN estado_cuentas USING(org) WHERE huella=? AND vence>? AND coalesce(pausada,0)=0',hash(s),ahora())?.org
  }
  function salir(s){if(token(s))ejecutar('DELETE FROM sesiones WHERE huella=?',hash(s))}
  return {titular,invitar,activar,entrar,identificar,salir}

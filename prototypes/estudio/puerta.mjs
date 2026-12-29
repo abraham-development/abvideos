@@ -4,7 +4,7 @@ const publicos=new Set(['/acceso','/acceso.html','/acceso.js','/acceso.css','/ma
  '/estudio.css','/iconos.js','/arte.js','/logo.svg'])
 const libres=new Set(['/api/acceso/entrar','/api/acceso/activar'])
 
-export function puerta(cuentas,propietario){
+export function puerta(cuentas,propietario,administrar){
  return async(req,res,local,contexto)=>{
   const origen='http://'+local
   const ruta=req.url.split('?')[0]
@@ -56,6 +56,7 @@ export function puerta(cuentas,propietario){
       cuentas.salir(s)
       res.setHeader('Set-Cookie',cookie(false,'',0))
       break
+     case '/api/acceso/invitados':return responder(200,administrar(org,d))
      case '/api/acceso/invitar':
       return responder(200,{url:origen+cuentas.invitar(org,d.correo,d.recuperar===true)})
      default:return negar()
@@ -67,11 +68,7 @@ export function puerta(cuentas,propietario){
    }
   }
   if(ruta.startsWith('/api/produccion/')||req.headers['x-abvideos-cliente'])return negar()
-  if(org!==propietario&&['/admin','/admin.html','/api/panel','/api/verificar-vercel','/api/verificar-fal','/api/cotizar-fal','/api/director'].includes(ruta))return negar()
-  if(ruta==='/eventos-produccion'){
-   const reloj=setInterval(()=>{if(!vigente())res.end()},500)
-   res.once('close',()=>clearInterval(reloj))
-  }
+  if(org!==propietario&&['/admin','/admin.html','/admin.js','/invitados.js','/panel-ia.js','/api/panel','/api/verificar-vercel','/api/verificar-fal','/api/cotizar-fal','/api/director'].includes(ruta))return negar()
   return contexto(org).atender(req,res,vigente)
  }
 }

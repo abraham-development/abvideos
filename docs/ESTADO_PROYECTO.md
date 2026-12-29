@@ -1,5 +1,7 @@
 # Estado al 28 de diciembre de 2026
 
+**28/12/2026 · main 9442710 · Fase 2 aprobada y confirmada localmente. Fase 3 en revisión.** Panel del titular en /admin con invitaciones, abonos idempotentes, uso de medios, trabajos, pausa, reanudación y recuperación. Migración probada con una copia sintética. Sin base real, AWS ni túneles. Ver [ADR 032](decisions/032-invitados-minipc.md).
+
 **28/12/2026 · main 61d9c11 · Fase 1 aprobada y confirmada localmente. Fase 2 en revisión.** Cuentas por invitación, recuperación, sesión y control de rutas en modo servidor. El modo local habitual conserva su comportamiento. Ver [ADR 031](decisions/031-cuentas-minipc.md). Solo laboratorios temporales. Sin túnel ni cuentas reales.
 
 **28/12/2026 · main 4221850 · Mini PC, fase 1 en revisión local.** Propietario explícito, alta transaccional de organizaciones, contextos y avisos aislados y dos turnos globales. Ver [plan](PLAN_SERVIDOR_MINIPC.md) y [prueba](../tests/servidor-aislamiento.mjs). Sin acceso externo. HyperFrames instalado de forma independiente.

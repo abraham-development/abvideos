@@ -5,6 +5,7 @@ export function canalProduccion(){
  function notificar(){
   const estados=new Map()
   for(const c of clientes){
+   if(c.vigente&&!c.vigente()){c.res.end();clientes.delete(c);continue}
    if(c.res.writableNeedDrain)continue
    if(!estados.has(c.id))estados.set(c.id,JSON.stringify(c.leer()))
    const dato=estados.get(c.id)
@@ -17,10 +18,10 @@ export function canalProduccion(){
  const reloj=setInterval(notificar,750)
  reloj.unref()
  return {
-  conectar(res,id,leer){
+  conectar(res,id,leer,vigente){
    leer()
    res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-store'})
-   const c={res,id,leer}
+   const c={res,id,leer,vigente}
    clientes.add(c)
    res.once('close',()=>clientes.delete(c))
    notificar()

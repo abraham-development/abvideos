@@ -1,6 +1,6 @@
 # Plan · La mini PC como servidor de ABVideos
 
-28 de diciembre de 2026. Base: `main` 4b19a44. Escrito para que Codex lo ejecute. Fase 1 aprobada en 61d9c11. Fase 2 en revisión local. Las demás fases siguen pendientes.
+28 de diciembre de 2026. Base: `main` 4b19a44. Escrito para que Codex lo ejecute. Fase 1 aprobada en 61d9c11. Fase 2 aprobada en 9442710. Fase 3 en revisión local. Las demás fases siguen pendientes.
 
 ## Objetivo
 
@@ -93,6 +93,10 @@ Implementación y límites en [ADR 031](decisions/031-cuentas-minipc.md). La [pr
 - Los invitados no ven el menú ni la API de administración. Revisar que `plan-ia`, `cotizar` y los errores no les muestren costos ni proveedores.
 
 **Aceptación.** Recorrido web de propietario e invitado en escritorio y móvil. Toda operación de administración hecha por un invitado se rechaza en el servidor, no solo se oculta. Migración de saldos probada sobre una copia con movimientos previos, con el mismo saldo antes y después.
+
+### Resultado local de la fase 3 · 28/12/2026
+
+Ver [ADR 032](decisions/032-invitados-minipc.md) y [pruebas](../tests/servidor-invitados.mjs). Panel, abonos y pausa verificados en laboratorio. Los tokens personales aún no existen y el MCP remoto está cerrado. Al implementar la fase 5, exigir la validación de cuenta activa también para tokens.
 
 ## Fase 4 · Dirección pública y límites
 
