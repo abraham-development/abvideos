@@ -1,7 +1,10 @@
 ﻿param([string]$Pedido)
 $ErrorActionPreference='Stop'
 Set-Location (Join-Path $PSScriptRoot '../..')
-$dir=Join-Path $PWD '.tools/faro/voz'
+$laboratorio=$env:ABVIDEOS_PILOTO_ID
+if($null -eq $laboratorio){$laboratorio='faro'}
+elseif($laboratorio -cnotmatch '^funnel-[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$'){throw 'Laboratorio inválido'}
+$dir=Join-Path $PWD ".tools/$laboratorio/voz"
 New-Item -ItemType Directory -Force $dir | Out-Null
 $speaker=New-Object -ComObject SAPI.SpVoice
 $choices=@($speaker.GetVoices() | Where-Object { $_.GetDescription() -match 'Spanish|Español' })

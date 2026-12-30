@@ -14,6 +14,10 @@ Para continuar el piloto en Cursor, después de las lecturas iniciales consulta 
 
 ## Dónde va cada cosa
 
+**Estudio en modo servidor.** El Editor reúne el borrador, el montaje, las decisiones y las versiones. Los paneles de usuario y administración siguen disponibles. Ver [ADR 037](docs/decisions/037-editor-agentes.md), [navegación](prototypes/estudio/public/marco.js), [estudio](prototypes/estudio/public/app.js), [contrato MCP](prototypes/mcp/herramientas.mjs) y [prueba de integración](tests/mcp-http.mjs). La navegación por secciones descrita más abajo corresponde al prototipo de desarrollo.
+
+Mini PC, fase 7. [Subida del Editor](prototypes/estudio/public/subida.js), [recepción por bloques](prototypes/estudio/bloques.mjs), [ensayo aislado](prototypes/estudio/piloto-funnel.mjs), [verificación local](tests/piloto-funnel.mjs) y [procedimiento de Funnel](docs/decisions/036-ensayo-funnel-minipc.md). La exposición requiere autorización del titular previa al arranque.
+
 Mini PC, fase 6. [Auditoría y matriz de rutas](docs/decisions/035-revision-seguridad-minipc.md), [control HTTP](prototypes/estudio/solicitudes-http.mjs) y [prueba con dos invitados ficticios](tests/servidor-seguridad.mjs).
 
 Mini PC, fase 5. [MCP por HTTP](prototypes/mcp/http.mjs), [mensajes compartidos](prototypes/mcp/mensajes.mjs), [tokens](prototypes/estudio/tokens-mcp.mjs), [prueba de edición y aislamiento](tests/mcp-http.mjs), [prueba con clientes instalados](tests/mcp-http-clientes.mjs) y [ADR 034](docs/decisions/034-mcp-http-minipc.md).

@@ -60,7 +60,7 @@ if(document.body.dataset.servidor){
     f.reset()
     if(f===entrar){
      try{localStorage.setItem('abvideos.cierre',String(Date.now()))}catch{}
-     return location.replace(/^\/(medios|montajes)\/[a-f0-9-]{36}\.mp4$/.test(volver)?volver:'/')
+     return location.replace(/^\/(?:\?proyecto=[a-f0-9-]{36}|(?:medios|montajes)\/[a-f0-9-]{36}\.mp4)$/.test(volver)?volver:'/')
     }
     activar.hidden=true
     entrar.hidden=false

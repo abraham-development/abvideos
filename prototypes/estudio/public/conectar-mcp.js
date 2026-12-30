@@ -11,7 +11,7 @@ export function mostrarConexion(contenido,direccion){
  contenido.innerHTML=`<section class="box block conexion-mcp">
  <h2>Conectar un agente</h2>
  <label>Dirección MCP<input readonly id="direccionMcp"></label>
- <p>Comparte el proyecto con el agente desde el estudio. Cada token permite trabajar en tus proyectos compartidos.</p>
+ <p>Pídele a Codex o Claude Code que cree un video y te dé el enlace al Editor. Para editar un proyecto existente, ábrelo y usa MCP → Compartir este proyecto.</p>
  <form method="post">
   <label>Nombre del token<input name="nombre" required maxlength="60" placeholder="Por ejemplo, Codex de mi PC"></label>
   <label>Vigencia<select name="dias"><option>7</option><option selected>30</option><option>90</option></select> días</label>

@@ -86,6 +86,20 @@ export function editar(p,n,d){
   case 'ordenar_clips':
    exigir(d.clips.length===p.escenas.length,'Incluye todos los clips.')
    p.escenas=d.clips.map(clip);break
+  case 'crear_avatar':{
+   exigir(d.clips.length>0,'Selecciona al menos un clip para el avatar.')
+   const avatar={id:randomUUID(),nombre:d.nombre,descripcion:d.descripcion,color:d.color??'#6847fc'}
+   if(d.voz)avatar.voz=d.voz
+   c.personajes.push(avatar)
+   for(const id of d.clips){
+    const plano=c.planos[clip(id).id]
+    exigir(!plano.personaje&&!plano.personas?.length,'El clip ya tiene un personaje. Revisa su asignación.')
+    plano.personaje=avatar.id
+    if(plano.personas)plano.personas=[avatar.id]
+    if(!['dunas','alba','noche','camino'].includes(plano.fondo))plano.fondo='camino'
+   }
+   break
+  }
   case 'guardar_personaje':{
    const x=c.personajes.find(a=>a.id===d.personaje)??{id:d.personaje,color:'#6847fc'}
    for(const k of ['nombre','descripcion','color','vestuario','voz'])if(d[k])x[k]=d[k]

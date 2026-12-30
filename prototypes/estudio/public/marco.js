@@ -26,12 +26,17 @@ function grupo(id,nombre,contenido){
  <div class="lista-nav" id="grupo-${id}">${contenido}</div></section>`
 }
 
+const vistasProyecto=servidor?seccion('editor','Editor','tijeras')+
+ (enEstudio?'<button type="button" class="versiones-movil" data-do="historial">'+icon('historial',20)+etiqueta('Versiones')+'</button>':'')+
+ enlace('/cuenta#mcp','mcp','Conectar agente','llave'):
+ [['agente','Agente','magia'],['escenas','Escenas','escenas'],['guion','Guion','guion'],
+  ['personajes','Personajes','personajes'],['audio','Audio','audio'],['editor','Editor','tijeras']].map(x=>seccion(...x)).join('')
+
 if(nav){
  nav.innerHTML=`<a class="nuevo-nav" href="/?nuevo" title="Nuevo proyecto">${icon('mas',19)}${etiqueta('Nuevo proyecto')}</a>
  <div class="grupos-nav">
  ${grupo('espacio','Espacio de trabajo',enlace('/cuenta#proyectos','proyectos','Mis proyectos','carpeta')+enlace('/cuenta#videos','videos','Mis videos','video'))}
- ${grupo('proyecto','Proyecto',[['agente','Agente','magia'],['escenas','Escenas','escenas'],['guion','Guion','guion'],
-  ['personajes','Personajes','personajes'],['audio','Audio','audio'],['editor','Editor','tijeras']].map(x=>seccion(...x)).join(''))}
+ ${grupo('proyecto','Proyecto',vistasProyecto)}
  ${grupo('administracion','Administración',seccion('admin',servidor?'Panel de administración':'Modelos y costos de IA','ajustes'))}
  </div>
  <div class="pie-nav">

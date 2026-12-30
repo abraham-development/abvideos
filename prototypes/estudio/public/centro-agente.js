@@ -201,6 +201,16 @@ export function renderCentroAgente(raiz,{proyecto,estado,esc,icon,api,notificar,
   }catch(e){notificar(e.message);b.disabled=false}
  }
 
+ enlazarDecision(raiz,p,api,refrescarEstado,notificar)
+}
+
+export function decisionEditor(raiz,dec,p,api,refrescarEstado,notificar,esc,icon){
+ if(raiz.querySelector('[data-decision]')?.dataset.decision===dec.decision)return
+ raiz.innerHTML=tarjetaDecision({...dec,pregunta:{...dec.pregunta,vista:''}},{esc,icon})
+ enlazarDecision(raiz,p,api,refrescarEstado,notificar)
+}
+
+function enlazarDecision(raiz,p,api,refrescarEstado,notificar){
  const tarjeta=raiz.querySelector('#decision-agente[data-decision]')
  if(tarjeta){
   const decId=tarjeta.dataset.decision

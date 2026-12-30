@@ -1,6 +1,6 @@
 # 035 · Revisión de seguridad de la mini PC
 
-29/12/2026 · Fase 6 en revisión sobre `main` `f07c651`. [Plan del servidor](../PLAN_SERVIDOR_MINIPC.md).
+29/12/2026 · Fase 6 aprobada en `main` `95093eb`. [Plan del servidor](../PLAN_SERVIDOR_MINIPC.md).
 
 ## Hallazgos y correcciones
 

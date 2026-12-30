@@ -1,4 +1,6 @@
-# Estado al 29 de diciembre de 2026
+# Estado al 30 de diciembre de 2026
+
+**30/12/2026 · main · Fase 7 aprobada para guardar en local sobre 95093eb.** [Editor para agentes](decisions/037-editor-agentes.md) con decisiones y vista previa en vivo, panel de cuenta y administración. [Funnel](decisions/036-ensayo-funnel-minipc.md) recibió 500 MB en 125 bloques y se comprobó su cierre. Codex conectó por el relé desde la mini PC. El propietario confirmó la pantalla de acceso desde datos móviles. Falta la verificación de Codex en otra computadora.
 
 **29/12/2026 · main f07c651 · Fase 5 aprobada y confirmada en local. Fase 6 en revisión.** Revisadas las rutas web y MCP, con sesiones por origen, cuerpos acotados, límites por cuenta y cierre de descargas tras revocar. Solo laboratorios locales. [Hallazgos](decisions/035-revision-seguridad-minipc.md).
 

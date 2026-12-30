@@ -1,6 +1,6 @@
 # Plan · La mini PC como servidor de ABVideos
 
-28 de diciembre de 2026. Base: `main` 4b19a44. Escrito para que Codex lo ejecute. Fase 1 aprobada en 61d9c11. Fase 2 aprobada en 9442710. Fase 3 aprobada en c97b5d5. Fase 4 aprobada en e2dfd56. Fase 5 aprobada en f07c651. Fase 6 en revisión local. Las demás fases siguen pendientes.
+28 de diciembre de 2026. Base `main` 4b19a44. Fase 1 aprobada en 61d9c11. Fase 2 aprobada en 9442710. Fase 3 aprobada en c97b5d5. Fase 4 aprobada en e2dfd56. Fase 5 aprobada en f07c651. Fase 6 aprobada en 95093eb. Fase 7 aprobada para commit local el 30 de diciembre. Funnel quedó cerrado. Falta probar Codex desde otra computadora en otra red.
 
 ## Objetivo
 
@@ -154,7 +154,7 @@ Auditoría de rutas y correcciones de sesión, tamaño, ritmo, concurrencia y ci
 
 ## Fase 7 · Túnel
 
-**Decisión pendiente del propietario.** Eligió Cloudflare con enlace gratuito antes de conocer estos límites. Luego indicó que el equipo tiene Tailscale.
+**Ensayo autorizado.** El propietario eligió Tailscale Funnel temporal para el laboratorio aislado.
 
 |Opción|A favor|En contra|
 |---|---|---|
@@ -162,7 +162,7 @@ Auditoría de rutas y correcciones de sesión, tamaño, ritmo, concurrencia y ci
 |Cloudflare Quick Tunnel|Sin cuenta ni dominio.|**No admite Server-Sent Events**, que usa la actualización en vivo. La dirección cambia en cada arranque y rompe enlaces y configuraciones MCP. Sin garantía de disponibilidad.|
 |Cloudflare con dominio propio|Dirección propia y fija.|Requiere un dominio. Revisar el límite de tamaño de subida y las condiciones para video.|
 
-Con Funnel y autorización: `tailscale funnel --bg 4173` desde una consola de administrador. Para cerrarlo, `tailscale funnel reset`, que borra toda la configuración de Serve y Funnel del equipo. Al 28/12/2026 no había ninguna.
+El [procedimiento y los resultados](decisions/036-ensayo-funnel-minipc.md) documentan el laboratorio, el túnel en primer plano y la verificación de su cierre.
 
 Confirmar primero, con el estudio de prueba y datos ficticios: el valor de `Host` que llega al servidor, avisos en vivo durante 10 minutos, subida de 500 MB, avance y retroceso en un MP4 y conexión MCP. Entrar desde una red externa, por ejemplo datos móviles, porque dentro de la red de Tailscale el recorrido es distinto.
 
@@ -181,9 +181,8 @@ Confirmar primero, con el estudio de prueba y datos ficticios: el valor de `Host
 
 ## Preguntas para el propietario
 
-1. ¿Tailscale Funnel en lugar del enlace gratuito de Cloudflare? Necesaria para la fase 7.
-2. ¿Este equipo (i5-14450HX, 32 GB, 643 GB libres en `D:`) es la mini PC que quedará encendida? Necesaria para la fase 7.
-3. ¿Cuántos invitados habrá al inicio y qué cuota tendrá cada uno? Necesaria para la fase 4.
+1. ¿Este equipo (i5-14450HX, 32 GB, 643 GB libres en `D:`) quedará encendido para el piloto con invitados reales?
+2. ¿Cuántos invitados habrá al inicio y qué cuota tendrá cada uno?
 
 Ninguna impide empezar las fases 1 a 3.
 

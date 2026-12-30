@@ -48,6 +48,9 @@ cambiar('actualizar_guion','Actualiza por id uno o varios textos. Conserva los c
 cambiar('guardar_escena','Crea o modifica una escena narrativa con id e01, e02, etc. y agrupa clips existentes.',{
  escena:id,titulo:cadena(80),clips:lista,momento:cadena(200),lugar:id},['escena','titulo'])
 cambiar('ordenar_clips','Reordena todos los clips por identificador sin eliminarlos.',{clips:lista},['clips'])
+cambiar('crear_avatar','Crea un avatar ilustrado local y lo coloca en los clips indicados. La figura tiene diseño fijo y color de vestuario configurable. Nombre, descripción y voz quedan como referencia. Usa listar_escenas para elegir clips.',{
+ nombre:cadena(42),descripcion:cadena(900),color:cadena(7),voz:cadena(300),clips:lista
+},['nombre','descripcion','clips'])
 cambiar('guardar_personaje','Crea o modifica un personaje con id estable en minúsculas.',{
  personaje:id,nombre:cadena(42),descripcion:cadena(900),color:cadena(7),vestuario:cadena(500),voz:cadena(300)},['personaje','nombre','descripcion'])
 cambiar('asignar_personajes','Asigna los personajes del clip en orden. Una lista vacía los quita.',{clip:id,personajes:lista},['clip','personajes'])
@@ -67,6 +70,7 @@ registrar('resultados_tramo','Consulta avances y resultados por intervalo, en cu
 cambiar('resolver_tramo','Aplica o descarta una variante o transcripción solicitada por agente. Aplicar crea otra revisión.',{trabajo:id,accion:opcion('aplicar','descartar')},['trabajo','accion'])
 registrar('consultar_montaje','Lee el montaje del Editor: pistas, clips con posición, entrada y salida en cuadros de 30 por segundo, transiciones, vínculos, recursos autorizados y avisos.')
 registrar('estado_montaje','Lista las vistas previas y exportaciones del montaje con su avance y enlaces locales.')
+cambiar('preparar_montaje','Abre una exportación de escenas del mismo proyecto en el Editor con pistas de video, voz, música y subtítulos. Elige el trabajo con consultar_entregas. Requiere que todavía no haya un montaje.',{trabajo:id},['trabajo'])
 cambiar('instruir_montaje','Interpreta una instrucción de montaje en español (por ejemplo «suaviza el corte del segundo 14») y la aplica si no hay dudas. Sin tiempos en la instrucción, usa inicio y fin. Devuelve una pregunta si falta un dato. Lo que requiere generar o analizar queda pendiente; para aplicar el resto, repite con parcial=true y otra solicitud.',{
  instruccion:cadena(500),inicio:cuadro,fin:cuadro,parcial:activo},['instruccion'])
 cambiar('editar_montaje','Aplica una operación del Editor con los mismos campos que la interfaz: agregar, dividir, mover, recortar, eliminar, volumen, vincular, desvincular, subtitulo, transicion (con efecto disolucion o negro), quitarTransicion, vaciar o volumenTramo. Usa los id de consultar_montaje.',{

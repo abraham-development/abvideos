@@ -1,9 +1,10 @@
 import {chromium} from 'playwright'
 import {resolve} from 'node:path'
 import {mkdirSync,writeFileSync} from 'node:fs'
+import {dir,pilotoMedios} from '../faro/pintar.mjs'
 const base=resolve(import.meta.dirname,'../../.tools')
 export async function navegador(){
- const tmp=resolve(base,'estudio/tmp')
+ const tmp=pilotoMedios?resolve(dir,'tmp'):resolve(base,'estudio/tmp')
  mkdirSync(tmp,{recursive:true})
  const env={TEMP:tmp,TMP:tmp,HOME:tmp,USERPROFILE:tmp,LOCALAPPDATA:tmp,APPDATA:tmp}
  for(const k of ['SystemRoot','PATH','WINDIR','ProgramFiles','COMSPEC','PATHEXT','SystemDrive'])env[k]=process.env[k]

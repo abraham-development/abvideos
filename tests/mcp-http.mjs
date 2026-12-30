@@ -116,13 +116,20 @@ try{
  for(const ruta of ['/api/acceso/tokens','/api/panel','/api/guardar'])
   await codigo(fetch(url+ruta,{method:'POST',headers:{Authorization:'Bearer '+t1,Origin:url,'Content-Type':'application/json'},body:'{}'}),401)
 
+ await p1.goto(url+'/')
+ await p1.locator('#bienvenida a[href="/cuenta#mcp"]').waitFor()
  const ajeno=(await herramienta(t2,'crear_proyecto',{titulo:'Proyecto de dos',guion:'Una escena para la segunda cuenta.',solicitud:randomUUID()})).structuredContent
  const ref=(await herramienta(t1,'crear_proyecto',{titulo:'Proyecto de uno',guion:'Escena original de la primera cuenta.',solicitud:randomUUID()})).structuredContent
  assert.deepEqual((await herramienta(t1,'listar_proyectos')).structuredContent.items.map(p=>p.proyecto),[ref.proyecto])
  const {clip}=(await herramienta(t1,'listar_escenas',{proyecto:ref.proyecto})).structuredContent.items[0]
  assert.equal((await herramienta(t2,'abrir_proyecto',{proyecto:ref.proyecto})).isError,true)
  assert.equal((await herramienta(t1,'abrir_proyecto',{proyecto:ajeno.proyecto})).isError,true)
- await p1.goto(url+'/?proyecto='+ref.proyecto)
+ await p1.locator('#ed-detalle').waitFor()
+ assert.equal(await p1.locator('#grupo-proyecto [data-do]:visible').count(),1)
+ assert.equal(await p1.locator('#grupo-proyecto [data-do="editor"]').getAttribute('aria-current'),'page')
+ await p1.setViewportSize({width:390,height:844})
+ await p1.locator('.versiones-movil:visible').waitFor()
+ assert.equal(await p1.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
  await p2.goto(url+'/?proyecto='+ajeno.proyecto)
  for(const p of [p1,p2])await p.locator('#conexion[data-estado="activo"]').waitFor()
  const textoAjeno=await p2.inputValue('#story')
@@ -133,11 +140,38 @@ try{
  assert.equal((await herramienta(t2,'editar_clip',claveCambio)).isError,true)
  await p1.waitForFunction(()=>document.querySelector('#story').value==='Edición del agente en vivo.')
  assert.equal(await p2.inputValue('#story'),textoAjeno)
+ const avatar={proyecto:ref.proyecto,revision:cambio.revision,solicitud:randomUUID(),
+  nombre:'Luz',descripcion:'Presentadora ilustrada',color:'#248f92',clips:[clip]}
+ const creado=(await herramienta(t1,'crear_avatar',avatar)).structuredContent
+ assert.ok(creado?.avatar)
+ assert.deepEqual((await herramienta(t1,'crear_avatar',avatar)).structuredContent,creado)
+ assert.equal((await herramienta(t2,'crear_avatar',avatar)).isError,true)
+ await p1.waitForFunction(id=>document.querySelector('#actor').value===id,creado.avatar)
+ const pregunta=await herramienta(t1,'pedir_decision',{proyecto:ref.proyecto,revision:creado.revision,
+  solicitud:randomUUID(),tipo:'confirmar',paso:'personajes',titulo:'¿Usamos este avatar?',vista:'editor'})
+ assert.ok(pregunta.structuredContent?.decision)
+ await p1.locator('#banner-decision [data-dec-opcion="aprobar"]').click()
+ await p1.locator('#banner-decision').waitFor({state:'hidden'})
+ const respuesta=await herramienta(t1,'consultar_decision',{proyecto:ref.proyecto})
+ assert.equal(respuesta.structuredContent.decision.respuesta.valor,'aprobar')
  assert.equal((await herramienta(t2,'listar_escenas',{proyecto:ajeno.proyecto})).structuredContent.items[0].narracion,textoAjeno)
  console.log('Streamable HTTP moderno y anterior, aislamiento, edición en vivo y reintento idempotente correctos.')
 
  const clipPrueba=execFileSync(ff,['-v','error','-f','lavfi','-i','color=violet:s=160x90:r=30:d=2',
   '-c:v','libx264','-pix_fmt','yuv420p','-movflags','frag_keyframe+empty_moov','-f','mp4','pipe:1'],{windowsHide:true})
+ const grande=Buffer.alloc(4_100_000)
+ clipPrueba.copy(grande)
+ grande.writeUInt32BE(grande.length-clipPrueba.length,clipPrueba.length)
+ grande.write('free',clipPrueba.length+4)
+ const bloques=[]
+ p2.on('request',r=>{
+  const u=new URL(r.url())
+  if(u.pathname==='/api/importar')bloques.push(u.searchParams.get('inicio'))
+ })
+ await p2.locator('#ed-archivo').setInputFiles({name:'muestra.mp4',mimeType:'video/mp4',buffer:grande})
+ await p2.locator('#ed-tira').waitFor()
+ assert.deepEqual(bloques,['0','4000000'])
+ assert.equal(await p1.locator('#ed-tira').count(),0)
  const importado=await p1.request.post(url+'/api/importar?nombre=prueba.mp4&proyecto='+ref.proyecto,{
   headers:{Origin:url,'Content-Type':'application/octet-stream'},data:clipPrueba
  })
@@ -148,13 +182,17 @@ try{
   assert.ok(!r.isError,r.content[0].text)
   return r.structuredContent
  }
- let montaje=await editar({tipo:'agregar',recurso},cambio.revision)
- await p1.goto(url+'/?proyecto='+ref.proyecto+'#editor')
+ let montaje=await editar({tipo:'agregar',recurso},creado.revision)
  await p1.locator('#ed-tira').waitFor()
  montaje=await editar({tipo:'recortar',clip:montaje.clips[0],inicio:0,fin:30},montaje.revision)
  await p1.locator('#ed-detalle',{hasText:'versión '+montaje.revision}).waitFor()
  const duracion=(await herramienta(t1,'consultar_montaje',{proyecto:ref.proyecto})).structuredContent.duracion
  assert.equal(duracion,30)
+ await p1.fill('#ed-instruccion','Ajusta la transición al final')
+ await p1.click('[data-do=edPedir]')
+ await p1.waitForFunction(()=>document.querySelector('#ed-instruccion').value==='')
+ const pedidos=await herramienta(t1,'leer_pedidos_usuario',{proyecto:ref.proyecto})
+ assert.deepEqual(pedidos.structuredContent.items[0].objetivo.tramo,{inicio:0,fin:30,revision:montaje.revision})
  const {trabajo}=(await herramienta(t1,'exportar_montaje',{proyecto:ref.proyecto,revision:montaje.revision,solicitud:randomUUID()})).structuredContent
  let archivo
  for(let i=0;i<20;i++){
@@ -164,6 +202,9 @@ try{
   await esperar(350)
  }
  assert.equal(archivo,url+'/montajes/'+trabajo+'.mp4')
+ await p1.locator('#ed-video:visible').waitFor()
+ assert.equal(await p1.locator('#ed-video').evaluate(v=>v.src),archivo)
+ assert.equal(await p1.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
  assert.equal((await p1.request.get(archivo,{headers:{Range:'bytes=0-63'}})).status(),206)
  assert.equal((await p2.request.get(archivo)).status(),404)
  await codigo(fetch(archivo,{headers:{Authorization:'Bearer '+t1}}),401)

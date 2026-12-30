@@ -1,3 +1,4 @@
+import {decisionEditor} from './centro-agente.js'
 import {perfil} from './marco.js'
 import {crearAsistencia} from './asistencia.js'
 import {crearSecciones} from './secciones.js'
@@ -9,6 +10,8 @@ import {cotizarPlan} from './tarifas.js'
 import {iniciarAgente,mostrarAvance} from './agente.js'
 import {codigo} from './produccion.js'
 
+const soloEditor=document.body.dataset.servidor==='1'
+const principal=soloEditor?'editor':'escenas'
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)]
 const el=id=>document.getElementById(id)
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -103,6 +106,7 @@ async function guardar(){
   proyecto.revision=p.revision
   guardado=actual
   if(guardado===cambios){
+   mostrarBorrador()
    estadoGuardado('Guardado')
    sincronizar()
    dibujarActual()
@@ -159,7 +163,7 @@ function panel(){
  el('scene-title').title=g?codigo(g.id)+' · '+g.titulo:''
  el('story').value=escena().frases.join(' ')
  el('description').value=escena().descripcion
- el('actor').innerHTML=opcion('','Sin personaje',plano(escena()).personaje)+meta().personajes.map(p=>opcion(p.id,p.nombre,plano(escena()).personaje)).join('')+opcion('nuevo','+ Crear personaje')
+ el('actor').innerHTML=opcion('','Sin personaje',plano(escena()).personaje)+meta().personajes.map(p=>opcion(p.id,p.nombre,plano(escena()).personaje)).join('')+(soloEditor?'':opcion('nuevo','+ Crear personaje'))
  $$('.card').forEach((b,i)=>b.setAttribute('aria-pressed',String(indice===i)))
  const strip=el('strip'),b=$$('.card')[indice]
  if(b){
@@ -183,6 +187,8 @@ function montar(p,i=0){
  const inicial=!proyecto
  const distinto=proyecto?.proyecto!==p.proyecto
  if(distinto){
+  estadoExterno=null
+  el('banner-decision').replaceChildren()
   agenteVista.olvidar()
   el('avance-agente').hidden=true
  }
@@ -194,15 +200,15 @@ function montar(p,i=0){
  estadoGuardado('Guardado')
  sincronizar();tablero();elegir(i)
  localStorage.setItem('abvideos.proyecto',p.proyecto)
- if(distinto)ejecutar(()=>seccion(inicial?desdeURL():'escenas'))
+ if(distinto)ejecutar(()=>seccion(inicial?desdeURL():principal))
  else if(!el('agente').hidden)ejecutar(agenteVista.mostrar)
- else if(!el('espacio').hidden)secciones.mostrar(pagina)
+ else if(!el('espacio').hidden){secciones.mostrar(pagina);mostrarBorrador()}
 }
-let pagina='escenas'
-const paginas=['agente','escenas','guion','personajes','audio','editor','historial']
-const desdeURL=()=>paginas.includes(location.hash.slice(1))?location.hash.slice(1):'escenas'
+let pagina=principal
+const paginas=soloEditor?['editor','historial']:['agente','escenas','guion','personajes','audio','editor','historial']
+const desdeURL=()=>paginas.includes(location.hash.slice(1))?location.hash.slice(1):principal
 const editorVista=crearEditor({el,esc,boton,api,ejecutar,notificar,abrir,cerrar,guardar,montar,actualizarSaldo,
- seccion:n=>seccion(n),proyecto:()=>proyecto,indice:()=>indice})
+ soloEditor,borrador:()=>hayBorrador(),seccion:n=>seccion(n),proyecto:()=>proyecto,indice:()=>indice})
 const secciones=crearSecciones({el,boton,esc,opcion,campo,pad,reloj,api,ejecutar,elegir,dibujar,modificar,
  vistas:{editor:(id,raiz)=>editorVista.vista(raiz)},
  proyecto:()=>proyecto,indice:()=>indice,salidas:()=>inicio.salidas.filter(x=>x.proyecto===proyecto.proyecto)})
@@ -211,20 +217,35 @@ function pintarBannerDecision(){
  const b=el('banner-decision')
  if(!b)return
  const dec=estadoExterno?.decision
+ if(soloEditor){
+  b.hidden=dec?.estado!=='pendiente'
+  if(b.hidden)b.replaceChildren()
+  else decisionEditor(b,dec,proyecto,api,est=>{
+   if(est.proyecto===proyecto.proyecto)actualizarEstadoExterno(est)
+  },notificar,esc,icon)
+  return
+ }
  if(dec?.estado==='pendiente'&&pagina!=='agente'){
   b.innerHTML=`<div><strong>Tu agente espera una decisión:</strong> ${esc(dec.pregunta?.titulo||'Responder paso')}</div><button type="button" class="primary" data-do="agente">Responder en Agente →</button>`
   b.hidden=false
  }else b.hidden=true
 }
 function actualizarEstadoExterno(est){
+ if(soloEditor&&est?.proyecto!==proyecto?.proyecto)return
+ const anterior=estadoExterno?.montaje
  estadoExterno=est
+ if(soloEditor&&pagina==='editor'&&est.montaje&&
+   (anterior?.trabajo!==est.montaje.trabajo||anterior.estado!==est.montaje.estado)){
+  ejecutar(editorVista.actualizarTrabajos)
+ }
  agenteVista.actualizarConexion(est)
  pintarBannerDecision()
 }
 const asistencia=crearAsistencia({el,esc,api,guardar,guardarEdicion,editor:editorVista,
- pagina:()=>pagina,proyecto:()=>proyecto,indice:()=>indice,pendiente:()=>secciones.pendiente(),
+ pagina:()=>soloEditor&&pagina==='editor'&&!meta().montaje?'escenas':pagina,proyecto:()=>proyecto,indice:()=>indice,pendiente:()=>secciones.pendiente(),
  onEstadoExterno:actualizarEstadoExterno,mostrarPersona:id=>secciones.mostrar('personajes',id)})
 function marcarAvance(){
+ if(soloEditor)return
  const f=agenteVista.avance(),c=proyecto.contexto
  const datos=f?{escenas:f.minutos,guion:f.publico||f.historia,personajes:f.reparto?.some(x=>x.nombre),audio:f.presetEstilo,editor:f.formato}:
   {escenas:c.grupos?.length,guion:proyecto.escenas.some(x=>x.frases.length),personajes:c.personajes.length,audio:c.ficha?.voz,editor:c.montaje||c.grupos?.length}
@@ -234,14 +255,30 @@ function marcarAvance(){
   b.title=b.dataset.nombre+(activo?(f?' · Ver borrador del Agente':' · Ver avance del proyecto'):'')
  }
 }
+function hayBorrador(){
+ return !meta().montaje&&(proyecto.escenas.length>1||proyecto.escenas.some(s=>s.frases.length||plano(s).personaje)||!!meta().ficha)
+}
+function mostrarBorrador(){
+ if(!soloEditor)return
+ const visible=pagina==='editor'&&hayBorrador()
+ $('.editor').hidden=!visible
+ el('board').hidden=!visible
+ el('pedir-ayuda').hidden=pagina!=='editor'||(!visible&&!meta().montaje)
+ el('export').hidden=!visible
+ if(el('ed-inicio-vacio'))el('ed-inicio-vacio').hidden=visible
+ if(el('ed-detalle')&&!meta().montaje)editorVista.detalle()
+ if(el('ed-usar-render'))el('ed-usar-render').hidden=!listo()
+}
 async function seccion(nombre,id){
+ if(soloEditor&&!paginas.includes(nombre))nombre='editor'
  el('avance-agente').hidden=true
  asistencia.cerrar()
  el('pedir-ayuda').hidden=['agente','historial'].includes(nombre)
  if(modal.open)cerrar()
  parar()
  pagina=nombre
- if(desdeURL()!==nombre)history.pushState(null,'','#'+nombre)
+ if(soloEditor&&location.hash!=='#'+nombre&&desdeURL()===nombre)history.replaceState(null,'','#'+nombre)
+ else if(desdeURL()!==nombre)history.pushState(null,'','#'+nombre)
  const agente=nombre==='agente'
  if(!agente)el('agente').querySelectorAll('video').forEach(v=>v.pause())
  el('agente').hidden=!agente
@@ -249,16 +286,18 @@ async function seccion(nombre,id){
  $('.editor').hidden=nombre!=='escenas'
  el('board').hidden=nombre!=='escenas'
  secciones.mostrar(nombre,id)
+ mostrarBorrador()
  if(nombre==='escenas'){tablero();panel()}
  // Versiones y exportaciones pertenece al Editor.
  const destacado=nombre==='historial'?'editor':nombre
  for(const b of $$('nav [data-do]')){
-  if(b.dataset.do===destacado)b.setAttribute('aria-current','page')
+  const seleccionado=soloEditor&&b.classList.contains('versiones-movil')?nombre==='historial':b.dataset.do===destacado
+  if(seleccionado)b.setAttribute('aria-current','page')
   else b.removeAttribute('aria-current')
  }
  window.scrollTo(0,0)
  if(agente)await agenteVista.mostrar()
- else if(nombre!=='historial'){
+ else if(!soloEditor&&nombre!=='historial'){
   const actual=proyecto
   const f=await agenteVista.consultarAvance()
   if(actual!==proyecto||pagina!==nombre)return
@@ -397,6 +436,12 @@ const pistas={
  video:'Abre el Editor para importar tus videos, imágenes, audio y subtítulos y montarlos por pistas.'
 }
 function nuevo(){
+ if(soloEditor){
+  abrir('nuevo','Nuevo proyecto',campo('titulo','Nombre del proyecto','','90')+
+   '<div class="acciones">'+boton('crear','Abrir Editor','primary','tijeras')+'</div>')
+  el('titulo').focus()
+  return
+ }
  abrir('nuevo','Nuevo proyecto',`${campo('titulo','Nombre del proyecto','','90')}
  <label>¿Cómo quieres empezar?<select id="tipo"><option value="agente">Con el agente director</option><option value="guion">Usar mi guion</option><option value="idea">Partir de una idea</option><option value="video">Editar mis videos</option></select></label>
  <label id="campo-guion" hidden><span id="etiqueta">Guion</span><textarea id="guion" rows="6" maxlength="2800" placeholder="Escribe o pega tu historia en español"></textarea></label>
@@ -610,6 +655,7 @@ async function refrescar(){
  clearTimeout(poll)
  inicio=await api('inicio')
  actualizarSaldo(inicio.saldo)
+ if(proyecto&&soloEditor)mostrarBorrador()
  perfil(inicio.nombre)
  const job=actual()
  el('job').hidden=!job
@@ -654,8 +700,8 @@ const acciones={
  full(){return document.fullscreenElement?document.exitFullscreen():el('viewer').requestFullscreen()},
  async abrir(id){const p=await api('abrir',{proyecto:id});cerrar();montar(p)},
  async crear(modo){
-  const tipo=el('tipo').value
-  const p=await api('crear',{titulo:el('titulo').value,guion:el('guion').value,tipo})
+  const tipo=soloEditor?'video':el('tipo').value
+  const p=await api('crear',{titulo:el('titulo').value,guion:el('guion')?.value??'',tipo})
   cerrar();montar(p);await refrescar()
   if(tipo==='agente')await seccion('agente')
   else if(tipo==='video')await seccion('editor')
@@ -718,7 +764,9 @@ const acciones={
  },
  progreso:id=>progreso(id||actual()?.trabajo),
  async cancelar(id){await api('cancelar',{trabajo:id});await refrescar();progreso(id)},
- ayuda(){abrir('ayuda','Ayuda del estudio',`<strong>Del guion al video</strong>
+ ayuda(){
+  if(soloEditor)return abrir('ayuda','Trabajar con tu agente','<p><a href="/cuenta#mcp">Conecta Codex o Claude Code</a> y pídele que cree un proyecto. Para trabajar sobre uno existente, ábrelo y compártelo desde MCP.</p><p>Revisa aquí el avance, ajusta los clips y recupera versiones anteriores desde el Editor.</p>')
+  abrir('ayuda','Ayuda del estudio',`<strong>Del guion al video</strong>
  <p>En Proyectos, crea un relato o pega tu guion. Edita las escenas, selecciona una ilustración y prueba la narración de Windows. El guardado es automático.</p>
  <p>En el storyboard, selecciona una escena y abre sus tres puntos para cambiar el orden o duplicarla.</p>
  <p>En Editor puedes importar videos, imágenes, audio y subtítulos, cortar, mover y recortar clips, añadir transiciones, ver una vista previa de un tramo y exportar el montaje. En Versiones y exportaciones recuperas una versión anterior completa o solo un tramo.</p>
@@ -760,12 +808,27 @@ document.addEventListener('click',e=>{
 })
 window.addEventListener('beforeunload',e=>{if(guardado!==cambios||secciones.pendiente()){e.preventDefault();e.returnValue=true}})
 document.addEventListener('keydown',e=>{
- const atajo=pagina==='editor'&&!modal.open&&editorVista.atajo(e)
+ const atajo=pagina==='editor'&&proyecto?.contexto.montaje&&!modal.open&&editorVista.atajo(e)
  if(atajo){e.preventDefault();ejecutar(()=>acciones[atajo]());return}
- if(pagina==='escenas'&&e.code==='Space'&&e.target===document.body&&!modal.open){
+ if((pagina==='escenas'||(soloEditor&&!$('.editor').hidden&&proyecto))&&e.code==='Space'&&e.target===document.body&&!modal.open){
   e.preventDefault();ejecutar(async()=>{await guardar();await play()})
  }
 })
+async function esperarProyecto(){
+ if(proyecto)return
+ try{
+  if(!document.hidden&&!modal.open){
+   const datos=await api('inicio')
+   const primero=datos.proyectos.find(p=>!p.archivado)
+   if(primero&&!proyecto&&!modal.open){
+    const nuevo=await api('abrir',{proyecto:primero.proyecto})
+    if(!proyecto&&!modal.open){inicio=datos;montar(nuevo)}
+   }
+  }
+ }finally{
+  if(!proyecto)setTimeout(()=>ejecutar(esperarProyecto),5000)
+ }
+}
 ejecutar(async()=>{
  await refrescar()
  const pedido=new URLSearchParams(location.search)
@@ -775,7 +838,14 @@ ejecutar(async()=>{
  if(!id){
   document.body.classList.add('sin-proyecto')
   el('bienvenida').hidden=false
-  if(inicio.proyectos.length)el('primer-titulo').textContent='Crea un nuevo video'
+  if(soloEditor){
+   el('primer-titulo').textContent='Tu editor de video'
+   $('#bienvenida p').textContent='Conecta Codex o Claude Code y pídele que cree un proyecto. El montaje aparecerá aquí en cuanto empiece.'
+   $('#bienvenida .link').outerHTML='<a class="primary" href="/cuenta#mcp">Conectar agente</a>'
+   $('#bienvenida button').className='secondary'
+   el('bienvenida').append($('#bienvenida button'))
+   setTimeout(()=>ejecutar(esperarProyecto),5000)
+  }else if(inicio.proyectos.length)el('primer-titulo').textContent='Crea un nuevo video'
   if(pedido.has('nuevo'))nuevo()
   return
  }

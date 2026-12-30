@@ -4,7 +4,11 @@ import {mkdirSync,writeFileSync,readFileSync} from 'node:fs'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import assert from 'node:assert/strict'
-export const dir=resolve(import.meta.dirname,'../../.tools/faro')
+const herramientas=resolve(import.meta.dirname,'../../.tools')
+export const pilotoMedios=process.env.ABVIDEOS_PILOTO_ID
+if(pilotoMedios!==undefined&&!/^funnel-[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(pilotoMedios))
+ throw Error('Identificador inválido para el laboratorio de Funnel.')
+export const dir=resolve(herramientas,pilotoMedios??'faro')
 export const ff=resolve(dir,'../media/ffmpeg-9.1-essentials_build/bin/ffmpeg.exe')
 export const probe=resolve(ff,'../ffprobe.exe')
 export const arte=readFileSync(resolve(import.meta.dirname,'arte.js'),'utf8')

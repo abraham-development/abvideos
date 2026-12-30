@@ -133,6 +133,25 @@ main{padding-top:26px}
  body:not([data-pagina=acceso]) .entrar{background:none;color:inherit}}
 @media(max-width:430px){header #volver,.cuenta-datos{display:none}.cuenta-activa{padding:4px}}
 @media(max-width:359px){header .marca,#pedir-ayuda{display:none}}
+#lateral .versiones-movil{display:none}
+@media(max-width:850px){
+ :root:not(.menu-abierto) [data-servidor] #lateral .lista-nav{grid-template-columns:repeat(3,minmax(0,1fr))}
+ :root:not(.menu-abierto) [data-servidor] #grupo-proyecto :is(a,button){
+  display:flex;flex-direction:column;justify-content:center;gap:4px;min-height:54px;padding:0 2px;font-size:12px
+ }
+ :root:not(.menu-abierto) [data-servidor] #grupo-proyecto:has(.versiones-movil[aria-current]) [data-do=editor]{background:none}
+ [data-servidor] #espacio .titulo-vista:has(#ed-detalle){padding-bottom:8px;margin-bottom:10px}
+ [data-servidor] #espacio .titulo-vista:has(#ed-detalle)>div:first-child{display:flex;align-items:center;gap:12px}
+ [data-servidor] #espacio .titulo-vista:has(#ed-detalle) h1{font-size:21px}
+ [data-servidor] #espacio #ed-detalle{font-size:12px;margin:0}
+ [data-servidor] .titulo-vista .ed-acciones{width:100%;gap:6px}
+ [data-servidor] .titulo-vista .ed-acciones [data-do=historial]{display:none}
+ [data-servidor] .titulo-vista .ed-acciones :is([data-do=edDeshacer],[data-do=edRehacer],[data-do=edExportar]){
+  font-size:0;gap:0;min-width:40px;min-height:40px
+ }
+ [data-servidor] #ed-importar{margin-left:auto}
+ [data-servidor] #espacio:has(#ed-inicio-vacio){padding-bottom:0}
+}
 @media(max-width:850px){
  .acceso-cuenta .btn.cerrar-sesion{padding:3px 6px;font-size:12px;line-height:1.1;white-space:normal;max-width:58px}
  [data-servidor] .cuenta-datos{display:none}

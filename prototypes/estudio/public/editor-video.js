@@ -1,4 +1,5 @@
 import {icon} from './iconos.js'
+import {subirArchivo} from './subida.js'
 import {crearAnalisis} from './analisis.js'
 import {fps,duracion,fin,largo} from './montaje.js'
 
@@ -73,7 +74,13 @@ export function crearEditor(d){
    <button class="secondary" type="button" id="ed-importar">${icon('mas',17)}Importar</button>
    ${estructura==='montaje'?boton('edExportar','Exportar montaje','primary','exportar'):''}</div></div>
    <input type="file" id="ed-archivo" multiple accept="${tipos}" hidden aria-hidden="true" tabindex="-1">`
-  if(estructura==='vacio'){
+  if(estructura==='vacio'&&d.soloEditor){
+   raiz.innerHTML=cabeza+`<div class="ed-vacio" id="ed-inicio-vacio">
+    <h2>Tu montaje aparecerá aquí</h2>
+    <p>Pídele a tu agente que prepare el video o importa archivos para empezar a editar.</p>
+    <div class="acciones">${boton('conexion','Acceso del agente','tint','llave')}<a href="/cuenta#mcp">Conectar agente</a></div>
+   </div><div id="ed-usar-render" hidden>${boton('edDesdeRender','Editar en la línea de tiempo','tint','escenas')}</div>`
+  }else if(estructura==='vacio'){
    raiz.innerHTML=cabeza+`<div class="ed-vacio"><h2>Arma tu montaje</h2>
     <p>Importa videos MP4 (H.264 y AAC), imágenes PNG o JPEG, audio WAV o MP3 y subtítulos SRT. También puedes partir de la última exportación del proyecto, con sus escenas, voz, música y subtítulos en pistas separadas.</p>
     <div class="acciones">${boton('edDesdeRender','Usar la última exportación','tint','escenas')}</div></div>`
@@ -110,8 +117,9 @@ export function crearEditor(d){
     </div>
     <div class="ed-peticion"><label for="ed-instruccion" id="ed-rotulo"></label>
      <textarea id="ed-instruccion" rows="2" placeholder="Describe el cambio para este tramo" aria-describedby="ed-ayuda-instruccion"></textarea>
-     <div class="ed-acciones"><small id="ed-ayuda-instruccion">Por ejemplo: «Suaviza el corte del segundo 14 y conserva la voz» o «Baja la música al 30 %». Ctrl+Intro aplica.</small>
-      ${boton('edInstruir','Aplicar instrucción','primary','magia')}</div>
+     <div class="ed-acciones"><small id="ed-ayuda-instruccion">Prueba «Baja la música al 30 %». Ctrl+Intro aplica el cambio aquí.</small>
+      ${d.soloEditor?boton('edPedir','Enviar a mi agente','primary','magia'):''}
+      ${boton('edInstruir',d.soloEditor?'Aplicar aquí':'Aplicar instrucción',d.soloEditor?'secondary':'primary','check')}</div>
      <div id="ed-respuesta" class="ed-respuesta" aria-live="polite"></div>${analisis.html}</div>
    </div>`
    el('ed-instruccion').value=e.texto
@@ -122,14 +130,23 @@ export function crearEditor(d){
    }
    conectarLinea()
   }
+  if(d.soloEditor){
+   for(const b of raiz.querySelectorAll('.titulo-vista .ed-acciones button')){
+    b.title=b.textContent.trim()
+    b.setAttribute('aria-label',b.title)
+   }
+  }
   el('ed-importar').onclick=()=>el('ed-archivo').click()
   el('ed-archivo').onchange=x=>{const archivos=[...x.target.files];x.target.value='';d.ejecutar(()=>importar(archivos))}
   refrescar()
  }
+ function detalle(){
+  const vacio=d.soloEditor?(d.borrador()?'Borrador visual':'Sin clips'):'Sin montaje'
+  el('ed-detalle').textContent=m()?`${codigo(total())} · ${m().pistas.length} pistas · versión ${p().revision}`:`${vacio} · Versión ${p().revision}`
+ }
  function refrescar(){
   if(!raiz?.isConnected)return
-  const v=p()
-  el('ed-detalle').textContent=m()?`${codigo(total())} · ${m().pistas.length} pistas · versión ${v.revision}`:`Versión ${v.revision} · sin montaje`
+  detalle()
   raiz.querySelector('[data-do=edDeshacer]').disabled=!e.deshacer.length
   raiz.querySelector('[data-do=edRehacer]').disabled=!e.rehacer.length
   if(!m())return
@@ -237,17 +254,25 @@ export function crearEditor(d){
   const estado=el('ed-estado')
   if(!estado)return
   const enCurso=trabajos.find(t=>['espera','montaje'].includes(t.estado))
-  const previa=trabajos.find(t=>t.trabajo===e.previa)
+  const vigente=trabajos.filter(t=>t.revision===p().revision)
+  const previa=vigente.find(t=>t.trabajo===e.previa)??(d.soloEditor? vigente.find(t=>t.estado==='listo'):null)
   if(enCurso)estado.textContent=`${enCurso.tipo==='previa'?'Preparando la vista previa':'Exportando el montaje'} · ${enCurso.avance} %`
   else if(previa?.estado==='fallido')estado.textContent=previa.fase
   else estado.textContent=e.avisos.join(' ')
   const video=el('ed-video')
+  if(d.soloEditor&&video.dataset.trabajo&&!vigente.some(t=>t.trabajo===video.dataset.trabajo)){
+   video.pause()
+   video.removeAttribute('src')
+   delete video.dataset.trabajo
+   video.hidden=true
+   el('ed-cuadro').hidden=false
+  }
   if(previa?.estado==='listo'&&video.dataset.trabajo!==previa.trabajo){
    video.dataset.trabajo=previa.trabajo
    video.src=previa.mp4
    video.hidden=false
    el('ed-cuadro').hidden=true
-   video.play().catch(()=>{})
+   if(previa.trabajo===e.previa)video.play().catch(()=>{})
   }
  }
 
@@ -320,18 +345,29 @@ export function crearEditor(d){
  async function cargar(){
   const v=p()
   const [lista,estado]=await Promise.all([api('recursos',{proyecto:v.proyecto}),api('estado-montaje',{proyecto:v.proyecto})])
+  if(p()!==v||!el('ed-detalle'))return
   recursos=new Map(lista.map(r=>[r.recurso,r]))
   trabajos=estado
   if(m()){
    const cada=Math.max(fps,Math.ceil(total()/48/fps)*fps)
    const [miniaturas,plan]=await Promise.all([api('miniaturas-montaje',{proyecto:v.proyecto,revision:v.revision,cada}),
     api('plan-montaje',{proyecto:v.proyecto,revision:v.revision})])
+   if(p()!==v||!el('ed-detalle'))return
    tira=miniaturas
    e.avisos=plan.avisos
   }
   if(p()!==v||!raiz?.isConnected)return
   refrescar()
   if(el('ed-analisis')?.open)await analisis.cargar()
+  sondear()
+ }
+ async function actualizarTrabajos(){
+  const v=p()
+  if(!v?.contexto.montaje||!el('ed-estado'))return
+  const lista=await api('estado-montaje',{proyecto:v.proyecto})
+  if(p()!==v||!el('ed-estado'))return
+  trabajos=lista
+  pintarTrabajos()
   sondear()
  }
  function sondear(){
@@ -359,10 +395,8 @@ export function crearEditor(d){
   for(const archivo of archivos){
    notificar('Importando '+archivo.name+'…')
    const v=p()
-   const res=await fetch('/api/importar?proyecto='+v.proyecto+'&nombre='+encodeURIComponent(archivo.name),
-    {method:'POST',headers:{'Content-Type':'application/octet-stream'},body:archivo})
-   const r=await res.json()
-   if(!res.ok)throw Error(archivo.name+': '+(r.error||'no se pudo importar.'))
+   const r=await subirArchivo(archivo,v.proyecto,notificar)
+   if(p().proyecto!==v.proyecto)throw Error('Vuelve al proyecto original para usar el archivo importado.')
    recursos.set(r.recurso,r)
    await editar({tipo:'agregar',recurso:r.recurso})
   }
@@ -380,6 +414,22 @@ export function crearEditor(d){
  const acciones={
   ...analisis.acciones,
   editor:()=>d.seccion('editor'),
+  async edPedir(){
+   const tramo=pedidoActual()
+   const mensaje=tramo.instruccion.trim()
+   if(!mensaje)throw Error('Describe el cambio que quieres pedir.')
+   const datos=await api('estado-produccion',{proyecto:tramo.proyecto})
+   if(!datos.presupuesto.compartido)throw Error('Comparte este proyecto desde el botón MCP antes de enviar un pedido.')
+   if(!coincide(tramo)||datos.revision!==tramo.revision)throw Error('El montaje cambió. Revisa el tramo seleccionado.')
+   await api('crear-pedido-agente',{proyecto:tramo.proyecto,seccion:'editor',mensaje,
+    objetivo:{campo:'montaje',tramo:{inicio:tramo.inicio,fin:tramo.fin,revision:tramo.revision}}})
+   if(coincide(tramo)&&el('ed-instruccion')){
+    el('ed-instruccion').value=e.texto=''
+    e.respuesta=null
+    pintarRespuesta()
+   }
+   notificar('Pedido enviado. Tu agente podrá leerlo cuando consulte el proyecto.')
+  },
   edPistas(){
    e.pistas=!e.pistas
    const b=el('ed-pistas-btn')
@@ -493,7 +543,7 @@ export function crearEditor(d){
   }
  }
  return {
-  vista,acciones,seleccion:()=>m()&&e.sel?pedidoActual():null,
+  vista,acciones,detalle,actualizarTrabajos,seleccion:()=>m()&&e.sel?pedidoActual():null,
   // Atajos de teclado de la sección, fuera de los campos de texto.
   atajo(ev){
    if(ev.target.closest?.('input,textarea,select,[contenteditable]'))return null

@@ -34,7 +34,7 @@ export function conectarEstudio({el,api,boton,abrir,cerrar,esc,ejecutar,notifica
    indicador()
    onEstado?.(dato)
    if(!dato.presupuesto.compartido)return
-   if(dato.decision?.estado==='pendiente'&&dato.decision.decision!==previo?.decision?.decision)notificar('Tu agente externo publicó una pregunta. Revisa Agente.')
+   if(dato.decision?.estado==='pendiente'&&dato.decision.decision!==previo?.decision?.decision)notificar('Tu agente tiene una pregunta pendiente.')
    if(dato.presupuesto.solicitado&&!previo?.presupuesto.solicitado)notificar('El agente solicita tu aprobación. Revisa los créditos en la barra superior.')
    ejecutar(async()=>{
     await sincronizar()

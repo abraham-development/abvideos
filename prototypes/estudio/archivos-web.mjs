@@ -14,6 +14,7 @@ rutas.add('/secciones.css')
 rutas.add('/conexion.js')
 rutas.add('/montaje.js')
 rutas.add('/editor-video.js')
+rutas.add('/subida.js')
 rutas.add('/analisis.js')
 rutas.add('/editor-video.css')
 

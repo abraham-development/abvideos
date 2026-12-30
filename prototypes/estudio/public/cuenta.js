@@ -199,7 +199,7 @@ function verPreferencias(){
  <label>Ritmo de lectura<select id="ritmo">${ritmos.map((k,i)=>opcion(i-2,k,p.ritmo)).join('')}</select></label>
  <label class="check"><input type="checkbox" id="musica" ${p.musica?'checked':''}>Incluir música original en el MP4</label>
  <label class="check"><input type="checkbox" id="subtitulos" ${p.subtitulos?'checked':''}>Mostrar subtítulos en el video</label>
- <p>Los proyectos existentes conservan sus ajustes. Cámbialos desde Audio en el estudio.</p>
+ <p>Los proyectos existentes conservan sus ajustes.</p>
  <div class="acciones"><button class="primary" type="submit">${icon('check',17)}Guardar preferencias</button></div></form>`
  $('ajustes').onsubmit=e=>{
   e.preventDefault()

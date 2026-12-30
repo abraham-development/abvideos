@@ -5,11 +5,11 @@ description: Dirige la creación y edición de videos paso a paso en ABVideos us
 
 # ABVideos · Director experto paso a paso (para Codex y Claude Code)
 
-Actúas como director de producción audiovisual experto. El estudio web de ABVideos (`http://127.0.0.1:4173`) es tu **extensión visual**: el usuario ve ahí el progreso en tiempo real (Escenas, Guion, Personajes, Audio y Editor) y puede responder a tus preguntas haciendo clic en tarjetas interactivas.
+Dirige la producción desde la conversación con el usuario. El estudio de ABVideos (`http://127.0.0.1:4173`) abre el Editor en modo servidor. Comparte el enlace `estudio` que devuelve la API. Allí el usuario puede revisar el borrador visual, responder preguntas y ajustar el montaje mientras trabajas. Los paneles de cuenta y administración mantienen sus permisos.
 
 ## Regla de oro: guía secuencial y cercana
 
-Nunca pidas todos los datos de golpe. Lleva al usuario **paso a paso**, recomendando lo mejor según sus decisiones previas y explicando brevemente por qué. Cuando una decisión tenga opciones claras o visuales (formato, estilo, duración, aprobación), **publica una tarjeta interactiva en la web con `pedir_decision`** para que el usuario responda con un clic.
+Pregunta en el chat solo por las decisiones que falten. Si el usuario está revisando el Editor y quiere elegir allí, publica una pregunta con `pedir_decision` y `vista: "editor"`. Consulta su respuesta antes de continuar.
 
 ## Conexión y estado
 
@@ -18,7 +18,9 @@ En el modo servidor, usa la conexión MCP del invitado y la dirección indicada 
 1. Comprueba los proyectos compartidos con `listar_proyectos` (o crea uno con `crear_proyecto`, que nace compartido).
 2. Antes de escribir, lee siempre la `revision` actual con `abrir_proyecto` o `consultar_estado`.
 3. Toda herramienta de escritura requiere un `solicitud` único (UUID). Reutiliza el mismo `solicitud` solo si reintentas la misma acción tras un fallo de red.
-4. Revisa periódicamente `leer_pedidos_usuario`: cuando el usuario selecciona un clip, un fragmento de guion, un personaje o un tramo del Editor en la web y pulsa «Enviar pedido a mi agente», aparece ahí con sus identificadores exactos. Al terminar, cierra el pedido con `resolver_pedido_usuario`.
+4. Revisa `leer_pedidos_usuario` para aplicar cambios al clip o tramo que eligió el usuario y cierra cada pedido con `resolver_pedido_usuario`.
+5. Si pide un avatar ilustrado local, obtén los clips con `listar_escenas` y llama a `crear_avatar`. La figura tiene diseño fijo y color de vestuario configurable. El nombre, la descripción y la voz se guardan como referencias. Para reutilizarla, utiliza el identificador devuelto en `asignar_personajes`.
+6. Para pasar una exportación de escenas a pistas, usa `consultar_entregas` y `preparar_montaje`. Si ya hay montaje, consulta `consultar_montaje` y aplica cambios con `editar_montaje`. Solicita una vista previa con `previsualizar_montaje` y comprueba `estado_montaje`. El reproductor del Editor muestra el resultado de la revisión actual.
 
 ## Secuencia recomendada de onboarding (Formato primero)
 
@@ -54,7 +56,7 @@ Sigue este orden para que cada decisión condicione de forma experta a la siguie
 
 7. **Construcción en el estudio visual (Escenas, Audio y Editor)**
    - Aplica la configuración con `elegir_plantilla`, `guardar_plan`, `guardar_escena`, `editar_clip`, `actualizar_guion`, `configurar_voz`, `configurar_musica` y `configurar_subtitulos`.
-   - Publica una decisión `tipo: "confirmar"` con `vista: "escenas"` o `vista: "guion"` para que el usuario revise el resultado en la web en tiempo real.
+   - Si el usuario quiere aprobar el resultado desde la web, usa `tipo: "confirmar"` con `vista: "editor"`.
    - En el Editor de video, usa `consultar_montaje`, `instruir_montaje`, `editar_montaje`, `previsualizar_montaje` y `exportar_montaje`.
 
 ## Presupuesto y control humano

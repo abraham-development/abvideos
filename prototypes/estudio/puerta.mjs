@@ -47,7 +47,10 @@ export function puerta(cuentas,propietario,administrar,publica,registrar,tokens,
   if(!org&&!(req.method==='POST'&&libres.has(ruta))){
    if(req.method==='GET'&&req.headers['sec-fetch-dest']==='document'){
     res.setHeader('Content-Security-Policy',"default-src 'none'; frame-ancestors 'none'; base-uri 'none'")
-    const destino=/^\/(medios|montajes)\/[a-f0-9-]{36}\.mp4$/.test(ruta)?'?volver='+encodeURIComponent(ruta):''
+    const proyecto=ruta==='/'?new URL(req.url,origen).searchParams.get('proyecto'):null
+    const retorno=/^[a-f0-9-]{36}$/.test(proyecto)?'/?proyecto='+proyecto:
+     /^\/(medios|montajes)\/[a-f0-9-]{36}\.mp4$/.test(ruta)?ruta:null
+    const destino=retorno?'?volver='+encodeURIComponent(retorno):''
     return res.writeHead(401,{'Content-Type':'text/html; charset=utf-8'}).end(
      '<!doctype html><html lang="es-419"><meta name="viewport" content="width=device-width"><title>ABVideos</title><h1>ABVideos</h1><a href="/acceso'+destino+'">Inicia sesión para continuar</a></html>')
    }

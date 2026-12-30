@@ -15,6 +15,7 @@ import {fileURLToPath} from 'node:url'
 import {exigir} from '../motor/base.mjs'
 import {sesionLocal} from './sesion-local.mjs'
 import {rutas,paginas} from './archivos-web.mjs'
+import {receptorBloques} from './bloques.mjs'
 import {nuevo,preparar,preferencias} from './modelo.mjs'
 import {escuchar} from './medios.mjs'
 import {verificarFal,estimarPlanFal} from './fal.mjs'
@@ -27,11 +28,12 @@ import {operaciones} from './operaciones.mjs'
 import {canalProduccion} from './eventos.mjs'
 import {colaMiniaturas,operacionesEditor} from './editor.mjs'
 import {path,put,json} from '../faro/escenas.mjs'
+import {pilotoMedios} from '../faro/pintar.mjs'
 
 const skill=new URL('../../skills/abvideos-director/SKILL.md',import.meta.url)
 const publicDir=resolve(import.meta.dirname,'public')
 const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml'}
-const muestras=resolve(publicDir,'../../../.tools/estudio/muestras')
+const muestras=pilotoMedios?path('muestras'):resolve(publicDir,'../../../.tools/estudio/muestras')
 const worker=fileURLToPath(new URL('./medios.mjs',import.meta.url))
 const host='127.0.0.1'
 const errores={
@@ -44,6 +46,7 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
  registrarAcceso=(evento,estado)=>console.log(new Date().toISOString(),evento,estado),
  servidor=process.env.ABVIDEOS_SERVIDOR==='1',ahora=Date.now,resolverOrganizacion,inicioVacio=false,maximoImportacion,clienteDirector=lab==='estudio'&&process.env.ABVIDEOS_DIRECTOR_INTERNO==='1'?gateway():null,verificarGateway=lab==='estudio'?verificarVercel:null}={}){
  exigir(servidor?lab!=='estudio':lab!=='servidor','El laboratorio no corresponde al modo de inicio.')
+ exigir(!pilotoMedios||(servidor&&lab===pilotoMedios),'El piloto debe usar su propia base y sus propios medios.')
  const publica=servidor?configurarOrigen(urlPublica):null
  const config=servidor?configuracionLimites(envLimites):null
  const localInicial=sesionLocal(lab,servidor||inicioVacio)
@@ -320,7 +323,10 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
   for(const t of [...(r.items??[]),...(r.trabajos??[])])hacerAbsoluto(t)
   return r
  }
+ const importar=(entrada,datos,vigente)=>editor.importar(entrada,datos,maximoImportacion,vigente)
+ const bloques=receptorBloques(importar)
  return {org,ses,autor,editor,produccion,agente,guiaIA,eventos,atender,llamarProduccion,cerrar(){
+  bloques.cerrar()
   if(hijo){ocupado=null;hijo.kill()}
   editor.cerrar()
  }}
@@ -389,8 +395,9 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
     if(req.headers.origin!==origen||req.headers['content-type']!=='application/octet-stream'||req.headers['x-abvideos-cliente'])
      return res.writeHead(403).end()
     const q=new URL(req.url,origen).searchParams
-    const r=await editor.importar(req,{proyecto:q.get('proyecto'),nombre:q.get('nombre')},maximoImportacion,
-     ()=>!res.destroyed&&(!vigente||vigente()))
+    const datos={proyecto:q.get('proyecto'),nombre:q.get('nombre')}
+    const autorizada=()=>!res.destroyed&&(!vigente||vigente())
+    const r=q.has('carga')?await bloques.recibir(req,q,datos,autorizada):await importar(req,datos,autorizada)
     res.setHeader('Content-Type','application/json; charset=utf-8')
     return res.end(JSON.stringify(r))
    }

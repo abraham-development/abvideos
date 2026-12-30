@@ -39,7 +39,8 @@ export function operaciones({db,org,ses,agente,salidas,encolar,cancelar,editor})
    FROM renders r JOIN trabajos j USING(org,trabajo) JOIN cotizaciones c USING(org,cotizacion)
    LEFT JOIN etapas_render e USING(org,trabajo)
    WHERE r.org=? AND c.proyecto=? ORDER BY r.rowid DESC LIMIT 10`).all(org,p.proyecto)
-  return {...identidad(p),presupuesto:presupuesto(p.proyecto),trabajos,
+  const montaje=uno('SELECT trabajo,revision,tipo,estado,avance FROM montajes_render WHERE org=? AND proyecto=? ORDER BY rowid DESC LIMIT 1',p.proyecto)
+  return {...identidad(p),presupuesto:presupuesto(p.proyecto),trabajos,montaje,
    decision:decisionActual(p.proyecto),pedidosPendientes:listarPedidos(p.proyecto,'pendiente').slice(0,10)}
  }
  function revisado(s,d){
@@ -181,6 +182,10 @@ export function operaciones({db,org,ses,agente,salidas,encolar,cancelar,editor})
   // El Editor usa la misma API que la interfaz. Sus ediciones no esperan a los trabajos de escenas.
   if(n.endsWith('_montaje')){
    const base={proyecto:id,revision:p.revision}
+   if(n==='preparar_montaje'){
+    const r=editor.ops['montaje-desde-render']({...base,trabajo:d.trabajo})
+    return {...identidad(r.proyecto),trabajo:r.trabajo}
+   }
    if(n==='previsualizar_montaje')return editor.ops['previa-montaje']({...base,inicio:d.inicio,fin:d.fin})
    if(n==='exportar_montaje')return editor.ops['exportar-montaje'](base)
    const r=n==='instruir_montaje'?editor.ops['instruir-montaje']({...base,instruccion:d.instruccion,inicio:d.inicio,fin:d.fin,parcial:d.parcial}):
@@ -212,6 +217,7 @@ export function operaciones({db,org,ses,agente,salidas,encolar,cancelar,editor})
   const origen=n==='restaurar_version'?agente.abrir(id,d.origen):p
   const v=editar(origen,n,d)
   const guardado=agente.guardar(id,p.revision,v.escenas,v.contexto)
+  if(n==='crear_avatar')return {...identidad(guardado),avatar:v.contexto.personajes.at(-1).id,clips:d.clips}
   const nuevo=n==='duplicar_clip'?v.escenas[v.escenas.findIndex(s=>s.id===d.clip)+1]:n==='agregar_clip'?v.escenas.at(-1):null
   return {...identidad(guardado),...(nuevo?{clip:nuevo.id}:{})}
  }

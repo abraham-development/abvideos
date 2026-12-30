@@ -64,6 +64,13 @@
 .ed-comparar video{width:100%;max-height:340px;display:block;border-radius:9px;background:#101018;margin-top:6px}
 #espacio .ed-peticion label{color:var(--accent);font-weight:650}
 .ed-vacio{display:grid;gap:12px;max-width:720px}
+#ed-inicio-vacio{max-width:none;text-align:center;justify-items:center;padding:clamp(36px,10vh,112px) 20px}
+#ed-inicio-vacio p{max-width:48ch;margin:0}
+#ed-inicio-vacio .acciones{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:16px}
+#ed-inicio-vacio a,#bienvenida a{text-decoration:none}
+#bienvenida a.primary{display:inline-flex;align-items:center;border-radius:10px;padding:12px 22px;background:var(--violet);color:white;font-weight:600}
+#banner-decision .tarjeta-externa{width:100%;min-width:0;overflow-wrap:anywhere}
+body[data-servidor] #espacio:has(#ed-inicio-vacio) :is([data-do=edDeshacer],[data-do=edRehacer]){display:none}
 .ed-peticion>.ed-acciones{justify-content:space-between;flex-wrap:nowrap}
 .ed-respuesta:empty{display:none}
 .ed-respuesta{border-left:3px solid var(--violet);background:#f6f4ff;border-radius:8px;padding:10px 14px;display:grid;gap:6px;font-size:14px}
