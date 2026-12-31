@@ -1,4 +1,6 @@
-# Estado al 30 de diciembre de 2026
+# Estado al 31 de diciembre de 2026
+
+**31/12/2026 · main sobre b005a52.** [Hostinger y Dokploy](decisions/038-hostinger.md). Preparación local del contenedor, cuentas y medios persistentes, integraciones externas con reserva de créditos, título HyperFrames y entrega. Grokbuilt publicará el código y el propietario desplegará. Quedan por verificar la imagen Linux y el VPS, los clientes desde otra red y los servicios de pago. Tailscale privado activo sin publicación.
 
 **30/12/2026 · main · Fase 7 aprobada para guardar en local sobre 95093eb.** [Editor para agentes](decisions/037-editor-agentes.md) con decisiones y vista previa en vivo, panel de cuenta y administración. [Funnel](decisions/036-ensayo-funnel-minipc.md) recibió 500 MB en 125 bloques y se comprobó su cierre. Codex conectó por el relé desde la mini PC. El propietario confirmó la pantalla de acceso desde datos móviles. Falta la verificación de Codex en otra computadora.
 

@@ -9,8 +9,10 @@ export const pilotoMedios=process.env.ABVIDEOS_PILOTO_ID
 if(pilotoMedios!==undefined&&!/^funnel-[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(pilotoMedios))
  throw Error('Identificador inválido para el laboratorio de Funnel.')
 export const dir=resolve(herramientas,pilotoMedios??'faro')
-export const ff=resolve(dir,'../media/ffmpeg-9.1-essentials_build/bin/ffmpeg.exe')
-export const probe=resolve(ff,'../ffprobe.exe')
+const linux=process.platform==='linux'
+export const ff=linux?'/usr/bin/ffmpeg':resolve(dir,'../media/ffmpeg-9.1-essentials_build/bin/ffmpeg.exe')
+export const probe=linux?'/usr/bin/ffprobe':resolve(ff,'../ffprobe.exe')
+export const chrome=linux?'/usr/bin/google-chrome-stable':resolve(herramientas,'browsers/chrome-win64/chrome.exe')
 export const arte=readFileSync(resolve(import.meta.dirname,'arte.js'),'utf8')
 export const historia=JSON.parse(readFileSync(resolve(import.meta.dirname,'historia.json')))
 mkdirSync(dir,{recursive:true})
@@ -20,7 +22,7 @@ export async function pintar(tareas,preview=false){
  mkdirSync(tmp,{recursive:true})
  const env={TEMP:tmp,TMP:tmp,HOME:tmp,USERPROFILE:tmp,LOCALAPPDATA:tmp,APPDATA:tmp}
  for(const k of ['SystemRoot','PATH','WINDIR','ProgramFiles','COMSPEC','PATHEXT','SystemDrive'])env[k]=process.env[k]
- const browser=await chromium.launch({executablePath:resolve(dir,'../browsers/chrome-win64/chrome.exe'),headless:true,chromiumSandbox:true,env})
+ const browser=await chromium.launch({executablePath:chrome,headless:true,chromiumSandbox:true,env})
  try{
   const page=await browser.newPage({offline:true,viewport:{width:1280,height:720}})
   await page.addScriptTag({content:arte})

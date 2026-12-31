@@ -59,7 +59,7 @@ function lluvia(archivo){
 
 // Para analizar sonido solo se decodifica la intersección de cada clip con la selección.
 // Los tiempos de plan.audio son relativos al tramo y ya incluyen el recorte de origen.
-async function mezclaLocal({plan,recursos},destino){
+export async function mezclaLocal({plan,recursos},destino){
  const mezcla=new Float32Array(plan.duracion*1600*2)
  for(const c of plan.audio){
   if(!c.volumen)continue

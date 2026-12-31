@@ -1,0 +1,73 @@
+name: Imagen Linux
+# Construye y prueba la imagen. Sin claves, sin proveedores de IA y sin desplegar.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: docker-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  imagen:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      ABVIDEOS_URL_PUBLICA: https://videos.example.org
+      ABVIDEOS_DISCO_MINIMO_BYTES: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Revisión de secretos en archivos e historial
+        run: node tests/entrega-git.mjs
+      - name: Construir la imagen
+        run: docker compose build
+      - name: Contenido y versiones de la imagen
+        run: |
+          docker compose run --rm -T abvideos sh -ec '
+            id; test -w /app/.tools; node --version; google-chrome-stable --version
+            ffmpeg -version | head -1; espeak-ng --version
+            if find /app /opt/hyperframes -not -path "*/node_modules/*" \( -name ".env*" -o -name "*.sqlite*" -o -name "*.pem" -o -name "*.key" \) | grep .; then exit 1; fi
+            ls /app /app/prototypes /app/tests'
+      - name: Integraciones simuladas y título con HyperFrames
+        run: docker compose run --rm -T abvideos node tests/dokploy.mjs --grafico
+      - name: Pruebas del estudio dentro del contenedor
+        run: |
+          fallos=""
+          probar() {
+            echo "::group::$*"
+            timeout 600 docker compose -p pruebas run --rm -T -e ABVIDEOS_SERVIDOR= -e ABVIDEOS_CONTENEDOR= \
+              -v "$PWD/tests:/app/tests:ro" abvideos node "$@" || fallos="$fallos [$*]"
+            echo "::endgroup::"
+          }
+          probar --test tests/motor.mjs
+          probar --test --test-concurrency=1 tests/editor.mjs tests/editor-salida.mjs
+          for t in estudio editor-web mcp-http servidor-aislamiento servidor-cuentas servidor-limites servidor-seguridad servidor-invitados; do
+            probar "tests/$t.mjs"
+          done
+          docker compose -p pruebas down -v
+          if [ -n "$fallos" ]; then echo "Fallaron:$fallos"; exit 1; fi
+      - name: Arranque, cuenta del propietario y persistencia
+        run: |
+          docker compose up -d --wait --wait-timeout 120
+          clave="$(openssl rand -hex 16)"
+          (sleep 4; for v in titular@example.test "$clave" "$clave"; do printf '%s\r' "$v"; sleep 2; done; sleep 4) |
+            script -qec "docker compose exec abvideos node prototypes/estudio/propietario.mjs" /dev/null | grep "Propietario creado"
+          pedir() { docker compose exec -T abvideos curl -s -o /dev/null -w '%{http_code}' -H "Host: ${host:-videos.example.org}" "$@"; }
+          entrar() {
+            test "$(pedir -H 'Origin: https://videos.example.org' -H 'Content-Type: application/json' \
+              -d "{\"correo\":\"titular@example.test\",\"clave\":\"$clave\"}" http://127.0.0.1:4173/api/acceso/entrar)" = 200
+          }
+          test "$(pedir http://127.0.0.1:4173/acceso)" = 200
+          test "$(pedir -X POST http://127.0.0.1:4173/mcp)" = 401
+          test "$(host=otro.example.org pedir http://127.0.0.1:4173/acceso)" != 200
+          entrar
+          docker compose up -d --force-recreate --wait --wait-timeout 120
+          entrar
+      - name: Registros del servicio
+        if: always()
+        run: docker compose logs --no-color --tail 100

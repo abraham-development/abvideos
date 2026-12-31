@@ -24,6 +24,8 @@ export class Motor {
       // Reemplazar la vista anterior y crear su nueva fuente en la misma transacción.
       transaccion(db,()=>db.exec('DROP VIEW saldos;\n'+esquema))
     }else db.exec(esquema)
+    const uso=db.prepare("SELECT sql FROM sqlite_schema WHERE type='view' AND name='uso_editor'").get()
+    if(!uso.sql.includes('solicitudes_ia'))transaccion(db,()=>db.exec('DROP VIEW uso_editor;\n'+esquema))
     this.#ahora = ahora
   }
 

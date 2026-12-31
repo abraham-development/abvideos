@@ -5,7 +5,7 @@ export const anteriores=['2025-11-25','2025-06-18','2025-03-26']
 const stdio=[...anteriores,'2024-11-05']
 const info={name:'abvideos',version:'1.0.0'}
 const capacidades={tools:{}}
-const instrucciones='Producción local con créditos simulados. Consulta la revisión antes de escribir. Usa una solicitud única por cambio. Respeta las pausas y la aprobación del usuario en el estudio.'
+const instrucciones=(process.env.ABVIDEOS_CONTENEDOR==='1'?'Generar recursos externos consume créditos reales y puede enviar texto o audio. Solicita autorización previa.':'Producción local con créditos simulados.')+' Consulta la revisión antes de escribir. Usa una solicitud única por cambio. Respeta las pausas y la aprobación del usuario en el estudio.'
 const objeto=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)
 export const fallo=(id,code,message,data)=>({jsonrpc:'2.0',id,error:{code,message,...(data===undefined?{}:{data})}})
 export const idDe=m=>typeof m?.id==='string'||Number.isSafeInteger(m?.id)?m.id:null

@@ -2,7 +2,15 @@ import {readFileSync} from 'node:fs'
 import {parseEnv} from 'node:util'
 
 // Solo en el servidor. No cargar .env en process.env ni heredar claves a procesos hijos.
-function leer(nombre){
+const privadas=new Map()
+if(process.env.ABVIDEOS_CONTENEDOR==='1'){
+ for(const nombre of ['AI_GATEWAY_API_KEY','FAL_KEY','APIMART_API_KEY','ELEVENLABS_API_KEY']){
+  privadas.set(nombre,process.env[nombre])
+  delete process.env[nombre]
+ }
+}
+export function leer(nombre){
+ if(privadas.has(nombre))return privadas.get(nombre)
  try{
   const valor=parseEnv(readFileSync(new URL('../../.env',import.meta.url),'utf8'))[nombre]
   return valor&&!/\s/.test(valor)?valor:undefined

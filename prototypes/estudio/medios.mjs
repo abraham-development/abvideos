@@ -16,12 +16,21 @@ const estilo=hash(readFileSync(resolve(import.meta.dirname,'public/arte.js')))
 for(const sub of ['cache','voz'])mkdirSync(path(sub),{recursive:true})
 
 export async function locucion(frases,ritmo){
- const key=hash(JSON.stringify([frases,ritmo,'SAPI-1']))
+ const linux=process.platform==='linux'
+ const key=hash(JSON.stringify([frases,ritmo,linux?'espeak-1':'SAPI-1']))
  const indice='voz/'+key+'.json'
  if(!existsSync(path(indice))){
   const pedido=randomUUID()
   put('voz/'+pedido+'.entrada.json',JSON.stringify({ritmo,escenas:[{frases}]}))
-  await sintetizarWindows(pedido,dir)
+  if(linux){
+   const claves=[]
+   for(const frase of frases){
+    const clave=hash(JSON.stringify(['espeak-1',ritmo,frase])).toUpperCase()
+    await ejecutar('/usr/bin/espeak-ng',['-v','es-419','-s',String(Math.max(90,Math.min(250,160+10*(Number(ritmo)||0)))),'-w',path('voz/'+clave+'.wav'),'--',frase],{timeout:30000})
+    claves.push(clave)
+   }
+   put('voz/'+pedido+'.salida.json',JSON.stringify({claves,voz:'Voz de borrador'}))
+  }else await sintetizarWindows(pedido,dir)
   put(indice,read('voz/'+pedido+'.salida.json'))
  }
  const {claves,voz:nombre}=json(indice)

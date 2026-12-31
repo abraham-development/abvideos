@@ -230,11 +230,21 @@ CREATE TABLE IF NOT EXISTS ensayos_editor(
  estado TEXT NOT NULL, costo INTEGER NOT NULL CHECK(costo>=0), resultado TEXT, agente INTEGER NOT NULL,
  PRIMARY KEY(org,trabajo), UNIQUE(org,proyecto,clave), FOREIGN KEY(org,proyecto) REFERENCES proyectos
 ) STRICT;
+CREATE TABLE IF NOT EXISTS limite_ia(
+ id INTEGER PRIMARY KEY CHECK(id=1), cantidad INTEGER NOT NULL CHECK(cantidad>=0)
+) STRICT;
+CREATE TABLE IF NOT EXISTS solicitudes_ia(
+ org TEXT NOT NULL, proyecto TEXT NOT NULL, trabajo TEXT NOT NULL, mes TEXT NOT NULL,
+ tipo TEXT NOT NULL, costo INTEGER NOT NULL CHECK(costo>=0), estado TEXT NOT NULL,
+ resultado TEXT, remoto TEXT, PRIMARY KEY(org,trabajo),
+ FOREIGN KEY(org,proyecto) REFERENCES proyectos
+) STRICT;
 CREATE VIEW IF NOT EXISTS uso_editor AS
  SELECT org,proyecto,
- SUM(CASE WHEN estado IN ('espera','procesando') THEN costo ELSE 0 END) reservado,
+ SUM(CASE WHEN estado IN ('espera','procesando','conciliar') THEN costo ELSE 0 END) reservado,
  SUM(CASE WHEN estado IN ('listo','aplicado','descartado') THEN costo ELSE 0 END) consumido
- FROM ensayos_editor GROUP BY org,proyecto;
+ FROM (SELECT org,proyecto,estado,costo FROM ensayos_editor UNION ALL
+ SELECT org,proyecto,estado,costo FROM solicitudes_ia) GROUP BY org,proyecto;
 CREATE VIEW IF NOT EXISTS consumo_total AS
  SELECT org,proyecto,SUM(consumido) consumido,SUM(reservado) reservado FROM
  (SELECT org,proyecto,consumido,reservado FROM consumo_proyecto UNION ALL

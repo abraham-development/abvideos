@@ -1,4 +1,8 @@
-# ABVideos · laboratorio de video narrado
+# ABVideos · Editor de video y API para agentes
+
+Destino actual: instalación nueva en Hostinger con Dokploy. Consulta la [guía del propietario](DESPLIEGUE_DOKPLOY.md), el [traspaso a Grokbuilt](TRASPASO_GROKBUILT.md) y el [estado de verificación](PROGRESO.md). El servidor conserva el Editor, Mi cuenta, Administración y MCP. La mini PC queda para desarrollo privado.
+
+## Laboratorio original
 Investigación y laboratorio para un SaaS propio en español latinoamericano. Corte 18 de diciembre de 2026. El [estudio web local](docs/ESTUDIO_WEB.md) permite crear, editar y exportar una historia ilustrada en MP4 con voz y subtítulos. Utiliza plantillas y créditos simulados. No requiere claves ni servicios de pago.
 
 En este equipo preparado, ejecutar `npm.cmd start` desde la raíz y abrir [ABVideos](http://127.0.0.1:4173/). La muestra del estudio está en `entregas/el-faro-de-arena-estudio.mp4`. El [primer ensayo audiovisual](docs/ENSAYO_AUDIOVISUAL.md) se conserva por separado en `entregas/el-faro-de-arena.mp4`.

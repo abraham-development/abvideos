@@ -215,7 +215,7 @@ function verPrivacidad(){
  <div class="box block"><h2>Conservación y borrado</h2>
  <p>Archivar oculta un proyecto sin borrarlo. El borrado definitivo todavía no está disponible en esta versión local. Se habilitará junto con la política de retención y la confirmación de derechos.</p></div>
  <div class="box block faq"><h2>Preguntas frecuentes</h2>
- ${pregunta('¿Los créditos cuestan dinero?','No. Son créditos simulados para probar presupuestos. No hay pagos ni cobros en esta versión.')}
+ ${pregunta('¿Cómo se usan los créditos?','El administrador asigna tu saldo. Revisa la autorización del proyecto antes de habilitar la generación externa. Las pruebas simuladas no generan pagos.')}
  ${pregunta('¿Qué pasa si cancelo un montaje?','Se conserva lo ya consumido y se libera el resto de la reserva. Puedes revisarlo en Créditos.')}
  ${pregunta('¿Puedo recuperar una versión anterior?','Sí. En el estudio abre Editor, luego Versiones y exportaciones, y elige la versión que quieres restaurar. También puedes recuperar solo un tramo del montaje.')}
  ${pregunta('¿Dónde quedan mis videos?','En la carpeta local de entregas de ABVideos. Desde Videos puedes verlos y descargar el MP4 y los subtítulos.')}

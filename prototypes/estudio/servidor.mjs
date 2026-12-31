@@ -25,6 +25,7 @@ import {planIA,exigirPrecio,tarifasFal} from './secuencia.mjs'
 import {leerPanel} from '../motor/administracion.mjs'
 import {operacionesAgente} from './agente.mjs'
 import {operaciones} from './operaciones.mjs'
+import {recursosIA} from './recursos-ia.mjs'
 import {canalProduccion} from './eventos.mjs'
 import {colaMiniaturas,operacionesEditor} from './editor.mjs'
 import {path,put,json} from '../faro/escenas.mjs'
@@ -46,6 +47,8 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
  registrarAcceso=(evento,estado)=>console.log(new Date().toISOString(),evento,estado),
  servidor=process.env.ABVIDEOS_SERVIDOR==='1',ahora=Date.now,resolverOrganizacion,inicioVacio=false,maximoImportacion,clienteDirector=lab==='estudio'&&process.env.ABVIDEOS_DIRECTOR_INTERNO==='1'?gateway():null,verificarGateway=lab==='estudio'?verificarVercel:null}={}){
  exigir(servidor?lab!=='estudio':lab!=='servidor','El laboratorio no corresponde al modo de inicio.')
+ const contenedor=process.env.ABVIDEOS_CONTENEDOR==='1'
+ if(contenedor&&(!servidor||!urlPublica||lab!=='servidor'))throw Error('El contenedor requiere modo servidor y origen HTTPS.')
  exigir(!pilotoMedios||(servidor&&lab===pilotoMedios),'El piloto debe usar su propia base y sus propios medios.')
  const publica=servidor?configurarOrigen(urlPublica):null
  const config=servidor?configuracionLimites(envLimites):null
@@ -171,7 +174,9 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
   db.prepare("INSERT INTO renders VALUES(?,?,'espera','En cola',0)").run(org,id)
  }
  const editor=operacionesEditor({db,org,ses,salidas,limites,servidor,entrega:servidor?entrega:null,generarMiniaturas:miniaturas?.solicitar})
- const produccion=operaciones({db,org,ses,agente:autor,salidas,encolar,cancelar:trabajo=>ejecutar('cancelar',{trabajo}),editor})
+ const recursos=recursosIA({db,org,ses,editor,activo:servidor&&process.env.ABVIDEOS_CONTENEDOR==='1'})
+ const produccion=operaciones({db,org,ses,agente:autor,salidas,encolar,cancelar:trabajo=>ejecutar('cancelar',{trabajo}),editor,recursos})
+ editor.ensayos.transcribir=(d,x)=>recursos.iniciar({...d,tipo:'transcripcion',aceptarCreditos:5},produccion.presupuesto(d.proyecto),x)
  function ejecutar(op,d){
   if(Object.hasOwn(editor.ops,op))return editor.ops[op](d)
   if(Object.hasOwn(agente,op)){
@@ -367,7 +372,7 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
      const html=readFileSync(resolve(publicDir,ruta.slice(1)),'utf8')
      if(ruta==='/acceso.html')return res.end(html.replace('<body ','<body data-servidor="1" '))
      const nombre=ses.preferencias().nombre||''
-     return res.end(html.replace('<body ',()=>'<body data-servidor="1" data-rol="'+ses.perfil().rol+'" data-nombre="'+encodeURIComponent(nombre.toWellFormed())+'" '))
+     return res.end(html.replace('<body ',()=>'<body data-servidor="1" data-externa="'+Number(recursos.activo)+'" data-rol="'+ses.perfil().rol+'" data-nombre="'+encodeURIComponent(nombre.toWellFormed())+'" '))
     }
     return res.end(readFileSync(resolve(publicDir,ruta.slice(1))))
    }
@@ -506,7 +511,7 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
    try{ligero(ligeros)}catch{console.error('Error al consultar la cola de vistas previas y voz.')}
    try{miniaturas?.procesar()}catch{console.error('Error al consultar la cola de miniaturas.')}
   },250)
-  console.log('ABVideos en http://'+host+':'+server.address().port)
+  console.log(contenedor?'ABVideos listo en la red interna.':'ABVideos en http://'+host+':'+server.address().port)
  })
  const cerrar=server.close.bind(server)
  server.close=(...args)=>{for(const c of contextos.values())c.eventos.cerrar();return cerrar(...args)}
@@ -516,6 +521,6 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
   for(const c of contextos.values())c.cerrar()
   cola.cerrar();prov.cerrar();motor.cerrar()
  })
- return server.listen(puerto,host)
+ return server.listen(puerto,contenedor?'0.0.0.0':host)
 }
 if(import.meta.main)iniciar()

@@ -76,7 +76,8 @@ export function conectarEstudio({el,api,boton,abrir,cerrar,esc,ejecutar,notifica
    fila('Reserva para el montaje',q?q.maximo:'Pendiente')+'</div>'+
    (p.solicitado?'<p role="status">El agente solicita tu aprobación.</p>':'')+
    '<label>Máximo de créditos para todo el proyecto<input type="number" step="1" id="limite-proyecto" min="'+comprometido+'" value="'+(p.limite??(q?comprometido+q.maximo:''))+'"></label>'+
-   '<p>Solo producción local con créditos simulados durante 30 días. Puedes pausar o revocar el permiso. Las tareas ya enviadas pueden terminar.</p>'+
+   (p.simulado===false?'<p>Al autorizar por 30 días, permites al agente enviar texto y audio a servicios externos y consumir créditos reales. Texto 1, voz 5, transcripción 5 y video 50 por solicitud. Puedes revocar el permiso. Las tareas enviadas pueden terminar.</p>':
+   '<p>Solo producción local con créditos simulados durante 30 días. Puedes pausar o revocar el permiso. Las tareas ya enviadas pueden terminar.</p>')+
    acciones((p.limite!==null?control('revocar','Revocar permiso'):'')+control('aprobar','Autorizar presupuesto','primary')))
  }
  return {observar,acciones:{conexion,

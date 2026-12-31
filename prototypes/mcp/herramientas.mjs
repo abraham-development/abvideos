@@ -97,6 +97,10 @@ registrar('consultar_decision','Consulta la respuesta del usuario en la web a un
 registrar('leer_pedidos_usuario','Lista los pedidos granulares enviados por el usuario desde Escenas, Guion, Personajes, Audio o Editor hacia el agente externo.',{
  estado:opcion('pendiente','resuelto','descartado','todos'),...pagina})
 cambiar('resolver_pedido_usuario','Marca como resuelto un pedido del usuario tras aplicar el cambio solicitado.',{pedido:id,nota:cadena(500)},['pedido'])
+cambiar('generar_recurso','Usa servicios externos con autorización. aceptarCreditos por tipo: texto 1, voz 5, transcripcion 5 (recurso MP3 o WAV), video 50, grafico 0 (título local de hasta 56 caracteres). Consulta el trabajo antes de continuar.',
+ {tipo:opcion('texto','voz','transcripcion','video','grafico'),texto:cadena(2400),recurso:id,aceptarCreditos:entero(0,1000000)},['tipo','aceptarCreditos'])
+herramientas.at(-1).annotations.openWorldHint=true
+registrar('consultar_recurso','Consulta el estado y el resultado del trabajo. No repitas una generación pendiente de conciliación.',{trabajo:id},['trabajo'])
 export {herramientas}
 function validar(v,s){
  const ok=s.type==='integer'?Number.isSafeInteger(v)&&v>=s.minimum&&v<=s.maximum:

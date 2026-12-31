@@ -11,7 +11,7 @@ const identidad=p=>({proyecto:p.proyecto,revision:p.revision,titulo:p.titulo})
 const etapas={generar_imagenes:'imagen',generar_narracion:'voz',generar_clips:'clips',exportar_video:'video'}
 const select=(p,claves)=>Object.fromEntries(claves.map(k=>[k,p[k]]))
 
-export function operaciones({db,org,ses,agente,salidas,encolar,cancelar,editor}){
+export function operaciones({db,org,ses,agente,salidas,encolar,cancelar,editor,recursos}){
  const uno=(sql,...args)=>db.prepare(sql).get(org,...args)
  const escribir=(sql,...args)=>db.prepare(sql).run(org,...args)
  const control=id=>uno('SELECT * FROM produccion WHERE org=? AND proyecto=?',id)
@@ -23,7 +23,7 @@ export function operaciones({db,org,ses,agente,salidas,encolar,cancelar,editor})
   const limite=c?.vence>Date.now()?c.limite:null
   const saldo=ses.saldo().disponible
   return {compartido:!!c?.acceso,pausa:c?.pausa||'',solicitado:!!c?.solicitado,limite,consumido,reservado,saldo,
-   margen:Math.max(0,Math.min(saldo,(limite??0)-consumido-reservado)),simulado:true}
+   margen:Math.max(0,Math.min(saldo,(limite??0)-consumido-reservado)),simulado:!recursos?.activo}
  }
  const mapDecision=x=>x?{decision:x.decision,paso:x.paso,estado:x.estado,pregunta:JSON.parse(x.pregunta_json),
   respuesta:x.respuesta_json?JSON.parse(x.respuesta_json):null,creado:x.creado,respondido:x.respondido}:null
@@ -153,6 +153,7 @@ export function operaciones({db,org,ses,agente,salidas,encolar,cancelar,editor})
     return {...identidad(p),pedido:d.pedido,estado:'resuelto'}
    }
    case 'consultar_presupuesto':return presupuesto(id)
+   case 'consultar_recurso':return recursos.consultar(d)
    case 'consultar_entregas':return pagina(salidas().filter(t=>t.proyecto===id&&t.estado==='listo').map(t=>({
     trabajo:t.trabajo,revision:t.revision,mp4:'/medios/'+t.trabajo+'.mp4',srt:'/medios/'+t.trabajo+'.srt'})),d)
    case 'cotizar_proyecto':{
@@ -170,6 +171,7 @@ export function operaciones({db,org,ses,agente,salidas,encolar,cancelar,editor})
     return estado(p)
   }
   exigir(!control(id).pausa,'Producción en pausa.')
+  if(n==='generar_recurso')return recursos.iniciar(d,presupuesto(id))
   if(n==='analizar_tramo')return editor.ensayos.iniciar(d,true)
   if(n==='resolver_tramo'){
    const r=editor.ensayos.decidir(d,true)

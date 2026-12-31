@@ -8,7 +8,7 @@ export function crearAnalisis({el,api,boton,esc,codigo,p,actualizarSaldo,selecci
  const html=`<details class="ed-analisis" id="ed-analisis">
   <summary>Análisis y variantes del tramo</summary>
   <div class="ed-acciones"><select id="ed-modo" aria-label="Tarea del intervalo">
-   <optgroup label="Análisis local">${opciones(Object.keys(nombres).slice(0,4))}</optgroup>
+   <optgroup label="Análisis">${opciones(Object.keys(nombres).slice(0,4))}</optgroup>
    <optgroup label="Efectos simulados">${opciones(efectos)}</optgroup></select>
    ${boton('edAnalizar','Analizar selección','tint','play')}</div>
   <small id="ed-estimacion"></small>
@@ -21,7 +21,7 @@ export function crearAnalisis({el,api,boton,esc,codigo,p,actualizarSaldo,selecci
   const modo=el('ed-modo').value,{inicio,fin}=seleccion(),s=Math.ceil((fin-inicio)/30)
   const visual=efectos.includes(modo)
   area().querySelector('[data-do=edAnalizar]').textContent=visual?'Preparar variante':'Analizar selección'
-  const precio=visual?'Simulación local · hasta '+s+' créditos simulados. Descartar no devuelve el consumo.':'Procesamiento local · sin créditos.'
+  const precio=modo==='transcribir'&&document.body.dataset.externa==='1'?'Transcripción externa · 5 créditos. Requiere presupuesto MCP.':visual?'Simulación local · hasta '+s+' créditos simulados. Descartar no devuelve el consumo.':'Procesamiento local · sin créditos.'
   el('ed-estimacion').textContent=codigo(inicio)+' – '+codigo(fin)+' · '+(s>60?'Selecciona hasta 60 segundos.':precio)
  }
  function mostrar(){
@@ -35,8 +35,8 @@ export function crearAnalisis({el,api,boton,esc,codigo,p,actualizarSaldo,selecci
   sel.value=actual
   const {resultado:z,estado,costo}=r
   if(estado!=='listo'){
-   out.textContent=estado==='fallido'?(r.modo==='transcribir'?'No se pudo transcribir. Revisa el reconocedor de voz en español y PowerShell 7.':'No se pudo procesar. Revisa el material y el presupuesto.') :
-    ['espera','procesando'].includes(estado)?'Procesando el tramo · '+costo+' créditos simulados reservados.':'Resultado '+estado+'.'
+   out.textContent=estado==='fallido'?(r.modo==='transcribir'?'No se pudo transcribir. Revisa el estado con el administrador antes de repetir.':'No se pudo procesar. Revisa el material y el presupuesto.') :
+    ['espera','procesando'].includes(estado)?(r.modo==='transcribir'&&document.body.dataset.externa==='1'?'Transcribiendo · 5 créditos reservados.':'Procesando el tramo · '+costo+' créditos simulados reservados.'):'Resultado '+estado+'.'
    return
   }
   const vigente=r.revision===p().revision
@@ -47,7 +47,7 @@ export function crearAnalisis({el,api,boton,esc,codigo,p,actualizarSaldo,selecci
    cuerpo+=z.cortes.map(c=>intervalo(Math.max(r.inicio,c-15),Math.min(c+15,r.fin),codigo(c))).join(' ')
   }
   if(z.silencios)cuerpo+='<p>'+z.silencios.length+' silencios de al menos 0,4 s en la mezcla.</p>'+z.silencios.map(x=>intervalo(x.inicio,x.fin,codigo(x.inicio)+' – '+codigo(x.fin))).join(' ')
-  if(z.frases)cuerpo+='<p>Transcripción automática local · revisa el texto antes de insertarlo.</p>'+(z.frases.map(x=>'<p>'+codigo(x.inicio)+' · '+esc(x.texto)+'</p>').join('')||'No se reconocieron frases.')
+  if(z.frases)cuerpo+='<p>Transcripción automática · revisa el texto y los tiempos antes de insertarlos.</p>'+(z.frases.map(x=>'<p>'+codigo(x.inicio)+' · '+esc(x.texto)+'</p>').join('')||'No se reconocieron frases.')
   if(z.separado)cuerpo+='<p>Separación estéreo aproximada. El centro puede incluir música y en mono los lados quedan en silencio.</p>'+['centro','lados'].map(k=>'<label>'+k+'<audio controls preload="none" src="'+r[k]+'"></audio></label>').join('')
   if(z.variante)cuerpo+='<p>Efecto simulado · '+costo+' créditos simulados consumidos</p><div class="ed-comparar">'+['original','variante'].map(k=>'<figure><figcaption>'+(k==='original'?'Original':nombres[r.modo])+'</figcaption><video playsinline controls preload="auto" aria-label="'+(k==='original'?'Original':'Variante')+'" src="'+r[k]+'"></video></figure>').join('')+'</div><button type="button" id="ed-comparar" class="secondary">Reproducir juntos</button>'
   if(z.variante||z.frases?.length)cuerpo+='<div class="ed-acciones">'+(vigente?boton('edAceptarResultado',z.variante?'Aplicar variante':'Insertar subtítulos','primary','check',actual):'')+boton('edDescartarResultado','Descartar','secondary','',actual)+'</div>'
@@ -74,7 +74,7 @@ export function crearAnalisis({el,api,boton,esc,codigo,p,actualizarSaldo,selecci
   if(turnoActual!==turno||area()!==raiz||p()?.proyecto!==id)return
   items=r.items
   actualizarSaldo(r.saldo)
-  el('ed-saldo').textContent='Saldo simulado · '+r.saldo.disponible+' disponibles · '+r.saldo.reservado+' reservados · '+r.saldo.consumido+' consumidos'
+  el('ed-saldo').textContent='Saldo · '+r.saldo.disponible+' disponibles · '+r.saldo.reservado+' reservados · '+r.saldo.consumido+' consumidos'
   mostrar()
   if(items.some(x=>['espera','procesando'].includes(x.estado)))timer=setTimeout(()=>{
    if(raiz.isConnected&&area()===raiz&&p()?.proyecto===id)cargar().catch(()=>{el('ed-resultado').textContent='Vuelve a abrir el análisis para consultar el resultado.'})
@@ -103,7 +103,9 @@ export function crearAnalisis({el,api,boton,esc,codigo,p,actualizarSaldo,selecci
  return {html,conectar,estimar,sugerir,cargar,acciones:{
   async edAnalizar(){
    const {proyecto,revision}=p(),{inicio,fin}=seleccion(),modo=el('ed-modo').value
-   const r=await api('analizar-tramo',{proyecto,revision,inicio,fin,modo,tope:Math.ceil((fin-inicio)/30)})
+   const confirmarEnvio=modo==='transcribir'&&document.body.dataset.externa==='1'
+   if(confirmarEnvio&&!confirm('¿Enviar el audio del intervalo a un servicio externo por 5 créditos? Revisa los tiempos aproximados antes de aplicar.'))return
+   const r=await api('analizar-tramo',{proyecto,revision,inicio,fin,modo,confirmarEnvio,tope:Math.ceil((fin-inicio)/30)})
    actual=r.trabajo
    await cargar()
   },

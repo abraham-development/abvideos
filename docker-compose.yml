@@ -1,0 +1,40 @@
+# Dokploy: servicio de tipo Docker Compose. No usar Stack ni Swarm, que ignoran security_opt.
+services:
+  abvideos:
+    build: .
+    restart: unless-stopped
+    stop_grace_period: 30s
+    expose:
+      - "4173"
+    environment:
+      ABVIDEOS_URL_PUBLICA: ${ABVIDEOS_URL_PUBLICA:?Define el origen HTTPS exacto, sin barra final}
+      ABVIDEOS_CUOTA_BYTES: ${ABVIDEOS_CUOTA_BYTES:-5000000000}
+      ABVIDEOS_ARCHIVO_BYTES: ${ABVIDEOS_ARCHIVO_BYTES:-500000000}
+      ABVIDEOS_COLA_MAXIMA: ${ABVIDEOS_COLA_MAXIMA:-2}
+      ABVIDEOS_DISCO_MINIMO_BYTES: ${ABVIDEOS_DISCO_MINIMO_BYTES:-20000000000}
+      ABVIDEOS_IA_MENSUAL: ${ABVIDEOS_IA_MENSUAL:-0}
+      AI_GATEWAY_API_KEY: ${AI_GATEWAY_API_KEY:-}
+      FAL_KEY: ${FAL_KEY:-}
+      APIMART_API_KEY: ${APIMART_API_KEY:-}
+      ELEVENLABS_API_KEY: ${ELEVENLABS_API_KEY:-}
+      ABVIDEOS_VOZ_ID: ${ABVIDEOS_VOZ_ID:-}
+      ABVIDEOS_MODELO_TEXTO: ${ABVIDEOS_MODELO_TEXTO:-}
+      ABVIDEOS_VIDEO: ${ABVIDEOS_VIDEO:-fal}
+      ABVIDEOS_CDN_APIMART: ${ABVIDEOS_CDN_APIMART:-}
+    volumes:
+      - datos:/app/.tools
+    shm_size: 512m
+    cpus: 2
+    mem_limit: 4g
+    security_opt:
+      # Perfil predeterminado de Docker más los espacios de nombres que requiere el aislamiento de Chrome.
+      - seccomp:./seccomp.json
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  datos:

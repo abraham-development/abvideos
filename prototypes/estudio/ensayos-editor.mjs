@@ -62,6 +62,15 @@ export function ensayosEditor({db,org,ses,vigente,intervalo,pedido,guardarMontaj
      db.prepare('UPDATE ensayos_editor SET revision=? WHERE org=? AND trabajo=?').run(p.revision,org,anterior.trabajo)
     return {...vista(buscar(proyecto,anterior.trabajo)),reutilizado:true}
    }
+   if(modo==='transcribir'&&process.env.ABVIDEOS_CONTENEDOR==='1'){
+    exigir(!agente,'Para transcribir desde MCP usa generar_recurso con un audio importado.')
+    exigir(d.confirmarEnvio===true,'Confirma el envío del audio seleccionado.')
+    limites?.trabajo(org)
+    const r=servicio.transcribir(d,x)
+    insertar("INSERT INTO ensayos_editor VALUES(?,?,?,?,?,?,?,?,'procesando',0,NULL,0) ON CONFLICT(org,proyecto,clave) DO UPDATE SET trabajo=excluded.trabajo,estado='procesando',resultado=NULL,agente=0",
+     proyecto,r.trabajo,clave,p.revision,inicio,fin,modo)
+    return vista(buscar(proyecto,r.trabajo))
+   }
    const costo=visual?Math.ceil((fin-inicio)/fps):0
    if(costo){
     exigir(Number.isSafeInteger(d.tope)&&d.tope>=costo,'Confirma el costo en créditos simulados.')
@@ -114,7 +123,7 @@ export function ensayosEditor({db,org,ses,vigente,intervalo,pedido,guardarMontaj
     const clips=resultado.frases.map(f=>({id:randomUUID(),texto:f.texto,posicion:f.inicio,duracion:f.fin-f.inicio}))
     exigir(!m.pistas.some(p=>p.tipo==='subtitulos'&&p.clips.some(c=>clips.some(x=>x.posicion<fin(c)&&fin(x)>c.posicion))),
      'Ya hay subtítulos en este intervalo. Revísalos antes de insertar otros.')
-    m.pistas.push({id:randomUUID(),tipo:'subtitulos',nombre:'Transcripción local',clips})
+    m.pistas.push({id:randomUUID(),tipo:'subtitulos',nombre:'Transcripción',clips})
    }
    const nuevo=guardarMontaje(p,normalizarMontaje(m,mapa(proyecto)))
    estado(trabajo,'aplicado')
@@ -154,5 +163,6 @@ export function ensayosEditor({db,org,ses,vigente,intervalo,pedido,guardarMontaj
   const nombre=base(id)+(parte==='original.mp4'?'.mp4':'-'+parte)
   if(existsSync(path(nombre)))return path(nombre)
  }
- return {iniciar,listar,decidir,procesar,archivo,cerrar(){cerrado=true;hijo?.kill()}}
+ const servicio={iniciar,listar,decidir,procesar,archivo,cerrar(){cerrado=true;hijo?.kill()}}
+ return servicio
 }

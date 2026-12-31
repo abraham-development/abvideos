@@ -13,6 +13,10 @@ Pregunta en el chat solo por las decisiones que falten. Si el usuario está revi
 
 ## Conexión y estado
 
+En el servidor con IA habilitada, consulta `consultar_presupuesto` y pide autorización antes de enviar texto o audio. Usa `generar_recurso` con proyecto, revisión actual, solicitud única, tipo y aceptarCreditos. Para texto, voz, video y grafico incluye texto. Para transcripcion incluye recurso de audio del proyecto. Las tarifas en créditos son texto 1, voz 5, video 50, transcripcion 5 y grafico 0. No envíes credenciales, rutas o enlaces externos.
+
+Conserva el identificador de trabajo y usa `consultar_recurso`. Si devuelve conciliar, detente hasta que el administrador resuelva el cargo. Si está listo, presenta el texto para revisión o consulta el montaje e incorpora el recurso a la pista que corresponda. El título animado admite 56 caracteres y dura tres segundos. Los comandos tradicionales de borrador siguen siendo simulados.
+
 En el modo servidor, usa la conexión MCP del invitado y la dirección indicada en «Mi cuenta → Conectar agente». El token es privado y solo el usuario lo introduce en su cliente. Abre las entregas en el navegador con la cuenta que posee el proyecto.
 
 1. Comprueba los proyectos compartidos con `listar_proyectos` (o crea uno con `crear_proyecto`, que nace compartido).

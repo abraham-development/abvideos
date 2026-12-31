@@ -25,7 +25,7 @@ export function panelInvitados(){
  const por=id=>panel.querySelector('#'+id)
  document.querySelector('#contenido').before(panel)
  document.querySelector('h1').textContent='Administración'
- document.querySelector('h1 + p').textContent='Gestiona los accesos y configura la producción simulada.'
+ document.querySelector('h1 + p').textContent='Gestiona los accesos y los créditos de producción.'
  panel.innerHTML=`<div class="indicadores"></div>
  <div class="box block alta">
  <h2>Invitar al estudio</h2>
@@ -34,6 +34,7 @@ export function panelInvitados(){
  <div id="enlace" hidden><label id="destino"></label><input readonly aria-labelledby="destino"><button class="secondary">Copiar enlace</button></div>
  </div>
  <p id="estadoInvitados" role="status"></p>
+ <section class="box block" id="presupuestoIA" hidden></section>
  <div class="line"><h2>Invitados</h2><button class="secondary" id="actualizarInvitados">Actualizar</button></div>
  <div id="personas"></div>
  <h2>Últimos abonos</h2><div class="box block" id="abonos"></div>`
@@ -123,7 +124,39 @@ export function panelInvitados(){
   fila.append(acciones)
   return fila
  }
- function pintar({invitados,enlaces,abonos}){
+ function pintar({invitados,enlaces,abonos,ia}){
+  const zona=por('presupuestoIA')
+  zona.hidden=!ia
+  if(ia){
+   const campo=nodo('input','')
+   Object.assign(campo,{type:'number',min:0,max:1000000,step:1,required:true,value:ia.limite})
+   const etiqueta=nodo('label','Máximo mensual de créditos de IA para todas las cuentas (UTC)')
+   etiqueta.append(campo)
+   const acciones=nodo('div','','line')
+   acciones.append(nodo('span','Mi saldo · '+numero(ia.titular.disponible)),
+    boton('Abonar a mi cuenta',()=>abonar(ia.titular,zona,acciones)))
+   zona.replaceChildren(nodo('h2','Generación externa'),etiqueta,
+    nodo('p','Cero bloquea nuevas solicitudes. Los créditos internos no equivalen al precio en dólares.'),
+    boton('Guardar límite',()=>{
+     if(campo.reportValidity()&&confirm('¿Establecer el máximo en '+campo.value+' créditos?'))actualizar(async()=>{
+      await pedir({accion:'limite-ia',cantidad:campo.valueAsNumber})
+      return 'Límite actualizado.'
+     })
+    }),acciones)
+   for(const t of ia.pendientes){
+    const fila=nodo('div','','line')
+    fila.append(nodo('span',[t.mes,t.tipo,t.costo+' créditos',t.remoto||t.trabajo].join(' · ')))
+    for(const [accion,nombre] of [['confirmar-cargo','Confirmar cargo'],['liberar-reserva','Liberar reserva']]){
+     fila.append(boton(nombre,()=>{
+      if(confirm('¿'+nombre+' tras verificar la factura externa?'))actualizar(async()=>{
+       await pedir({accion,operacion:t.trabajo})
+       return 'Reserva resuelta.'
+      })
+     }))
+    }
+    zona.append(fila)
+   }
+  }
   const todos=[...invitados,...enlaces]
   const cifras=[['Cuentas activadas',invitados.length],['Por activar',enlaces.length],['Créditos disponibles',invitados.reduce((s,u)=>s+u.disponible,0)]]
   panel.querySelector('.indicadores').replaceChildren(...cifras.map(([titulo,n])=>{

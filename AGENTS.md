@@ -2,17 +2,19 @@
 
 ## Cómo retomar el trabajo
 
-**Flujo de trabajo acordado (28/12/2026):** sin GitHub por ahora. Primero todos los cambios se prueban y revisan en local; cuando el propietario los aprueba, se hace commit de todo en `main` en local. El piloto en AWS se eliminó el 28/12/2026: no recrearlo ni ejecutar `infra/aws/`.
+**Flujo vigente (31/12/2026).** Probar y revisar en local. El commit en main requiere aprobación del propietario. Grokbuilt se encarga de GitHub y el propietario de Dokploy. No recrear el piloto AWS ni ejecutar infra/aws/.
 
-**Trabajo vigente:** convertir la mini PC del propietario en el servidor de sus invitados. Sigue el [plan por fases](docs/PLAN_SERVIDOR_MINIPC.md), en orden y con aprobación al cerrar cada una. No abrir el estudio a internet antes de aprobar la fase 6.
+**Destino actual.** VPS de Hostinger con Dokploy, una instalación nueva. La mini PC queda para desarrollo privado. No abrir Funnel. Ver [ADR 038](docs/decisions/038-hostinger.md), [entrega a Grokbuilt](TRASPASO_GROKBUILT.md) y [despliegue](DESPLIEGUE_DOKPLOY.md).
 
-Para continuar el piloto en Cursor, después de las lecturas iniciales consulta el [traspaso del panel de invitados](TRASPASO_CURSOR.md). Si hay cambios posteriores, prevalece el estado verificado del proyecto.
+Los traspasos anteriores y el plan de la mini PC son históricos. Prevalece el estado verificado del proyecto.
 
 1. Lee [Estado del proyecto](docs/ESTADO_PROYECTO.md) antes de actuar y luego [PROGRESO.md](PROGRESO.md). Allí están el último cambio, las pruebas, los límites y el siguiente paso propuesto.
 2. Desde la raíz ejecuta `git status --short --branch` y `git log -5 --oneline`. Si hay cambios posteriores al traspaso, revisa las diferencias pertinentes y conserva el trabajo ajeno. Comprueba el alcance del pedido actual.
 3. Usa el mapa para consultar solo lo necesario. Si una propuesta de diseño difiere del código, verifica el comportamiento con la prueba correspondiente. Una tarea pendiente no concede autorización.
 
 ## Dónde va cada cosa
+
+**Hostinger.** [Servicio Compose](docker-compose.yml), [perfil de Chrome](seccomp.json), [verificación en Linux](.github/workflows/docker.yml), [imagen](Dockerfile), [inicio del contenedor](prototypes/estudio/arranque.mjs), [variables sin secretos](.env.example), [conectores](prototypes/estudio/conectores.mjs), [reservas y trabajos](prototypes/estudio/recursos-ia.mjs), [títulos](prototypes/estudio/grafico.mjs), [bloqueo de HyperFrames](prototypes/hyperframes/package-lock.json), [prueba sin gasto](tests/dokploy.mjs) y [revisión de Git](tests/entrega-git.mjs). No activar IA comercial ni enviar materiales sin permiso.
 
 **Estudio en modo servidor.** El Editor reúne el borrador, el montaje, las decisiones y las versiones. Los paneles de usuario y administración siguen disponibles. Ver [ADR 037](docs/decisions/037-editor-agentes.md), [navegación](prototypes/estudio/public/marco.js), [estudio](prototypes/estudio/public/app.js), [contrato MCP](prototypes/mcp/herramientas.mjs) y [prueba de integración](tests/mcp-http.mjs). La navegación por secciones descrita más abajo corresponde al prototipo de desarrollo.
 
