@@ -40,7 +40,7 @@ jobs:
           fallos=""
           probar() {
             echo "::group::$*"
-            timeout 600 docker compose -p pruebas run --rm -T -e ABVIDEOS_SERVIDOR= -e ABVIDEOS_CONTENEDOR= \
+            timeout 600 docker compose -p pruebas run --rm -T -e ABVIDEOS_SERVIDOR= -e ABVIDEOS_CONTENEDOR= -e ABVIDEOS_URL_PUBLICA= \
               -v "$PWD/tests:/app/tests:ro" abvideos node "$@" || fallos="$fallos [$*]"
             echo "::endgroup::"
           }
