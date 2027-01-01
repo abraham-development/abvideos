@@ -9,7 +9,7 @@ En GitHub abre **Actions → Imagen Linux** y confirma que el commit que vas a d
 ## 2. Crear el servicio
 
 1. En Dokploy crea un proyecto independiente y dentro un servicio **Compose** de tipo **Docker Compose**. No uses **Application** ni **Stack**: funcionan sobre Swarm, que descarta el perfil de seguridad y Chrome no arranca.
-2. En **Source** elige el repositorio de GitHub, rama `main` y archivo `./docker-compose.yml`. Desactiva **Autodeploy**.
+2. En **Source** elige el repositorio de GitHub, rama `main` y archivo `./docker-compose.yml`. Durante la etapa de desarrollo, **Autodeploy** queda activado mediante el webhook de GitHub: cada `push` a `main` publica la versión nueva con el mismo volumen de datos. Al pasar a producción habrá que revisar esa decisión.
 3. En **Environment** pega esta línea con tu dominio, en HTTPS y sin barra final. Lo demás tiene valores iniciales. Las opciones están en [.env.example](.env.example). No definas ABVIDEOS_PILOTO_ID.
 
    ```text
