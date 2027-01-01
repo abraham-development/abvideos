@@ -2,6 +2,7 @@
 @import url('/editor-video.css');
 #bienvenida:not([hidden]){display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px;padding:clamp(24px,14vh,160px) 22px 24px;overflow:auto}
 #bienvenida:not([hidden]):has(.agentes-inicio){padding-top:clamp(24px,8vh,92px);gap:18px}
+[data-servidor] #bienvenida>[data-do="nuevo"]{display:none}
 #bienvenida h1{font-size:clamp(26px,4vw,38px);margin:0}
 #bienvenida > p{margin:0 0 8px;line-height:1.55;max-width:44ch;color:var(--muted)}
 .agentes-inicio{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;width:min(100%,660px);margin:4px 0 2px}

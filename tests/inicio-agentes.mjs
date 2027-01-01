@@ -132,13 +132,16 @@ test('mostrarConexion preselecciona la pestaña elegida y permite cambiar por cl
  }
 })
 
-test('plantilla y estilos conservan Crear proyecto y diseño responsivo de dos tarjetas',()=>{
+test('el inicio vacío del editor quita Crear proyecto y conserva el diseño de dos tarjetas',()=>{
  const html=readFileSync(new URL('../prototypes/estudio/public/index.html',import.meta.url),'utf8')
  const appJs=readFileSync(new URL('../prototypes/estudio/public/app.js',import.meta.url),'utf8')
  const css=readFileSync(new URL('../prototypes/estudio/public/estudio.css',import.meta.url),'utf8')
  assert.match(html,/button class="primary" data-do="nuevo">Crear proyecto</)
  assert.match(appJs,/tarjetasAgentes\(\)/)
- assert.match(appJs,/\[data-do="nuevo"\]/)
+ assert.match(appJs,/\$\('#bienvenida \[data-do="nuevo"\]'\)\?\.remove\(\)/)
+ assert.doesNotMatch(appJs,/crear\.className='secondary'/)
+ assert.doesNotMatch(appJs,/el\('bienvenida'\)\.append\(crear\)/)
+ assert.match(css,/\[data-servidor\] #bienvenida>\[data-do="nuevo"\]\{display:none\}/)
  assert.match(css,/\.agentes-inicio\{[^}]*grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/)
  assert.match(css,/@media\(max-width:640px\)\{[\s\S]*\.agentes-inicio\{grid-template-columns:1fr/)
 })
@@ -186,6 +189,7 @@ test('modo servidor sirve inicio y /cuenta?agente=... para invitado y propietari
    for(const ruta of ['/cuenta?agente=claude','/cuenta?agente=codex','/conectar-mcp.js','/app.js','/cuenta.js','/estudio.css','/cuenta.css','/iconos.js']){
     const r=await fetch(url+ruta,{headers:{Cookie:cookie}})
     assert.equal(r.status,200,ruta)
+    if(ruta==='/app.js')assert.match(await r.text(),/\$\('#bienvenida \[data-do="nuevo"\]'\)\?\.remove\(\)/)
    }
   }
   const localServer=iniciar('local-vacio-'+randomUUID(),0,null,null,{inicioVacio:true})

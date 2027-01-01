@@ -119,7 +119,8 @@ try{
  await p1.goto(url+'/')
  await p1.locator('#bienvenida .tarjeta-agente[data-agente="claude"] a[href="/cuenta?agente=claude#mcp"]').waitFor()
  await p1.locator('#bienvenida .tarjeta-agente[data-agente="codex"] a[href="/cuenta?agente=codex#mcp"]').waitFor()
- await p1.locator('#bienvenida button[data-do="nuevo"]').waitFor()
+ assert.equal(await p1.locator('#bienvenida button[data-do="nuevo"]').count(),0)
+ assert.equal(await p1.getByRole('button',{name:'Crear proyecto'}).count(),0)
  const [cajaClaude,cajaCodex]=await Promise.all([
   p1.locator('#bienvenida .tarjeta-agente[data-agente="claude"]').boundingBox(),
   p1.locator('#bienvenida .tarjeta-agente[data-agente="codex"]').boundingBox()
@@ -144,6 +145,7 @@ try{
  await p1.goto(url+'/')
  await p1.setViewportSize({width:390,height:844})
  await p1.locator('#bienvenida .tarjeta-agente[data-agente="claude"]').waitFor()
+ assert.equal(await p1.locator('#bienvenida button[data-do="nuevo"]').count(),0)
  const [movilClaude,movilCodex]=await Promise.all([
   p1.locator('#bienvenida .tarjeta-agente[data-agente="claude"]').boundingBox(),
   p1.locator('#bienvenida .tarjeta-agente[data-agente="codex"]').boundingBox()

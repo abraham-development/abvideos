@@ -843,9 +843,7 @@ ejecutar(async()=>{
    el('primer-titulo').textContent='Tu editor de video'
    $('#bienvenida > p').textContent='Conecta Claude Code o Codex y pídele que cree un proyecto. El montaje aparecerá aquí en cuanto empiece.'
    $('#bienvenida .link').outerHTML=tarjetasAgentes()
-   const crear=$('#bienvenida [data-do="nuevo"]')
-   crear.className='secondary'
-   el('bienvenida').append(crear)
+   $('#bienvenida [data-do="nuevo"]')?.remove()
    setTimeout(()=>ejecutar(esperarProyecto),5000)
   }else if(inicio.proyectos.length)el('primer-titulo').textContent='Crea un nuevo video'
   if(pedido.has('nuevo'))nuevo()
