@@ -13,7 +13,7 @@
 .icono-codex{background:#f0ecff;color:var(--violet);border:1px solid #dcd3fc}
 .tarjeta-agente h2{font-size:18px;letter-spacing:-.35px;margin:0;color:var(--dark)}
 .tarjeta-agente p{margin:0;font-size:14px;line-height:1.5;color:var(--muted)}
-#bienvenida .tarjeta-agente a.primary{width:100%;margin-top:auto;min-height:42px;padding:10px 16px;border-radius:10px;justify-content:center}
+#bienvenida .tarjeta-agente a.primary{width:100%;margin-top:auto;min-height:42px;padding:10px 16px;border-radius:10px;justify-content:center;white-space:normal;text-align:center}
 #bienvenida .tarjeta-agente a.primary:hover{background:#5632d6;color:white}
 @media(max-width:640px){
  #bienvenida:not([hidden]):has(.agentes-inicio){padding:20px 8px 24px}

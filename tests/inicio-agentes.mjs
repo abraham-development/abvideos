@@ -10,6 +10,7 @@ test('tarjetas de inicio ofrecen Claude Code y Codex por separado con destino es
  const html=tarjetasAgentes()
  assert.equal(agentes.map(a=>a.id).join(','),'claude,codex')
  assert.match(html,/class="agentes-inicio"/)
+ assert.match(html,/role="group"/)
  assert.match(html,/data-agente="claude"/)
  assert.match(html,/data-agente="codex"/)
  assert.match(html,/href="\/cuenta\?agente=claude#mcp"/)
@@ -145,9 +146,9 @@ test('plantilla y estilos conservan Crear proyecto y diseño responsivo de dos t
 test('modo servidor sirve inicio y /cuenta?agente=... para invitado y propietario sin alterar modo local',async t=>{
  let sesionLocal,cuentas,iniciar
  try{
-  ({sesionLocal}=await import('../prototypes/estudio/sesion-local.mjs'))
-  ({cuentas}=await import('../prototypes/estudio/cuentas.mjs'))
-  ({iniciar}=await import('../prototypes/estudio/servidor.mjs'))
+  sesionLocal=(await import('../prototypes/estudio/sesion-local.mjs')).sesionLocal
+  cuentas=(await import('../prototypes/estudio/cuentas.mjs')).cuentas
+  iniciar=(await import('../prototypes/estudio/servidor.mjs')).iniciar
  }catch(e){
   if(e?.code==='ERR_MODULE_NOT_FOUND')return t.skip('Requiere dependencias npm instaladas ('+e.message+')')
   throw e

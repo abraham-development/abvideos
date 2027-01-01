@@ -40,7 +40,7 @@ export function configuracionAgente(direccion){
 }
 
 export function tarjetasAgentes(){
- return '<div class="agentes-inicio" aria-label="Elige un agente para conectar">'+agentes.map(a=>`<article class="tarjeta-agente" data-agente="${a.id}">
+ return '<div class="agentes-inicio" role="group" aria-label="Elige un agente para conectar">'+agentes.map(a=>`<article class="tarjeta-agente" data-agente="${a.id}">
   <span class="icono-agente icono-${a.id}" aria-hidden="true">${icon(a.icono,22)}</span>
   <h2>${a.nombre}</h2>
   <p>${a.descripcion}</p>
