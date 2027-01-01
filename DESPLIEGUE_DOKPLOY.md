@@ -64,7 +64,7 @@ bearer_token_env_var = "ABVIDEOS_TOKEN"
 ```
 
 4. Pide crear un proyecto de prueba, generar un título local con `generar_recurso` de tipo `grafico` y cero créditos, consultar el trabajo e insertar el recurso en el montaje. Observa el Editor mientras el agente recorta un clip. Exporta MP4 y revisa duración, imagen, audio y desplazamiento. Comprueba cambios en vivo y una carga sintética de 500 MB. El segundo invitado no debe ver el proyecto.
-5. Revoca el token y verifica el rechazo al intentar listar proyectos. Retira la conexión de prueba con `claude mcp remove abvideos-prueba --scope local` y ejecuta `unset ABVIDEOS_TOKEN`.
+5. Revoca el token y verifica el rechazo al intentar listar proyectos. Retira la conexión de prueba con `claude mcp remove abvideos-prueba --scope local` y ejecuta `unset ABVIDEOS_TOKEN`. Si usaste Codex o `.mcp.json`, retira también esa configuración de prueba.
 6. Redespliega la misma versión con el mismo volumen. Comprueba sesión, proyectos, saldos y archivos. Revisa la [guía de producción de Dokploy](https://docs.dokploy.com/docs/core/applications/going-production).
 
 ## 4. Habilitar IA real solo cuando corresponda
