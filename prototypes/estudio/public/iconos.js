@@ -37,7 +37,9 @@ const paths={
   girar:'M3 11a9 9 0 0116-5l2 3M21 4v5h-5M21 13a9 9 0 01-16 5l-2-3M3 20v-5h5',
   tijeras:'M6 9a3 3 0 100-6 3 3 0 000 6zM6 21a3 3 0 100-6 3 3 0 000 6zM20 4L8.1 15.9M14.5 14.5L20 20M8.1 8.1L12 12',
   deshacer:'M9 14L4 9l5-5M4 9h11a5 5 0 010 10h-3',
-  rehacer:'M15 14l5-5-5-5M20 9H9a5 5 0 000 10h3'
+  rehacer:'M15 14l5-5-5-5M20 9H9a5 5 0 000 10h3',
+  claude:'M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4',
+  codex:'M4 5h16a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V7a2 2 0 012-2M7 9.5l3 2.5-3 2.5M12.5 14.5h4.5'
 }
 export function icon(k,s=20){
  const fill=['play','pausa','previo','siguiente'].includes(k)

@@ -1,8 +1,25 @@
 @import url('/secciones.css');
 @import url('/editor-video.css');
 #bienvenida:not([hidden]){display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px;padding:clamp(24px,14vh,160px) 22px 24px;overflow:auto}
+#bienvenida:not([hidden]):has(.agentes-inicio){padding-top:clamp(24px,8vh,92px);gap:18px}
 #bienvenida h1{font-size:clamp(26px,4vw,38px);margin:0}
-#bienvenida p{margin:0 0 8px;line-height:1.55;max-width:42ch}
+#bienvenida > p{margin:0 0 8px;line-height:1.55;max-width:44ch;color:var(--muted)}
+.agentes-inicio{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;width:min(100%,660px);margin:4px 0 2px}
+.tarjeta-agente{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:12px;padding:22px;background:white;border:1px solid var(--line);border-radius:16px;box-shadow:0 2px 8px #19233e08;transition:border-color .15s,box-shadow .15s,transform .15s}
+.tarjeta-agente:hover{border-color:#b8a8f8;box-shadow:0 8px 24px #4531a814;transform:translateY(-1px)}
+.tarjeta-agente:focus-within{border-color:var(--violet)}
+.icono-agente{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none}
+.icono-claude{background:#fdf1eb;color:#c25627;border:1px solid #f4d6c8}
+.icono-codex{background:#f0ecff;color:var(--violet);border:1px solid #dcd3fc}
+.tarjeta-agente h2{font-size:18px;letter-spacing:-.35px;margin:0;color:var(--dark)}
+.tarjeta-agente p{margin:0;font-size:14px;line-height:1.5;color:var(--muted)}
+#bienvenida .tarjeta-agente a.primary{width:100%;margin-top:auto;min-height:42px;padding:10px 16px;border-radius:10px;justify-content:center}
+#bienvenida .tarjeta-agente a.primary:hover{background:#5632d6;color:white}
+@media(max-width:640px){
+ #bienvenida:not([hidden]):has(.agentes-inicio){padding:20px 8px 24px}
+ .agentes-inicio{grid-template-columns:1fr;gap:14px}
+ .tarjeta-agente{padding:18px}
+}
 #conexion{border:1px solid var(--line);padding:8px 11px;font-size:13px;white-space:nowrap;max-width:190px}
 #conexion span{width:8px;height:8px;border-radius:50%;background:#a2a6b9;flex:none}
 #conexion b{font-weight:600;overflow:hidden;text-overflow:ellipsis}

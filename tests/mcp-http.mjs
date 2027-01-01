@@ -117,7 +117,40 @@ try{
   await codigo(fetch(url+ruta,{method:'POST',headers:{Authorization:'Bearer '+t1,Origin:url,'Content-Type':'application/json'},body:'{}'}),401)
 
  await p1.goto(url+'/')
- await p1.locator('#bienvenida a[href="/cuenta#mcp"]').waitFor()
+ await p1.locator('#bienvenida .tarjeta-agente[data-agente="claude"] a[href="/cuenta?agente=claude#mcp"]').waitFor()
+ await p1.locator('#bienvenida .tarjeta-agente[data-agente="codex"] a[href="/cuenta?agente=codex#mcp"]').waitFor()
+ await p1.locator('#bienvenida button[data-do="nuevo"]').waitFor()
+ const [cajaClaude,cajaCodex]=await Promise.all([
+  p1.locator('#bienvenida .tarjeta-agente[data-agente="claude"]').boundingBox(),
+  p1.locator('#bienvenida .tarjeta-agente[data-agente="codex"]').boundingBox()
+ ])
+ assert.ok(cajaClaude&&cajaCodex&&cajaCodex.x>cajaClaude.x&&Math.abs(cajaCodex.y-cajaClaude.y)<4,'Tarjetas lado a lado en escritorio')
+ await p1.locator('#bienvenida .tarjeta-agente[data-agente="codex"] a').click()
+ await p1.waitForURL(url+'/cuenta?agente=codex#mcp')
+ await p1.locator('#panel-codex').waitFor()
+ assert.equal(await p1.locator('#tab-codex').getAttribute('aria-selected'),'true')
+ assert.equal(await p1.locator('#panel-codex').isVisible(),true)
+ assert.equal(await p1.locator('#panel-claude').isVisible(),false)
+ assert.match(await p1.locator('#configCodex').textContent(),/bearer_token_env_var = "ABVIDEOS_TOKEN"/)
+ await p1.goto(url+'/')
+ await p1.locator('#bienvenida .tarjeta-agente[data-agente="claude"] a').click()
+ await p1.waitForURL(url+'/cuenta?agente=claude#mcp')
+ await p1.locator('#panel-claude').waitFor()
+ assert.equal(await p1.locator('#tab-claude').getAttribute('aria-selected'),'true')
+ assert.equal(await p1.locator('#panel-claude').isVisible(),true)
+ assert.equal(await p1.locator('#panel-codex').isVisible(),false)
+ assert.match(await p1.locator('#configClaude').textContent(),/claude mcp add-json.*ABVIDEOS_TOKEN/)
+ assert.match(await p1.locator('#configClaudeJson').textContent(),/"mcpServers".*ABVIDEOS_TOKEN/s)
+ await p1.goto(url+'/')
+ await p1.setViewportSize({width:390,height:844})
+ await p1.locator('#bienvenida .tarjeta-agente[data-agente="claude"]').waitFor()
+ const [movilClaude,movilCodex]=await Promise.all([
+  p1.locator('#bienvenida .tarjeta-agente[data-agente="claude"]').boundingBox(),
+  p1.locator('#bienvenida .tarjeta-agente[data-agente="codex"]').boundingBox()
+ ])
+ assert.ok(movilClaude&&movilCodex&&movilCodex.y>movilClaude.y,'Tarjetas apiladas en móvil')
+ assert.equal(await p1.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
+ await p1.setViewportSize({width:1360,height:850})
  const ajeno=(await herramienta(t2,'crear_proyecto',{titulo:'Proyecto de dos',guion:'Una escena para la segunda cuenta.',solicitud:randomUUID()})).structuredContent
  const ref=(await herramienta(t1,'crear_proyecto',{titulo:'Proyecto de uno',guion:'Escena original de la primera cuenta.',solicitud:randomUUID()})).structuredContent
  assert.deepEqual((await herramienta(t1,'listar_proyectos')).structuredContent.items.map(p=>p.proyecto),[ref.proyecto])

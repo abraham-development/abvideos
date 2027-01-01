@@ -1,6 +1,6 @@
 import {marcar,perfil as mostrarPerfil,iniciales} from './marco.js'
 import {icon} from './iconos.js'
-import {mostrarConexion} from './conectar-mcp.js'
+import {mostrarConexion,leerAgente} from './conectar-mcp.js'
 
 if(document.body.dataset.rol==='administrador'){
  const caja=document.createElement('details')
@@ -60,8 +60,13 @@ const modal=document.querySelector('dialog')
 const boton=(accion,label,ico,id='',clase='secondary')=>`<button type="button" data-accion="${accion}" data-id="${id}" class="${clase}">${ico?icon(ico,17):''}${label}</button>`
 const accionIcono=(accion,label,ico,id)=>`<button type="button" class="edit" data-accion="${accion}" data-id="${id}" aria-label="${esc(label)}" title="${esc(label)}">${icon(ico,16)}</button>`
 const opcion=(valor,label,actual)=>`<option value="${valor}" ${valor===actual?'selected':''}>${esc(label)}</option>`
+const leerSeccion=(hash=location.hash)=>{
+ const id=hash.slice(1)
+ if((id==='mcp-claude'||id==='mcp-codex')&&Object.hasOwn(secciones,'mcp'))return 'mcp'
+ return Object.hasOwn(secciones,id)?id:'proyectos'
+}
 let datos,timer,poll,aceptar,enCurso=false,filtro='activos'
-let seccion=Object.hasOwn(secciones,location.hash.slice(1))?location.hash.slice(1):'proyectos'
+let seccion=leerSeccion(),agente=leerAgente(location.hash,location.search)
 $('volver').insertAdjacentHTML('afterbegin',icon('izq',16))
 $('crear').insertAdjacentHTML('afterbegin',icon('mas',17))
 
@@ -119,7 +124,13 @@ function pintar(){
  <div class="metric"><b>Videos listos</b><i>${icon('video',19)}</i><strong>${numero(listos.length)}</strong>
  <small>${listos.length?'Último: '+fecha(listos[0].creado):'Exporta desde el estudio'}</small></div>`
  $('secciones').innerHTML=Object.entries(secciones).map(([k,[n,i]])=>`<button data-accion="ir" data-id="${k}" aria-pressed="${seccion===k}">${icon(i,18)}${n}</button>`).join('')
- if(seccion==='mcp')mostrarConexion($('contenido'),datos.mcp)
+ if(seccion==='mcp')mostrarConexion($('contenido'),datos.mcp,{
+  agente,
+  alCambiarAgente:elegido=>{
+   agente=elegido
+   history.replaceState(null,'','/cuenta?agente='+elegido+'#mcp')
+  }
+ })
  else ({
   proyectos:verProyectos,videos:verVideos,creditos:verCreditos,preferencias:verPreferencias,privacidad:verPrivacidad
  })[seccion]()
@@ -248,8 +259,12 @@ async function descargar(){
  setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 window.addEventListener('hashchange',()=>{
- const id=location.hash.slice(1)
- if(Object.hasOwn(secciones,id)&&id!==seccion){seccion=id;ejecutar(()=>{})}
+ const id=leerSeccion(),elegido=leerAgente(location.hash,location.search)
+ if(id!==seccion||(id==='mcp'&&elegido&&elegido!==agente)){
+  seccion=id
+  if(elegido)agente=elegido
+  ejecutar(()=>{})
+ }
 })
 modal.addEventListener('submit',e=>{e.preventDefault();aceptar?.()})
 modal.addEventListener('close',()=>{modal.classList.remove('wide');modal.querySelector('video')?.pause()})
@@ -260,7 +275,7 @@ document.addEventListener('click',async e=>{
  if(accion==='cerrar')return modal.close()
  if(accion==='ir'){
   seccion=id
-  history.replaceState(null,'','#'+id)
+  history.replaceState(null,'',id==='mcp'&&agente?'/cuenta?agente='+agente+'#mcp':'/cuenta#'+id)
   pintar()
   return document.querySelector('#secciones [aria-pressed=true]').focus()
  }

@@ -4,6 +4,7 @@ import {crearAsistencia} from './asistencia.js'
 import {crearSecciones} from './secciones.js'
 import {crearEditor} from './editor-video.js'
 import {conectarEstudio} from './conexion.js'
+import {tarjetasAgentes} from './conectar-mcp.js'
 import {icon} from './iconos.js'
 import {fondos,descripciones,escenografia,aspecto,separar,estimar} from './modelo.js'
 import {cotizarPlan} from './tarifas.js'
@@ -840,10 +841,11 @@ ejecutar(async()=>{
   el('bienvenida').hidden=false
   if(soloEditor){
    el('primer-titulo').textContent='Tu editor de video'
-   $('#bienvenida p').textContent='Conecta Codex o Claude Code y pídele que cree un proyecto. El montaje aparecerá aquí en cuanto empiece.'
-   $('#bienvenida .link').outerHTML='<a class="primary" href="/cuenta#mcp">Conectar agente</a>'
-   $('#bienvenida button').className='secondary'
-   el('bienvenida').append($('#bienvenida button'))
+   $('#bienvenida > p').textContent='Conecta Claude Code o Codex y pídele que cree un proyecto. El montaje aparecerá aquí en cuanto empiece.'
+   $('#bienvenida .link').outerHTML=tarjetasAgentes()
+   const crear=$('#bienvenida [data-do="nuevo"]')
+   crear.className='secondary'
+   el('bienvenida').append(crear)
    setTimeout(()=>ejecutar(esperarProyecto),5000)
   }else if(inicio.proyectos.length)el('primer-titulo').textContent='Crea un nuevo video'
   if(pedido.has('nuevo'))nuevo()
