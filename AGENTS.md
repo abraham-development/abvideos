@@ -2,7 +2,9 @@
 
 ## Cómo retomar el trabajo
 
-**Flujo vigente (31/12/2026).** Probar y revisar en local. El commit en main requiere aprobación del propietario. Grokbuilt se encarga de GitHub y el propietario de Dokploy. No recrear el piloto AWS ni ejecutar infra/aws/.
+**Flujo vigente (01/01/2027).** ABVideos está en etapa de DESARROLLO: los agentes suben directo a main, sin PR y sin pedir permiso, y cada subida se publica sola en Dokploy. No recrear el piloto AWS ni ejecutar infra/aws/.
+
+Trabajar en una rama o copia aparte. Correr las pruebas de lo cambiado y no subir si fallan. `git fetch origin` y `git rebase origin/main`. `git push origin HEAD:main`. Nunca `--force` ni `--no-verify`. Juntar los cambios de un encargo en una sola subida porque cada una reinicia la aplicación. Si hay conflicto con el trabajo de otro, parar y decirlo. Pedir el sí de Abraham antes de un cambio que pueda borrar o transformar datos guardados, gastar dinero o usar servicios de pago. Cuando Abraham diga que pasa a producción, se vuelve a rama y PR.
 
 **Destino actual.** VPS de Hostinger con Dokploy, una instalación nueva. La mini PC queda para desarrollo privado. No abrir Funnel. Ver [ADR 038](docs/decisions/038-hostinger.md), [entrega a Grokbuilt](TRASPASO_GROKBUILT.md) y [despliegue](DESPLIEGUE_DOKPLOY.md).
 
@@ -72,7 +74,7 @@ Las vistas de Guion, Personajes, Audio y Versiones y exportaciones (antes Histor
 Actualiza [PROGRESO.md](PROGRESO.md) al entregar el trabajo, incluso si queda incompleto. Sustituye el resumen anterior por la fecha, referencia de código, cambios, pruebas ejecutadas y omitidas, errores, autorizaciones pendientes y la siguiente acción verificable. Indica si dejaste un proceso activo o cambios sin confirmar. Conserva el historial de fases en [Estado](docs/ESTADO_PROYECTO.md) y las decisiones en [ADR](docs/decisions/). Actualiza este mapa cuando cambie la organización del repositorio. Verifica enlaces y `git diff --check`.
 
 ## Reglas de ABVideos
-Construir desde Perú un SaaS propio y sostenible para convertir historias en videos largos. Antes de actuar, leer docs/ESTADO_PROYECTO.md y solo las secciones relevantes. Mantener el trabajo en la etapa aprobada. Solicitar autorización para la implementación integral, gastos, infraestructura, publicación o envío de información. Sin cobros ni claves durante la investigación.
+Construir desde Perú un SaaS propio y sostenible para convertir historias en videos largos. Antes de actuar, leer docs/ESTADO_PROYECTO.md y solo las secciones relevantes. Mantener el trabajo en la etapa aprobada. En DESARROLLO, la subida a main y la publicación automática en Dokploy siguen el flujo vigente. Solicitar autorización para la implementación integral, gastos, infraestructura o envío de información. Sin cobros ni claves durante la investigación.
 
 - Español latinoamericano (es-419), UTF-8, incluida ayuda, administración, contratos de errores, voz, contenido y documentación. Separar catálogos, formatos y texto de los identificadores técnicos.
 - Trabajar solo en la raíz del proyecto. Nunca modificar perfiles, PATH persistente, configuración general ni registro MCP del usuario. No instalar globalmente. Usar .codex/config.toml, .tools, cachés y temporales locales. Sin perfiles personales, descargas al iniciar ni instaladores automáticos. No ejecutar setup de REA.
