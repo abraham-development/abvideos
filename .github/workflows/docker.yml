@@ -46,6 +46,7 @@ jobs:
           }
           probar --test tests/motor.mjs
           probar --test --test-concurrency=1 tests/editor.mjs tests/editor-salida.mjs
+          probar tests/limpieza-cache.mjs
           for t in estudio editor-web mcp-http servidor-aislamiento servidor-cuentas servidor-limites servidor-seguridad servidor-invitados; do
             probar "tests/$t.mjs"
           done

@@ -28,6 +28,7 @@ import {operaciones} from './operaciones.mjs'
 import {recursosIA} from './recursos-ia.mjs'
 import {canalProduccion} from './eventos.mjs'
 import {colaMiniaturas,operacionesEditor} from './editor.mjs'
+import {iniciarLimpieza} from './limpieza-cache.mjs'
 import {path,put,json} from '../faro/escenas.mjs'
 import {pilotoMedios} from '../faro/pintar.mjs'
 
@@ -504,19 +505,21 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
  })
  if(servidor)server.maxConnections=128
  for(const {org} of db.prepare('SELECT org FROM organizaciones').all())contexto(org)
- let reloj
+ let reloj,limpieza
  server.once('listening',()=>{
   reloj=setInterval(()=>{
    try{if(!limites||limites.puedeProcesar())pesado(pesados)}catch{console.error('Error al consultar la cola de producción.')}
    try{ligero(ligeros)}catch{console.error('Error al consultar la cola de vistas previas y voz.')}
    try{miniaturas?.procesar()}catch{console.error('Error al consultar la cola de miniaturas.')}
   },250)
+  try{limpieza=iniciarLimpieza({db,ahora})}catch{console.error('No se pudo iniciar la limpieza de caché.')}
   console.log(contenedor?'ABVideos listo en la red interna.':'ABVideos en http://'+host+':'+server.address().port)
  })
  const cerrar=server.close.bind(server)
  server.close=(...args)=>{for(const c of contextos.values())c.eventos.cerrar();return cerrar(...args)}
  server.on('close',()=>{
   clearInterval(reloj)
+  limpieza?.cerrar()
   miniaturas?.cerrar()
   for(const c of contextos.values())c.cerrar()
   cola.cerrar();prov.cerrar();motor.cerrar()
