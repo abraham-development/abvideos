@@ -29,15 +29,17 @@ export function mostrarConexion(contenido,direccion){
  <section class="box block conexion-mcp">
  <h2>Configura tu cliente</h2>
  <details><summary>Codex</summary><p>Define <code>ABVIDEOS_TOKEN</code> en el entorno local de Codex y añade esto a su <code>config.toml</code>.</p><pre id="configCodex"></pre></details>
- <details><summary>Claude Code</summary><p>Sustituye <code>TOKEN</code> por el valor que acabas de copiar. El comando puede guardar el token en la configuración de Claude Code y en el historial de la terminal.</p><pre id="configClaude"></pre></details>
+ <details><summary>Claude Code</summary><p>Define <code>ABVIDEOS_TOKEN</code> en tu entorno local para no guardar el secreto en el historial ni en texto plano. Puedes registrarlo por comando:</p><pre id="configClaude"></pre><p>O en <code>.mcp.json</code> del proyecto:</p><pre id="configClaudeJson"></pre></details>
  <p><a class="btn secondary" href="/cuenta/SKILL.md" download="SKILL.md">Descargar SKILL.md</a></p>
  </section>`
  const por=selector=>contenido.querySelector(selector)
  const panel=por('.conexion-mcp'),f=por('form'),salida=por('.token-nuevo')
  const campo=salida.querySelector('input'),aviso=por('.mcp-aviso'),lista=por('.tokens-activos')
+ const claudeCfg={type:'http',url:direccion,headers:{Authorization:'Bearer ${ABVIDEOS_TOKEN}'}}
  por('#direccionMcp').value=direccion
  por('#configCodex').textContent='[mcp_servers.abvideos]\nurl = '+JSON.stringify(direccion)+'\nbearer_token_env_var = "ABVIDEOS_TOKEN"'
- por('#configClaude').textContent='claude mcp add --transport http abvideos '+direccion+' --header "Authorization: Bearer TOKEN"'
+ por('#configClaude').textContent="claude mcp add-json --scope local abvideos '"+JSON.stringify(claudeCfg)+"'"
+ por('#configClaudeJson').textContent=JSON.stringify({mcpServers:{abvideos:claudeCfg}},null,2)
  let ocupado=false
  function ocultar(){campo.value='';salida.hidden=true}
  const [copiar,cerrar]=salida.querySelectorAll('button')

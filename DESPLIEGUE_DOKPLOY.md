@@ -39,13 +39,37 @@ claude mcp list
 claude
 ```
 
+   Alternativa por archivo `.mcp.json` en Claude Code (con `ABVIDEOS_TOKEN` definido en el entorno, sin escribir el token en el archivo):
+
+```json
+{
+  "mcpServers": {
+    "abvideos": {
+      "type": "http",
+      "url": "https://videos.example.org/mcp",
+      "headers": {
+        "Authorization": "Bearer ${ABVIDEOS_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+   Para Codex, define `ABVIDEOS_TOKEN` en el entorno y añade esto a `~/.codex/config.toml` (o `.codex/config.toml` de un proyecto confiable):
+
+```toml
+[mcp_servers.abvideos]
+url = "https://videos.example.org/mcp"
+bearer_token_env_var = "ABVIDEOS_TOKEN"
+```
+
 4. Pide crear un proyecto de prueba, generar un título local con `generar_recurso` de tipo `grafico` y cero créditos, consultar el trabajo e insertar el recurso en el montaje. Observa el Editor mientras el agente recorta un clip. Exporta MP4 y revisa duración, imagen, audio y desplazamiento. Comprueba cambios en vivo y una carga sintética de 500 MB. El segundo invitado no debe ver el proyecto.
-5. Revoca el token y verifica el rechazo al intentar listar proyectos. Retira la conexión de prueba con `claude mcp remove abvideos-prueba --scope local` y ejecuta `unset ABVIDEOS_TOKEN`. Para Codex usa el bloque TOML que muestra Mi cuenta.
+5. Revoca el token y verifica el rechazo al intentar listar proyectos. Retira la conexión de prueba con `claude mcp remove abvideos-prueba --scope local` y ejecuta `unset ABVIDEOS_TOKEN`.
 6. Redespliega la misma versión con el mismo volumen. Comprueba sesión, proyectos, saldos y archivos. Revisa la [guía de producción de Dokploy](https://docs.dokploy.com/docs/core/applications/going-production).
 
 ## 4. Habilitar IA real solo cuando corresponda
 
-Introduce únicamente las claves de los servicios elegidos en Dokploy. Las claves habilitan el transporte. El límite mensual inicial de cero, el saldo y la aprobación por proyecto son controles independientes.
+Introduce únicamente las claves de los servicios elegidos en Dokploy. Las claves habilitan el transporte. El límite mensual inicial de cero, el saldo y la aprobación por proyecto son controles independientes. En modo servidor tanto el propietario como los invitados inician con saldo cero, así que también debes abonar a tu propia cuenta en `/admin` antes de probar IA de pago o exportaciones de escenas con créditos.
 
 | Función | Variable | Créditos internos por solicitud |
 |---|---|---:|
