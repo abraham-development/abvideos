@@ -472,7 +472,7 @@ export function iniciar(lab=process.env.ABVIDEOS_SERVIDOR==='1'?'servidor':'estu
    if(!req.complete)req.resume()
    const interno=(invitado||req.url.startsWith('/api/produccion/'))&&/fal\b|elevenlabs|apimart|vercel|proveedor|USD|modelo|tarifa|gateway|costo|precio|\$/i.test(e.message)
    const error=!interno&&e.constructor===Error&&!e.code&&e.message.length<120?e.message:
-    req.url==='/api/escuchar'?'No se pudo sintetizar la voz de Windows.':'No se pudo completar la operación. Revisa los datos.'
+    req.url==='/api/escuchar'?(process.platform==='linux'?'No se pudo sintetizar la voz de borrador.':'No se pudo sintetizar la voz de Windows.'):'No se pudo completar la operación. Revisa los datos.'
    if(e.estado===413&&!res.destroyed)res.setHeader('Connection','close')
    if(!res.destroyed)res.writeHead(e.estado??400,{'Content-Type':'application/json; charset=utf-8'}).end(JSON.stringify({error}))
   }
